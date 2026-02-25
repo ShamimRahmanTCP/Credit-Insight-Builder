@@ -221,42 +221,123 @@ export const INITIAL_STATE: TriageState = {
   },
 };
 
-export const ISSUE_WEIGHTS: Record<string, number> = {
-  "late-payments": 15,
-  "collections": 20,
-  "charge-offs": 22,
-  "repossession": 25,
-  "bankruptcy": 30,
-  "high-utilization": 12,
-  "hard-inquiries": 5,
-  "not-mine": 18,
-  "incorrect-info": 16,
-  "duplicates": 14,
-  "aging-negatives": 8,
-  "other-issue": 6,
+export const SCORING = {
+  urgency: {
+    base: 10,
+    goalWeights: {
+      mortgage: 28,
+      auto: 22,
+      rent: 20,
+      "credit-card": 14,
+      general: 8,
+      other: 10,
+    } as Record<string, number>,
+    timelineWeights: {
+      asap: 30,
+      "3-6mo": 20,
+      "6-12mo": 10,
+      exploring: 0,
+    } as Record<string, number>,
+    issueCountPressure: { "3-4": 8, "5+": 15 },
+    criticalIssuePressure: {
+      repossession: 10,
+      bankruptcy: 12,
+      "charge-offs": 8,
+      collections: 6,
+    } as Record<string, number>,
+  },
+
+  complexity: {
+    base: 5,
+    issueCountWeights: { 1: 5, 2: 10, "3-4": 20, "5+": 30 },
+    issueTypeComplexity: {
+      "late-payments": 6,
+      collections: 10,
+      "charge-offs": 12,
+      repossession: 15,
+      bankruptcy: 20,
+      "high-utilization": 5,
+      "hard-inquiries": 4,
+      "not-mine": 12,
+      "incorrect-info": 10,
+      duplicates: 8,
+      "aging-negatives": 4,
+      "other-issue": 8,
+    } as Record<string, number>,
+    errorConfidenceBoost: {
+      "very-likely": 8,
+      maybe: 5,
+      "not-sure": 6,
+      "mostly-accurate": 0,
+    } as Record<string, number>,
+    perIssueAccuracyBoost: {
+      inaccurate: 4,
+      "not-sure": 3,
+    } as Record<string, number>,
+  },
+
+  quickWin: {
+    utilizationBase: 20,
+    utilizationBuckets: {
+      "30-50": 8,
+      "50-75": 14,
+      "75+": 20,
+      "under-30": 0,
+      "not-sure": 0,
+    } as Record<string, number>,
+    minimumOnlyBoost: 8,
+    discrepancyIndicators: {
+      "not-mine": 20,
+      "incorrect-info": 18,
+      duplicates: 16,
+      "other-issue": 10,
+    } as Record<string, number>,
+    ageDiscrepancyBoost: {
+      recentInaccurate: 4,
+      midInaccurate: 2,
+    },
+    severePenalties: {
+      bankruptcy: -8,
+      repossession: -6,
+    } as Record<string, number>,
+  },
+
+  professionalReview: {
+    blendWeights: {
+      urgency: 0.35,
+      complexity: 0.35,
+      quickWin: 0.20,
+      issueCount: 0.10,
+    },
+    boosts: {
+      mortgageAsap: 12,
+      mortgage36mo: 8,
+      multipleDiscrepancies: 10,
+      bankruptcy: 8,
+      repossession: 6,
+      fivePlusIssues: 8,
+    },
+  },
+
+  buckets: {
+    highUrgencyThreshold: 65,
+    highComplexityThreshold: 55,
+    quickWinThreshold: 45,
+    exploratoryComplexityCap: 50,
+  },
+
+  recommendation: {
+    professionalThreshold: 70,
+    mixedLower: 45,
+    diyQuickWinMinimum: 25,
+  },
 };
 
-export const AMOUNT_WEIGHTS: Record<string, number> = {
-  "under-500": 5,
-  "500-2k": 10,
-  "2k-10k": 18,
-  "10k+": 25,
-};
+export const DISCREPANCY_ISSUE_TYPES = ["not-mine", "incorrect-info", "duplicates", "other-issue"];
 
-export const AGE_WEIGHTS: Record<string, number> = {
-  "0-6mo": 20,
-  "6-12mo": 15,
-  "1-2yr": 10,
-  "2-4yr": 6,
-  "4+yr": 3,
-};
+export const DEROGATORY_ISSUE_TYPES = ["collections", "charge-offs", "repossession", "bankruptcy"];
 
-export const ISSUES_WITH_AMOUNTS = [
-  "collections",
-  "charge-offs",
-  "repossession",
-  "bankruptcy",
-];
+export const ISSUES_WITH_AMOUNTS = ["collections", "charge-offs", "repossession", "bankruptcy"];
 
 export interface SampleProfile {
   name: string;

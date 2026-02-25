@@ -22,14 +22,14 @@ Compliance-first, front-end-only interactive credit triage tool. Multi-step flow
 2. **Step 1: Goal & Timeline** — Goal, timeline, error confidence
 3. **Step 2: Issue Identification** — Multi-select checklist of 12 issue types
 4. **Step 3: Issue Details** — Per-issue cards with age, status, accuracy, amount, utilization
-5. **Step 4: Ungated Preview** — Scores preview, top priority, quick wins, approach
+5. **Step 4: Ungated Preview** — Bucket label, urgency/quickWin scores, top priority category, quick win category, longer-term category, recommended approach, reasoning snippets
 6. **Step 5: Gated Info** — Name, email, phone, contact preferences, consent (no real submission)
-7. **Step 6: Full Results** — Detailed triage summary, priorities, quick wins, longer-term, DIY vs pro, CTAs, disclaimers
+7. **Step 6: Full Results** — Full triage summary with reasoning snippets, priority list (PriorityItem[]), quick wins, longer-term items, DIY/Mixed/Professional recommendation, CTAs, diagnostics panel (demo mode only), disclaimers
 
 ## Key Files
-- `client/src/lib/triage-config.ts` — All editable copy, labels, options, weights, thresholds
-- `client/src/lib/triage-scoring.ts` — Deterministic scoring engine (urgency, complexity, quickWin, professionalReviewFit)
-- `client/src/pages/triage.tsx` — Full triage flow with all 7 screens
+- `client/src/lib/triage-config.ts` — All editable copy, labels, options, SCORING config object with urgency/complexity/quickWin/professionalReview/buckets/recommendation weights and thresholds
+- `client/src/lib/triage-scoring.ts` — Deterministic scoring engine, exports TriageResult, PriorityItem, TriageScores interfaces
+- `client/src/pages/triage.tsx` — Full triage flow with all 7 screens + DiagnosticsPanel component
 
 ## Compliance
 - No score increase promises
@@ -39,11 +39,29 @@ Compliance-first, front-end-only interactive credit triage tool. Multi-step flow
 - Includes "What this tool can and can't do" panel
 - Educational/not-legal-advice disclaimers throughout
 
-## Scoring Engine
-Computes 4 scores (0–100):
-- urgencyScore — Based on issue weights, timeline multiplier, goal complexity
-- complexityScore — Based on issue count, severity, goal complexity
-- quickWinScore — Based on inaccuracy flags, error types, aging items
-- professionalReviewFitScore — Based on complexity, issue count, severity
+## Scoring Engine (triage-scoring.ts)
+Computes 4 scores (0–100) using weights from SCORING config in triage-config.ts:
+- **urgencyScore** — goal weight + timeline weight + issue count pressure + critical issue pressure
+- **complexityScore** — issue count weight + per-issue type complexity + error confidence boost + per-issue accuracy boost
+- **quickWinScore** — utilization base/buckets + discrepancy indicators + age discrepancy boost + severe penalties
+- **professionalReviewFitScore** — blended (urgency * 0.35 + complexity * 0.35 + quickWin * 0.20 + issueCount * 0.10) + situational boosts
 
-Assigns result bucket: highUrgencyHighComplexity, highUrgencyLowerComplexity, lowerUrgencyHighQuickWin, exploratoryLowerComplexity
+Result bucket: highUrgencyHighComplexity, highUrgencyLowerComplexity, lowerUrgencyHighQuickWin, exploratoryLowerComplexity
+
+## TriageResult Output Shape
+```
+scores: { urgencyScore, complexityScore, quickWinScore, professionalReviewFitScore, resultBucket, bucketLabel }
+topPriorityCategory: string
+likelyQuickWinCategory: string | null
+likelyLongerTermCategory: string
+recommendationType: "DIY" | "Mixed" | "Professional Review"
+recommendationExplanation: string
+reasoningSnippets: string[]
+priorityList: PriorityItem[]  // { label, reason }
+quickWins: PriorityItem[]
+longerTermItems: PriorityItem[]
+```
+
+## Demo Mode
+- Toggle in navbar enables sample profile prefill on landing page (3 profiles: Mortgage Urgency, Rental Urgency, General Improvement)
+- When demo mode is active on Step 6, a collapsible DiagnosticsPanel shows all raw scores, bucket, recommendation type, categories, and reasoning snippets

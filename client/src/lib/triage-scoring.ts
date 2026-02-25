@@ -1,11 +1,9 @@
 import {
   type TriageState,
-  type IssueDetail,
-  ISSUE_WEIGHTS,
-  AMOUNT_WEIGHTS,
-  AGE_WEIGHTS,
   ISSUE_TYPES,
-  ISSUES_WITH_AMOUNTS,
+  SCORING,
+  DISCREPANCY_ISSUE_TYPES,
+  DEROGATORY_ISSUE_TYPES,
 } from "./triage-config";
 
 export interface TriageScores {
@@ -13,264 +11,434 @@ export interface TriageScores {
   complexityScore: number;
   quickWinScore: number;
   professionalReviewFitScore: number;
-  bucket: string;
+  resultBucket: string;
   bucketLabel: string;
 }
 
-export interface TriagePriority {
-  issueType: string;
+export interface PriorityItem {
   label: string;
-  score: number;
-  reasoning: string;
-  category: "priority" | "quick-win" | "longer-term";
+  reason: string;
 }
 
 export interface TriageResult {
   scores: TriageScores;
-  priorities: TriagePriority[];
-  quickWins: TriagePriority[];
-  longerTerm: TriagePriority[];
-  recommendedApproach: string;
-  approachExplanation: string;
-  topPriorityExplanation: string;
-  quickWinExplanation: string;
-  longerTermExplanation: string;
+  topPriorityCategory: string;
+  likelyQuickWinCategory: string | null;
+  likelyLongerTermCategory: string;
+  recommendationType: "DIY" | "Mixed" | "Professional Review";
+  recommendationExplanation: string;
+  reasoningSnippets: string[];
+  priorityList: PriorityItem[];
+  quickWins: PriorityItem[];
+  longerTermItems: PriorityItem[];
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
 }
 
 function getIssueLabel(value: string): string {
   return ISSUE_TYPES.find((i) => i.value === value)?.label ?? value;
 }
 
-function computeTimelineMultiplier(timeline: string): number {
-  switch (timeline) {
-    case "asap": return 1.5;
-    case "3-6mo": return 1.2;
-    case "6-12mo": return 1.0;
-    case "exploring": return 0.7;
-    default: return 1.0;
-  }
+function hasIssue(selected: string[], type: string): boolean {
+  return selected.includes(type);
 }
 
-function computeErrorConfidenceBoost(confidence: string): number {
-  switch (confidence) {
-    case "very-likely": return 20;
-    case "maybe": return 10;
-    case "not-sure": return 5;
-    case "mostly-accurate": return 0;
-    default: return 0;
-  }
+function countInSet(selected: string[], types: string[]): number {
+  return selected.filter((s) => types.includes(s)).length;
 }
 
-function computeGoalComplexity(goal: string): number {
-  switch (goal) {
-    case "mortgage": return 15;
-    case "auto": return 10;
-    case "rent": return 8;
-    case "credit-card": return 6;
-    case "general": return 4;
-    default: return 5;
+function computeUrgencyScore(state: TriageState): number {
+  const cfg = SCORING.urgency;
+  let score = cfg.base;
+
+  score += cfg.goalWeights[state.goal] ?? 10;
+  score += cfg.timelineWeights[state.timeline] ?? 0;
+
+  const count = state.selectedIssues.length;
+  if (count >= 5) score += cfg.issueCountPressure["5+"];
+  else if (count >= 3) score += cfg.issueCountPressure["3-4"];
+
+  for (const issueType of state.selectedIssues) {
+    if (cfg.criticalIssuePressure[issueType]) {
+      score += cfg.criticalIssuePressure[issueType];
+    }
   }
+
+  return clamp(score, 0, 100);
 }
 
-function scoreIssue(detail: IssueDetail): number {
-  let score = ISSUE_WEIGHTS[detail.issueType] ?? 10;
-  score += AGE_WEIGHTS[detail.age] ?? 5;
+function computeComplexityScore(state: TriageState): number {
+  const cfg = SCORING.complexity;
+  let score = cfg.base;
 
-  if (detail.amount && ISSUES_WITH_AMOUNTS.includes(detail.issueType)) {
-    score += AMOUNT_WEIGHTS[detail.amount] ?? 0;
+  const count = state.selectedIssues.length;
+  if (count >= 5) score += cfg.issueCountWeights["5+"];
+  else if (count >= 3) score += cfg.issueCountWeights["3-4"];
+  else if (count === 2) score += cfg.issueCountWeights[2];
+  else if (count === 1) score += cfg.issueCountWeights[1];
+
+  for (const issueType of state.selectedIssues) {
+    score += cfg.issueTypeComplexity[issueType] ?? 0;
   }
 
-  if (detail.accuracy === "inaccurate") {
-    score += 15;
-  } else if (detail.accuracy === "not-sure") {
-    score += 8;
-  }
-
-  if (detail.status === "unpaid") {
-    score += 10;
-  } else if (detail.status === "open") {
-    score += 8;
-  }
-
-  return score;
-}
-
-function isQuickWin(detail: IssueDetail): boolean {
-  if (detail.accuracy === "inaccurate") return true;
-  if (detail.issueType === "duplicates") return true;
-  if (detail.issueType === "not-mine") return true;
-  if (detail.issueType === "hard-inquiries" && (detail.age === "1-2yr" || detail.age === "2-4yr" || detail.age === "4+yr")) return true;
-  if (detail.issueType === "aging-negatives" && (detail.age === "4+yr")) return true;
-  if (detail.issueType === "incorrect-info") return true;
-  return false;
-}
-
-function isLongerTerm(detail: IssueDetail): boolean {
-  if (detail.issueType === "bankruptcy") return true;
-  if (detail.issueType === "repossession" && detail.age === "0-6mo") return true;
-  if (detail.accuracy === "accurate" && (detail.issueType === "late-payments" || detail.issueType === "collections" || detail.issueType === "charge-offs")) return true;
-  return false;
-}
-
-function getIssueReasoning(detail: IssueDetail): string {
-  const label = getIssueLabel(detail.issueType);
-
-  if (detail.accuracy === "inaccurate") {
-    return `${label} that may contain inaccuracies could potentially be addressed through the dispute process.`;
-  }
-
-  if (detail.issueType === "not-mine") {
-    return `Accounts that don't belong to you may be disputable and could be a priority to address.`;
-  }
-
-  if (detail.issueType === "duplicates") {
-    return `Duplicate accounts may be reportable errors that could potentially be corrected.`;
-  }
-
-  if (detail.issueType === "high-utilization") {
-    return `High credit utilization is one of the most impactful factors and may be addressable relatively quickly.`;
-  }
-
-  if (detail.issueType === "hard-inquiries") {
-    return `Hard inquiries typically have a diminishing impact over time and may fall off after two years.`;
-  }
-
-  if (detail.issueType === "aging-negatives") {
-    return `Older negative items may be approaching the point where they age off your report naturally.`;
-  }
-
-  if (detail.issueType === "bankruptcy") {
-    return `Bankruptcy has a significant long-term impact but its effect typically diminishes over time.`;
-  }
-
-  if (detail.age === "0-6mo" || detail.age === "6-12mo") {
-    return `Recent ${label.toLowerCase()} may have a more significant current impact on your credit profile.`;
-  }
-
-  return `${label} may be worth reviewing for accuracy and exploring available options.`;
-}
-
-export function computeTriageResults(state: TriageState): TriageResult {
-  const timelineMult = computeTimelineMultiplier(state.timeline);
-  const errorBoost = computeErrorConfidenceBoost(state.errorConfidence);
-  const goalComplexity = computeGoalComplexity(state.goal);
-
-  const issueScores: { issue: IssueDetail; score: number }[] = [];
-  let totalIssueScore = 0;
-  let inaccuracyCount = 0;
-  let quickWinCount = 0;
-  let severeCount = 0;
+  score += cfg.errorConfidenceBoost[state.errorConfidence] ?? 0;
 
   for (const issueType of state.selectedIssues) {
     const detail = state.issueDetails[issueType];
     if (!detail) continue;
+    score += cfg.perIssueAccuracyBoost[detail.accuracy] ?? 0;
+  }
 
-    const score = scoreIssue(detail);
-    issueScores.push({ issue: detail, score });
-    totalIssueScore += score;
+  return clamp(score, 0, 100);
+}
 
-    if (detail.accuracy === "inaccurate" || detail.accuracy === "not-sure") {
-      inaccuracyCount++;
+function computeQuickWinScore(state: TriageState): number {
+  const cfg = SCORING.quickWin;
+  let score = 0;
+
+  if (hasIssue(state.selectedIssues, "high-utilization")) {
+    score += cfg.utilizationBase;
+    const detail = state.issueDetails["high-utilization"];
+    if (detail?.utilization) {
+      score += cfg.utilizationBuckets[detail.utilization] ?? 0;
     }
-    if (isQuickWin(detail)) quickWinCount++;
-    if (["bankruptcy", "repossession", "charge-offs"].includes(detail.issueType)) {
-      severeCount++;
+    if (detail?.minimumOnly === "yes") {
+      score += cfg.minimumOnlyBoost;
     }
   }
 
-  issueScores.sort((a, b) => b.score - a.score);
-
-  const issueCount = state.selectedIssues.length;
-  const urgencyScore = Math.min(100, Math.round(
-    (totalIssueScore / Math.max(issueCount, 1)) * timelineMult * 0.8 + goalComplexity
-  ));
-
-  const complexityScore = Math.min(100, Math.round(
-    issueCount * 8 + severeCount * 15 + goalComplexity + (totalIssueScore * 0.3)
-  ));
-
-  const quickWinScore = Math.min(100, Math.round(
-    (quickWinCount / Math.max(issueCount, 1)) * 60 + errorBoost + inaccuracyCount * 10
-  ));
-
-  const professionalReviewFitScore = Math.min(100, Math.round(
-    complexityScore * 0.5 + (issueCount > 3 ? 20 : 0) + (severeCount > 0 ? 15 : 0) +
-    (state.errorConfidence === "very-likely" ? 10 : 0) + goalComplexity * 0.5
-  ));
-
-  let bucket: string;
-  let bucketLabel: string;
-  if (urgencyScore >= 60 && complexityScore >= 60) {
-    bucket = "highUrgencyHighComplexity";
-    bucketLabel = "High Priority — Complex Situation";
-  } else if (urgencyScore >= 60 && complexityScore < 60) {
-    bucket = "highUrgencyLowerComplexity";
-    bucketLabel = "High Priority — More Straightforward";
-  } else if (urgencyScore < 60 && quickWinScore >= 50) {
-    bucket = "lowerUrgencyHighQuickWin";
-    bucketLabel = "Potential Quick Wins Available";
-  } else {
-    bucket = "exploratoryLowerComplexity";
-    bucketLabel = "Exploratory — Lower Complexity";
+  for (const issueType of state.selectedIssues) {
+    if (cfg.discrepancyIndicators[issueType]) {
+      score += cfg.discrepancyIndicators[issueType];
+    }
   }
 
-  const allPriorities: TriagePriority[] = issueScores.map(({ issue, score }) => ({
-    issueType: issue.issueType,
-    label: getIssueLabel(issue.issueType),
-    score,
-    reasoning: getIssueReasoning(issue),
-    category: isQuickWin(issue) ? "quick-win" as const : isLongerTerm(issue) ? "longer-term" as const : "priority" as const,
-  }));
-
-  const priorities = allPriorities.filter((p) => p.category === "priority").slice(0, 3);
-  const quickWins = allPriorities.filter((p) => p.category === "quick-win");
-  const longerTerm = allPriorities.filter((p) => p.category === "longer-term");
-
-  if (priorities.length < 3) {
-    const remaining = allPriorities.filter(
-      (p) => !priorities.includes(p) && !quickWins.includes(p) && !longerTerm.includes(p)
-    );
-    priorities.push(...remaining.slice(0, 3 - priorities.length));
+  for (const issueType of state.selectedIssues) {
+    const detail = state.issueDetails[issueType];
+    if (!detail) continue;
+    if (DISCREPANCY_ISSUE_TYPES.includes(issueType) || detail.accuracy === "inaccurate" || detail.accuracy === "not-sure") {
+      if (detail.age === "0-6mo" || detail.age === "6-12mo") {
+        score += cfg.ageDiscrepancyBoost.recentInaccurate;
+      } else if (detail.age === "1-2yr") {
+        score += cfg.ageDiscrepancyBoost.midInaccurate;
+      }
+    }
   }
 
-  let recommendedApproach: string;
-  let approachExplanation: string;
-
-  if (professionalReviewFitScore >= 65) {
-    recommendedApproach = "Professional Review Recommended";
-    approachExplanation =
-      "Based on the complexity of your situation, you may benefit from a professional credit review. A specialist can help navigate multiple issues and develop a comprehensive strategy.";
-  } else if (professionalReviewFitScore >= 40) {
-    recommendedApproach = "Mixed Approach — DIY + Professional Guidance";
-    approachExplanation =
-      "Your situation may benefit from a combination of self-directed steps and professional guidance. Some items may be suitable for DIY dispute while others could benefit from expert review.";
-  } else {
-    recommendedApproach = "DIY May Be a Good Starting Point";
-    approachExplanation =
-      "Based on what you've shared, you may be able to start addressing some items on your own. Consider professional help if you encounter challenges or want expert guidance.";
+  for (const issueType of state.selectedIssues) {
+    if (cfg.severePenalties[issueType]) {
+      score += cfg.severePenalties[issueType];
+    }
   }
 
-  const topPriorityExplanation = priorities.length > 0
-    ? `Your top priority area appears to be ${priorities[0].label.toLowerCase()}. This was identified based on its potential impact, recency, and the details you provided.`
-    : "Review your credit report for any items that may need attention.";
+  return clamp(score, 0, 100);
+}
 
-  const quickWinExplanation = quickWins.length > 0
-    ? `You may have ${quickWins.length} potential quick win${quickWins.length > 1 ? "s" : ""} — items that could potentially be addressed more quickly through the dispute process or natural aging.`
-    : "Based on your inputs, there don't appear to be obvious quick-win opportunities, but a detailed review may reveal additional options.";
+function computeProfessionalReviewFitScore(
+  state: TriageState,
+  urgency: number,
+  complexity: number,
+  quickWin: number
+): number {
+  const cfg = SCORING.professionalReview;
+  const issueCountNormalized = clamp(state.selectedIssues.length * 10, 0, 100);
 
-  const longerTermExplanation = longerTerm.length > 0
-    ? `${longerTerm.length} item${longerTerm.length > 1 ? "s" : ""} may require a longer-term strategy. These items typically take more time to address but their impact diminishes over time.`
-    : "No items were flagged as particularly long-term based on what you shared.";
+  let score =
+    cfg.blendWeights.urgency * urgency +
+    cfg.blendWeights.complexity * complexity +
+    cfg.blendWeights.quickWin * quickWin +
+    cfg.blendWeights.issueCount * issueCountNormalized;
+
+  if (state.goal === "mortgage" && state.timeline === "asap") {
+    score += cfg.boosts.mortgageAsap;
+  } else if (state.goal === "mortgage" && state.timeline === "3-6mo") {
+    score += cfg.boosts.mortgage36mo;
+  }
+
+  const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
+  if (discrepancyCount >= 2) {
+    score += cfg.boosts.multipleDiscrepancies;
+  }
+
+  if (hasIssue(state.selectedIssues, "bankruptcy")) score += cfg.boosts.bankruptcy;
+  if (hasIssue(state.selectedIssues, "repossession")) score += cfg.boosts.repossession;
+  if (state.selectedIssues.length >= 5) score += cfg.boosts.fivePlusIssues;
+
+  return clamp(score, 0, 100);
+}
+
+function computeResultBucket(urgency: number, complexity: number, quickWin: number, state: TriageState): { resultBucket: string; bucketLabel: string } {
+  const cfg = SCORING.buckets;
+
+  if (urgency >= cfg.highUrgencyThreshold && complexity >= cfg.highComplexityThreshold) {
+    return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High Priority \u2014 Complex Situation" };
+  }
+  if (urgency >= cfg.highUrgencyThreshold && complexity < cfg.highComplexityThreshold) {
+    return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High Priority \u2014 More Straightforward" };
+  }
+  if (urgency < cfg.highUrgencyThreshold && quickWin >= cfg.quickWinThreshold) {
+    return { resultBucket: "lowerUrgencyHighQuickWin", bucketLabel: "Potential Quick Wins Available" };
+  }
+  return { resultBucket: "exploratoryLowerComplexity", bucketLabel: "Exploratory \u2014 Lower Complexity" };
+}
+
+function computeRecommendationType(proScore: number, quickWin: number): "DIY" | "Mixed" | "Professional Review" {
+  const cfg = SCORING.recommendation;
+  if (proScore >= cfg.professionalThreshold) return "Professional Review";
+  if (proScore >= cfg.mixedLower) return "Mixed";
+  if (proScore < cfg.mixedLower && quickWin >= cfg.diyQuickWinMinimum) return "DIY";
+  return "Mixed";
+}
+
+function deriveTopPriorityCategory(state: TriageState, quickWinScore: number): string {
+  const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
+  const hasHighUncertainty = state.errorConfidence === "very-likely" || state.errorConfidence === "maybe";
+  const hasAccuracyFlags = state.selectedIssues.some((i) => {
+    const d = state.issueDetails[i];
+    return d && (d.accuracy === "inaccurate" || d.accuracy === "not-sure");
+  });
+
+  if (discrepancyCount > 0 && (hasHighUncertainty || hasAccuracyFlags)) {
+    return "Potential Reporting Review Priorities";
+  }
+
+  if (hasIssue(state.selectedIssues, "high-utilization") && quickWinScore >= 30) {
+    return "Balance & Utilization Priorities";
+  }
+
+  if (state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i))) {
+    return "Derogatory Account Priorities";
+  }
+
+  return "Credit Profile Cleanup Priorities";
+}
+
+function deriveQuickWinCategory(state: TriageState, quickWinScore: number): string | null {
+  if (quickWinScore < 20) return null;
+
+  const hasUtil = hasIssue(state.selectedIssues, "high-utilization");
+  const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
+
+  if (hasUtil && discrepancyCount === 0) return "Balance & Utilization Actions";
+  if (discrepancyCount > 0) return "Potential Reporting Discrepancy Review";
+  return "Foundational Credit Hygiene";
+}
+
+function deriveLongerTermCategory(state: TriageState): string {
+  if (hasIssue(state.selectedIssues, "bankruptcy") || hasIssue(state.selectedIssues, "repossession")) {
+    return "Longer-Term Derogatory Recovery Planning";
+  }
+  if (hasIssue(state.selectedIssues, "collections") || hasIssue(state.selectedIssues, "charge-offs")) {
+    return "Account Resolution & Monitoring Priorities";
+  }
+  return "Ongoing Credit Behavior & Monitoring";
+}
+
+function generateReasoningSnippets(state: TriageState, scores: TriageScores): string[] {
+  const snippets: string[] = [];
+
+  if (state.timeline === "asap" || state.timeline === "3-6mo") {
+    snippets.push("You indicated a time-sensitive goal, which may make prioritization more important.");
+  }
+
+  const hasAccuracyFlags = state.selectedIssues.some((i) => {
+    const d = state.issueDetails[i];
+    return d && (d.accuracy === "inaccurate" || d.accuracy === "not-sure");
+  });
+  if (hasAccuracyFlags || state.errorConfidence === "very-likely" || state.errorConfidence === "maybe") {
+    snippets.push("You flagged possible reporting inaccuracies, which may be appropriate for closer review.");
+  }
+
+  if (hasIssue(state.selectedIssues, "high-utilization")) {
+    snippets.push("High credit card utilization may be a practical area to review first, depending on account details.");
+  }
+
+  if (state.selectedIssues.length >= 3) {
+    snippets.push("Multiple issue types can increase complexity and may benefit from a structured plan.");
+  }
+
+  if (state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i))) {
+    snippets.push("Derogatory items on a credit report can have a significant impact and may warrant careful review for accuracy.");
+  }
+
+  if (scores.professionalReviewFitScore >= 60) {
+    snippets.push("The combination of factors you described may benefit from professional review to develop a comprehensive approach.");
+  }
+
+  return snippets.slice(0, 6);
+}
+
+function generatePriorityList(state: TriageState, scores: TriageScores): PriorityItem[] {
+  const items: PriorityItem[] = [];
+
+  const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
+  const hasAccuracyFlags = state.selectedIssues.some((i) => {
+    const d = state.issueDetails[i];
+    return d && (d.accuracy === "inaccurate" || d.accuracy === "not-sure");
+  });
+
+  if (discrepancyCount > 0 || hasAccuracyFlags) {
+    items.push({
+      label: "Review potential reporting discrepancies",
+      reason: "Items you flagged as potentially inaccurate or unrecognized may be appropriate to review and, if warranted, dispute.",
+    });
+  }
+
+  if (hasIssue(state.selectedIssues, "high-utilization")) {
+    items.push({
+      label: "Prioritize utilization and balance strategy",
+      reason: "Credit utilization is a significant scoring factor and may be one of the more actionable areas to address.",
+    });
+  }
+
+  if (state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i))) {
+    items.push({
+      label: "Organize derogatory account details for timeline planning",
+      reason: "Understanding the age, status, and accuracy of derogatory items may help you develop an informed strategy.",
+    });
+  }
+
+  if (state.timeline === "asap" || state.timeline === "3-6mo") {
+    items.push({
+      label: "Focus on time-sensitive goal readiness",
+      reason: "Your stated timeline suggests prioritizing actions that may have the most near-term relevance.",
+    });
+  }
+
+  items.push({
+    label: "Build a staged monitoring and follow-up plan",
+    reason: "Tracking changes to your credit report over time may help you measure progress and identify new issues.",
+  });
+
+  return items.slice(0, 3);
+}
+
+function generateQuickWins(state: TriageState, quickWinScore: number): PriorityItem[] {
+  if (quickWinScore < 20) return [];
+  const items: PriorityItem[] = [];
+
+  if (hasIssue(state.selectedIssues, "high-utilization")) {
+    const detail = state.issueDetails["high-utilization"];
+    const high = detail?.utilization === "75+" || detail?.utilization === "50-75";
+    if (high) {
+      items.push({
+        label: "Review credit card balances relative to limits",
+        reason: "Reducing utilization may be one of the more impactful and relatively quick areas to address, if feasible.",
+      });
+    }
+  }
+
+  for (const issueType of DISCREPANCY_ISSUE_TYPES) {
+    if (!hasIssue(state.selectedIssues, issueType)) continue;
+    const detail = state.issueDetails[issueType];
+    if (detail && (detail.accuracy === "inaccurate" || detail.accuracy === "not-sure")) {
+      items.push({
+        label: `Review ${getIssueLabel(issueType).toLowerCase()} for potential dispute`,
+        reason: "Items that may contain inaccuracies could potentially be addressed through the formal dispute process.",
+      });
+      break;
+    }
+  }
+
+  const hasRecentAccuracyIssue = state.selectedIssues.some((i) => {
+    const d = state.issueDetails[i];
+    return d && (d.accuracy === "inaccurate") && (d.age === "0-6mo" || d.age === "6-12mo");
+  });
+  if (hasRecentAccuracyIssue && items.length < 3) {
+    items.push({
+      label: "Prioritize recently reported items flagged as potentially inaccurate",
+      reason: "More recent items that may be inaccurate could be higher-impact candidates for review.",
+    });
+  }
+
+  return items.slice(0, 3);
+}
+
+function generateLongerTermItems(state: TriageState): PriorityItem[] {
+  const items: PriorityItem[] = [];
+
+  if (hasIssue(state.selectedIssues, "bankruptcy")) {
+    items.push({
+      label: "Develop a post-bankruptcy credit rebuilding timeline",
+      reason: "Bankruptcy has a long reporting window, but its impact typically diminishes over time with consistent positive behavior.",
+    });
+  }
+
+  if (hasIssue(state.selectedIssues, "repossession")) {
+    items.push({
+      label: "Document repossession details and monitor reporting",
+      reason: "Repossession may remain on your report for an extended period; verifying accuracy and monitoring changes is important.",
+    });
+  }
+
+  if (hasIssue(state.selectedIssues, "collections") || hasIssue(state.selectedIssues, "charge-offs")) {
+    items.push({
+      label: "Plan a staged approach to outstanding derogatory accounts",
+      reason: "Collections and charge-offs may benefit from a structured resolution plan that considers age, amount, and accuracy.",
+    });
+  }
+
+  if (hasIssue(state.selectedIssues, "late-payments")) {
+    const detail = state.issueDetails["late-payments"];
+    if (detail?.accuracy === "accurate") {
+      items.push({
+        label: "Establish consistent on-time payment habits going forward",
+        reason: "Accurate late payment records will age over time; building a positive payment history is a key long-term strategy.",
+      });
+    }
+  }
+
+  if (items.length === 0) {
+    items.push({
+      label: "Maintain ongoing credit monitoring and healthy behaviors",
+      reason: "Regular monitoring and responsible credit use are foundational to long-term credit health.",
+    });
+  }
+
+  return items.slice(0, 3);
+}
+
+function getRecommendationExplanation(type: "DIY" | "Mixed" | "Professional Review"): string {
+  switch (type) {
+    case "Professional Review":
+      return "Based on the combination of factors you described, your situation may benefit from a professional credit review. A specialist can help navigate multiple issues and develop a comprehensive strategy tailored to your goals.";
+    case "Mixed":
+      return "Your situation may benefit from a combination of self-directed steps and professional guidance. Some items may be suitable for DIY review while others could benefit from expert analysis.";
+    case "DIY":
+      return "Based on what you've shared, you may be able to start addressing some items on your own. Consider professional help if you encounter challenges or want expert guidance along the way.";
+  }
+}
+
+export function computeTriageResults(state: TriageState): TriageResult {
+  const urgencyScore = computeUrgencyScore(state);
+  const complexityScore = computeComplexityScore(state);
+  const quickWinScore = computeQuickWinScore(state);
+  const professionalReviewFitScore = computeProfessionalReviewFitScore(state, urgencyScore, complexityScore, quickWinScore);
+
+  const { resultBucket, bucketLabel } = computeResultBucket(urgencyScore, complexityScore, quickWinScore, state);
+  const recommendationType = computeRecommendationType(professionalReviewFitScore, quickWinScore);
+
+  const scores: TriageScores = {
+    urgencyScore,
+    complexityScore,
+    quickWinScore,
+    professionalReviewFitScore,
+    resultBucket,
+    bucketLabel,
+  };
 
   return {
-    scores: { urgencyScore, complexityScore, quickWinScore, professionalReviewFitScore, bucket, bucketLabel },
-    priorities,
-    quickWins,
-    longerTerm,
-    recommendedApproach,
-    approachExplanation,
-    topPriorityExplanation,
-    quickWinExplanation,
-    longerTermExplanation,
+    scores,
+    topPriorityCategory: deriveTopPriorityCategory(state, quickWinScore),
+    likelyQuickWinCategory: deriveQuickWinCategory(state, quickWinScore),
+    likelyLongerTermCategory: deriveLongerTermCategory(state),
+    recommendationType,
+    recommendationExplanation: getRecommendationExplanation(recommendationType),
+    reasoningSnippets: generateReasoningSnippets(state, scores),
+    priorityList: generatePriorityList(state, scores),
+    quickWins: generateQuickWins(state, quickWinScore),
+    longerTermItems: generateLongerTermItems(state),
   };
 }

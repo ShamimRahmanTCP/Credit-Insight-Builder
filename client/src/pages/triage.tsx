@@ -546,49 +546,49 @@ function Step4Preview({
             </div>
           </div>
 
-          {result.priorities.length > 0 && (
+          <div className="mb-4">
+            <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-primary" /> Top Priority Area
+            </h4>
+            <p className="text-sm text-foreground/80">{result.topPriorityCategory}</p>
+          </div>
+
+          {result.likelyQuickWinCategory && (
             <div className="mb-4">
               <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-primary" /> Top Priority
+                <Zap className="h-4 w-4 text-green-600" /> Likely Quick Win Area
               </h4>
-              <p className="text-sm text-foreground/80">{result.topPriorityExplanation}</p>
+              <p className="text-sm text-foreground/80">{result.likelyQuickWinCategory}</p>
             </div>
           )}
 
-          {result.quickWins.length > 0 && (
-            <div className="mb-4">
-              <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
-                <Zap className="h-4 w-4 text-green-600" /> Likely Quick Win
-              </h4>
-              <p className="text-sm text-foreground/80">{result.quickWinExplanation}</p>
-            </div>
-          )}
-
-          {result.longerTerm.length > 0 && (
-            <div className="mb-4">
-              <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
-                <Clock className="h-4 w-4 text-secondary" /> Longer-Term Items
-              </h4>
-              <p className="text-sm text-foreground/80">{result.longerTermExplanation}</p>
-            </div>
-          )}
+          <div className="mb-4">
+            <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
+              <Clock className="h-4 w-4 text-secondary" /> Longer-Term Focus
+            </h4>
+            <p className="text-sm text-foreground/80">{result.likelyLongerTermCategory}</p>
+          </div>
 
           <div className="pt-4 border-t border-border">
             <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
               <Users className="h-4 w-4 text-primary" /> Recommended Approach
             </h4>
-            <p className="text-sm font-medium text-primary mb-1">{result.recommendedApproach}</p>
-            <p className="text-sm text-foreground/80">{result.approachExplanation}</p>
+            <p className="text-sm font-medium text-primary mb-1">{result.recommendationType}</p>
+            <p className="text-sm text-foreground/80">{result.recommendationExplanation}</p>
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg mb-6">
-        <Info className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-        <p className="text-xs text-muted-foreground">
-          This preview is based on general prioritization logic and the information you entered. Get your detailed plan for specific action steps.
-        </p>
-      </div>
+      {result.reasoningSnippets.length > 0 && (
+        <div className="space-y-2 mb-6">
+          {result.reasoningSnippets.slice(0, 3).map((snippet, i) => (
+            <div key={i} className="flex items-start gap-2 p-2.5 bg-muted/40 rounded-lg">
+              <Info className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-muted-foreground">{snippet}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="flex justify-between">
         <Button variant="outline" onClick={onBack} data-testid="button-step4-back">
@@ -749,14 +749,63 @@ function Step5Gate({
   );
 }
 
+function DiagnosticsPanel({ result }: { result: TriageResult }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Card className="border border-dashed border-secondary/30 bg-secondary/5 mb-6" data-testid="section-diagnostics">
+      <CardContent className="p-4">
+        <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between" data-testid="button-toggle-diagnostics">
+          <span className="text-xs font-semibold text-secondary uppercase tracking-wide flex items-center gap-1.5">
+            <Info className="h-3.5 w-3.5" /> Demo Diagnostics
+          </span>
+          {open ? <ChevronUp className="h-3.5 w-3.5 text-secondary" /> : <ChevronDown className="h-3.5 w-3.5 text-secondary" />}
+        </button>
+        {open && (
+          <div className="mt-4 space-y-3 text-xs text-foreground/70">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {[
+                { label: "Urgency", value: result.scores.urgencyScore },
+                { label: "Complexity", value: result.scores.complexityScore },
+                { label: "Quick Win", value: result.scores.quickWinScore },
+                { label: "Pro Review Fit", value: result.scores.professionalReviewFitScore },
+              ].map((s) => (
+                <div key={s.label} className="p-2 bg-white rounded border border-secondary/10 text-center">
+                  <div className="text-lg font-bold text-secondary">{s.value}</div>
+                  <div className="text-[10px] text-muted-foreground">{s.label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><span className="font-semibold">Bucket:</span> {result.scores.resultBucket}</div>
+              <div><span className="font-semibold">Rec. Type:</span> {result.recommendationType}</div>
+              <div><span className="font-semibold">Top Priority:</span> {result.topPriorityCategory}</div>
+              <div><span className="font-semibold">Quick Win Cat:</span> {result.likelyQuickWinCategory ?? "null"}</div>
+              <div className="col-span-2"><span className="font-semibold">Longer-Term Cat:</span> {result.likelyLongerTermCategory}</div>
+            </div>
+            <div>
+              <span className="font-semibold">Reasoning Snippets:</span>
+              <ul className="mt-1 space-y-1 list-disc list-inside">
+                {result.reasoningSnippets.map((s, i) => <li key={i}>{s}</li>)}
+              </ul>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function Step6Results({
   state,
   result,
   onRestart,
+  demoMode,
 }: {
   state: TriageState;
   result: TriageResult;
   onRestart: () => void;
+  demoMode: boolean;
 }) {
   const [showCanCant, setShowCanCant] = useState(false);
 
@@ -774,44 +823,61 @@ function Step6Results({
       </div>
 
       <Card className="border border-primary/20 bg-primary/5 mb-6">
-        <CardContent className="p-6">
-          <div className="text-center mb-4">
-            <div className="inline-block px-4 py-1.5 rounded-full bg-primary text-white text-sm font-semibold mb-2">
-              {result.scores.bucketLabel}
-            </div>
+        <CardContent className="p-6 text-center">
+          <div className="inline-block px-4 py-1.5 rounded-full bg-primary text-white text-sm font-semibold mb-3">
+            {result.scores.bucketLabel}
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { label: "Urgency", value: result.scores.urgencyScore, icon: Target },
-              { label: "Complexity", value: result.scores.complexityScore, icon: AlertTriangle },
-              { label: "Quick Win Potential", value: result.scores.quickWinScore, icon: Zap },
-              { label: "Pro Review Fit", value: result.scores.professionalReviewFitScore, icon: Users },
-            ].map((s) => (
-              <div key={s.label} className="text-center p-3 bg-white rounded-lg">
-                <s.icon className="h-4 w-4 text-primary mx-auto mb-1" />
-                <div className="text-xl font-bold text-foreground">{s.value}</div>
-                <div className="text-[10px] text-muted-foreground">{s.label}</div>
-              </div>
-            ))}
+          <p className="text-sm text-foreground/70 mb-4">{result.topPriorityCategory}</p>
+          <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto">
+            <div className="p-3 bg-white rounded-lg">
+              <Target className="h-4 w-4 text-primary mx-auto mb-1" />
+              <div className="text-xl font-bold text-foreground">{result.scores.urgencyScore}</div>
+              <div className="text-[10px] text-muted-foreground">Urgency</div>
+            </div>
+            <div className="p-3 bg-white rounded-lg">
+              <Zap className="h-4 w-4 text-green-600 mx-auto mb-1" />
+              <div className="text-xl font-bold text-foreground">{result.scores.quickWinScore}</div>
+              <div className="text-[10px] text-muted-foreground">Quick Win Potential</div>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {result.priorities.length > 0 && (
+      {result.reasoningSnippets.length > 0 && (
+        <Card className="border border-border mb-6" data-testid="section-reasoning">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+              <Info className="h-5 w-5 text-primary" /> Key Observations
+            </h3>
+            <div className="space-y-3">
+              {result.reasoningSnippets.map((snippet, i) => (
+                <div key={i} className="flex items-start gap-3">
+                  <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-[10px] font-bold text-primary">{i + 1}</span>
+                  </div>
+                  <p className="text-sm text-foreground/80">{snippet}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {result.priorityList.length > 0 && (
         <Card className="border border-border mb-6" data-testid="section-priorities">
           <CardContent className="p-6">
             <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
               <Target className="h-5 w-5 text-primary" /> What to Prioritize First
             </h3>
             <div className="space-y-4">
-              {result.priorities.map((p, i) => (
+              {result.priorityList.map((p, i) => (
                 <div key={i} className="flex items-start gap-3 p-4 bg-muted/30 rounded-lg">
                   <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center flex-shrink-0 text-sm font-bold">
                     {i + 1}
                   </div>
                   <div>
                     <p className="font-semibold text-foreground">{p.label}</p>
-                    <p className="text-sm text-muted-foreground mt-1">{p.reasoning}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{p.reason}</p>
                   </div>
                 </div>
               ))}
@@ -823,17 +889,19 @@ function Step6Results({
       {result.quickWins.length > 0 && (
         <Card className="border border-green-200 bg-green-50/50 mb-6" data-testid="section-quick-wins">
           <CardContent className="p-6">
-            <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+            <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
               <Zap className="h-5 w-5 text-green-600" /> Potential Quick Wins
             </h3>
-            <p className="text-sm text-muted-foreground mb-4">{result.quickWinExplanation}</p>
+            {result.likelyQuickWinCategory && (
+              <p className="text-sm text-muted-foreground mb-4">{result.likelyQuickWinCategory}</p>
+            )}
             <div className="space-y-3">
               {result.quickWins.map((p, i) => (
                 <div key={i} className="flex items-start gap-3">
                   <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="font-medium text-foreground">{p.label}</p>
-                    <p className="text-sm text-muted-foreground">{p.reasoning}</p>
+                    <p className="text-sm text-muted-foreground">{p.reason}</p>
                   </div>
                 </div>
               ))}
@@ -842,20 +910,20 @@ function Step6Results({
         </Card>
       )}
 
-      {result.longerTerm.length > 0 && (
+      {result.longerTermItems.length > 0 && (
         <Card className="border border-border mb-6" data-testid="section-longer-term">
           <CardContent className="p-6">
-            <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+            <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
               <Clock className="h-5 w-5 text-secondary" /> Likely Longer-Term Items
             </h3>
-            <p className="text-sm text-muted-foreground mb-4">{result.longerTermExplanation}</p>
+            <p className="text-xs text-muted-foreground mb-4">{result.likelyLongerTermCategory}</p>
             <div className="space-y-3">
-              {result.longerTerm.map((p, i) => (
+              {result.longerTermItems.map((p, i) => (
                 <div key={i} className="flex items-start gap-3">
                   <Clock className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="font-medium text-foreground">{p.label}</p>
-                    <p className="text-sm text-muted-foreground">{p.reasoning}</p>
+                    <p className="text-sm text-muted-foreground">{p.reason}</p>
                   </div>
                 </div>
               ))}
@@ -870,9 +938,9 @@ function Step6Results({
             <Users className="h-5 w-5 text-primary" /> DIY vs Professional Review Guidance
           </h3>
           <div className="p-4 bg-primary/5 rounded-lg mb-3">
-            <p className="font-semibold text-primary">{result.recommendedApproach}</p>
+            <p className="font-semibold text-primary">{result.recommendationType}</p>
           </div>
-          <p className="text-sm text-foreground/80">{result.approachExplanation}</p>
+          <p className="text-sm text-foreground/80">{result.recommendationExplanation}</p>
         </CardContent>
       </Card>
 
@@ -901,6 +969,8 @@ function Step6Results({
           </div>
         </CardContent>
       </Card>
+
+      {demoMode && <DiagnosticsPanel result={result} />}
 
       <Card className="border border-border mb-6" data-testid="section-can-cant">
         <CardContent className="p-6">
@@ -1093,7 +1163,7 @@ export default function TriagePage() {
           />
         )}
         {step === 6 && result && (
-          <Step6Results state={state} result={result} onRestart={restart} />
+          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} />
         )}
       </main>
 

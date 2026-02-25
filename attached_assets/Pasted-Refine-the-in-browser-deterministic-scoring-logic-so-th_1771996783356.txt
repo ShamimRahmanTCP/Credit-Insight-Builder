@@ -1,0 +1,216 @@
+Refine the in-browser deterministic scoring logic so the triage results feel realistic, consistent, and easy to explain to stakeholders.
+
+Do NOT add backend code. Keep this front-end only.
+
+GOAL
+Improve the score engine and result-generation logic for the “Credit Report Triage & Recovery Planner” demo so outputs are:
+- deterministic
+- interpretable
+- compliance-safe
+- clearly tied to user input
+
+IMPLEMENTATION REQUIREMENTS
+1) Put all scoring weights and thresholds in a single config object (or config file)
+2) Keep the logic in a dedicated score engine module/file
+3) Add comments explaining why each weight exists
+4) Return a structured result object with:
+   - urgencyScore (0–100)
+   - complexityScore (0–100)
+   - quickWinScore (0–100)
+   - professionalReviewFitScore (0–100)
+   - resultBucket
+   - topPriorityCategory
+   - likelyQuickWinCategory (nullable)
+   - likelyLongerTermCategory
+   - recommendationType (DIY / Mixed / Professional Review)
+   - reasoningSnippets[] (3–6 short strings)
+   - priorityList[] (top 3 priorities with labels + reasons)
+   - quickWins[] (0–3 items)
+   - longerTermItems[] (1–3 items)
+
+INPUTS TO USE
+- goal
+- timeline
+- user error-confidence (very likely / maybe / not sure / mostly accurate)
+- selected issue types
+- per-issue details (age, status, amount bucket, accuracy confidence)
+- utilization percentage bucket
+- paying minimums only (if utilization selected)
+
+SCORING MODEL (USE THIS EXACTLY OR VERY CLOSE)
+A) Urgency Score (0–100)
+Start at 10, then add:
+Goal weight:
+- mortgage: +28
+- auto loan: +22
+- rent apartment: +20
+- credit card approval: +14
+- general improvement: +8
+- other: +10
+
+Timeline weight:
+- ASAP (30–60 days): +30
+- 3–6 months: +20
+- 6–12 months: +10
+- just exploring: +0
+
+Issue-count pressure:
+- 3–4 issues selected: +8
+- 5+ issues selected: +15
+
+Critical issue pressure (add once per category if present):
+- repossession: +10
+- bankruptcy: +12
+- charge-offs: +8
+- collections: +6
+
+Cap at 100.
+
+B) Complexity Score (0–100)
+Start at 5, then add:
+Issue count:
+- 1 issue: +5
+- 2 issues: +10
+- 3–4 issues: +20
+- 5+ issues: +30
+
+Issue-type complexity:
+- collections: +10
+- charge-offs: +12
+- repossession: +15
+- bankruptcy: +20
+- late payments: +6
+- hard inquiries: +4
+- high utilization: +5
+- accounts not mine: +12
+- incorrect balances/status: +10
+- duplicate accounts: +8
+- old negatives aging off: +4
+- other reporting issue: +8
+
+Uncertainty / review indicators:
+- user error-confidence = very likely: +8
+- maybe: +5
+- not sure: +6
+- mostly accurate: +0
+
+Per-issue accuracy confidence:
+- for each issue marked “Might be inaccurate/incomplete”: +4
+- for each issue marked “Not sure”: +3
+
+Cap at 100.
+
+C) Quick-Win Score (0–100)
+Start at 0, then add:
+- high utilization selected: +20
+  plus utilization bucket:
+  - 30–50%: +8
+  - 50–75%: +14
+  - 75%+: +20
+  - under 30% / not sure: +0
+  plus paying minimums only = yes: +8
+
+Potential reporting discrepancy indicators:
+- accounts/information not mine: +20
+- incorrect balances/status: +18
+- duplicate accounts: +16
+- other reporting issue: +10
+
+Age-based quick-win modifiers (per relevant issue with possible discrepancy):
+- 0–6 months or 6–12 months and marked inaccurate/not sure: +4
+- 1–2 years and marked inaccurate/not sure: +2
+
+Reduce quick-win confidence slightly for severe long-cycle profiles:
+- bankruptcy present: -8
+- repossession present: -6
+
+Floor at 0, cap at 100.
+
+D) Professional Review Fit Score (0–100)
+Compute as weighted blend + rule boosts:
+Base formula:
+- 35% urgencyScore
+- 35% complexityScore
+- 20% quickWinScore
+- 10% issue-count normalized score (issue count * 10, cap 100)
+
+Then add boosts:
+- mortgage + ASAP: +12
+- mortgage + 3–6 months: +8
+- 2+ discrepancy indicators present (not mine / incorrect status / duplicate / other reporting issue): +10
+- bankruptcy present: +8
+- repossession present: +6
+- 5+ issues selected: +8
+
+Cap at 100.
+
+RESULT BUCKET LOGIC
+Assign one:
+- highUrgencyHighComplexity: urgency >= 65 and complexity >= 55
+- highUrgencyLowerComplexity: urgency >= 65 and complexity < 55
+- lowerUrgencyHighQuickWin: urgency < 65 and quickWin >= 45
+- exploratoryLowerComplexity: default fallback (especially timeline=just exploring and complexity < 50)
+
+RECOMMENDATION TYPE LOGIC
+- Professional Review if professionalReviewFitScore >= 70
+- Mixed if professionalReviewFitScore 45–69
+- DIY if professionalReviewFitScore < 45 and quickWinScore >= 25
+- Otherwise Mixed
+
+CATEGORY MAPPING LOGIC (IMPORTANT)
+Derive these dynamically from selected issues + scores:
+1) topPriorityCategory
+Use precedence:
+- If discrepancy indicators present and (accuracy uncertainty high): “Potential Reporting Review Priorities”
+- Else if high utilization selected and quickWinScore is highest contributor: “Balance & Utilization Priorities”
+- Else if collections/charge-offs/repossession/bankruptcy present: “Derogatory Account Priorities”
+- Else: “Credit Profile Cleanup Priorities”
+
+2) likelyQuickWinCategory (nullable)
+Possible values:
+- “Balance & Utilization Actions”
+- “Potential Reporting Discrepancy Review”
+- “Foundational Credit Hygiene”
+Return null if quickWinScore < 20
+
+3) likelyLongerTermCategory
+Choose based on severe items:
+- bankruptcy/repo -> “Longer-Term Derogatory Recovery Planning”
+- collections/charge-offs -> “Account Resolution & Monitoring Priorities”
+- otherwise -> “Ongoing Credit Behavior & Monitoring”
+
+REASONING SNIPPETS (3–6)
+Generate short, compliance-safe strings tied to actual inputs. Examples of style:
+- “You indicated a time-sensitive goal, which may make prioritization more important.”
+- “You flagged possible reporting inaccuracies, which may be appropriate for closer review.”
+- “High credit card utilization may be a practical area to review first, depending on account details.”
+- “Multiple issue types can increase complexity and may benefit from a structured plan.”
+
+Do not generate promises or legal conclusions.
+
+PRIORITY LIST GENERATION (TOP 3)
+Return 3 items with:
+- label
+- reason (1 sentence)
+Use categories such as:
+- Review potential reporting discrepancies
+- Prioritize utilization/balance strategy
+- Organize derogatory account details for timeline planning
+- Focus on time-sensitive goal readiness
+- Build a staged monitoring/follow-up plan
+
+QUICK WINS / LONGER-TERM ITEMS
+Generate arrays based on score + issue mix.
+Quick wins should be cautious and framed as “may” / “potential.”
+Longer-term items should emphasize monitoring, documentation, and staged planning.
+
+UI INTEGRATION
+- Use the refined result object in both preview and final results pages
+- Show scores in an optional collapsible “Demo diagnostics” panel (for internal stakeholders only)
+- Keep user-facing language calm and compliant
+
+IMPORTANT
+Do not alter the step flow.
+Do not remove compliance copy.
+Do not add backend or APIs.
+Refactor only enough to cleanly support the score engine and result object.
