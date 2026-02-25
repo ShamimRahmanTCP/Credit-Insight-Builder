@@ -801,13 +801,15 @@ function Step6Results({
   result,
   onRestart,
   demoMode,
+  presenterMode,
 }: {
   state: TriageState;
   result: TriageResult;
   onRestart: () => void;
   demoMode: boolean;
+  presenterMode: boolean;
 }) {
-  const [showCanCant, setShowCanCant] = useState(false);
+  const [showCanCant, setShowCanCant] = useState(presenterMode);
 
   return (
     <div className="max-w-3xl mx-auto" data-testid="step-6">
@@ -1043,7 +1045,7 @@ function Step6Results({
   );
 }
 
-function DemoToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
+function ModeToggle({ label, enabled, onToggle, testId }: { label: string; enabled: boolean; onToggle: () => void; testId: string }) {
   return (
     <button
       onClick={onToggle}
@@ -1052,12 +1054,12 @@ function DemoToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => v
           ? "bg-primary/15 text-primary border border-primary/30"
           : "bg-muted text-muted-foreground border border-transparent hover:bg-muted/80"
       }`}
-      data-testid="button-demo-toggle"
+      data-testid={testId}
     >
       <div className={`w-7 h-4 rounded-full relative transition-colors ${enabled ? "bg-primary" : "bg-muted-foreground/30"}`}>
         <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${enabled ? "left-3.5" : "left-0.5"}`} />
       </div>
-      Demo
+      {label}
     </button>
   );
 }
@@ -1067,6 +1069,7 @@ export default function TriagePage() {
   const [state, setState] = useState<TriageState>({ ...INITIAL_STATE });
   const [result, setResult] = useState<TriageResult | null>(null);
   const [demoMode, setDemoMode] = useState(false);
+  const [presenterMode, setPresenterMode] = useState(false);
 
   const updateState = useCallback((updates: Partial<TriageState>) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -1098,7 +1101,7 @@ export default function TriagePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background" data-testid="page-triage">
+    <div className={`min-h-screen flex flex-col bg-background ${presenterMode ? "presenter-mode" : ""}`} data-testid="page-triage">
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-border" data-testid="navbar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
@@ -1107,7 +1110,8 @@ export default function TriagePage() {
               <span className="text-lg font-bold text-secondary">The Credit Pros</span>
             </button>
             <div className="flex items-center gap-3">
-              <DemoToggle enabled={demoMode} onToggle={() => setDemoMode((p) => !p)} />
+              <ModeToggle label="Presenter" enabled={presenterMode} onToggle={() => setPresenterMode((p) => !p)} testId="button-presenter-toggle" />
+              <ModeToggle label="Demo" enabled={demoMode} onToggle={() => setDemoMode((p) => !p)} testId="button-demo-toggle" />
               {step > 0 && step < 6 && (
                 <span className="text-xs text-muted-foreground hidden sm:block">
                   Step {step} of 6
@@ -1163,7 +1167,7 @@ export default function TriagePage() {
           />
         )}
         {step === 6 && result && (
-          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} />
+          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} presenterMode={presenterMode} />
         )}
       </main>
 
