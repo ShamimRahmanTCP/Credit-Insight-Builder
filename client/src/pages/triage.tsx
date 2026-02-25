@@ -44,6 +44,7 @@ import {
   CONTACT_TIMES,
   ISSUES_WITH_AMOUNTS,
   INITIAL_STATE,
+  SAMPLE_PROFILES,
   type TriageState,
   type IssueDetail,
   type IssueValue,
@@ -82,7 +83,15 @@ function ProgressBar({ currentStep, totalSteps }: { currentStep: number; totalSt
   );
 }
 
-function LandingScreen({ onStart }: { onStart: () => void }) {
+function LandingScreen({
+  onStart,
+  demoMode,
+  onLoadProfile,
+}: {
+  onStart: () => void;
+  demoMode: boolean;
+  onLoadProfile: (index: number) => void;
+}) {
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12" data-testid="screen-landing">
       <div className="max-w-2xl mx-auto px-4 text-center">
@@ -116,6 +125,28 @@ function LandingScreen({ onStart }: { onStart: () => void }) {
             </div>
           ))}
         </div>
+
+        {demoMode && (
+          <div className="mt-10 border-t border-dashed border-primary/30 pt-8" data-testid="demo-profiles">
+            <div className="inline-flex items-center gap-2 bg-secondary/10 rounded-full px-4 py-1.5 mb-5">
+              <Users className="h-3.5 w-3.5 text-secondary" />
+              <span className="text-xs font-semibold text-secondary uppercase tracking-wide">Demo Mode — Sample Profiles</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+              {SAMPLE_PROFILES.map((profile, i) => (
+                <button
+                  key={i}
+                  onClick={() => onLoadProfile(i)}
+                  className="text-left p-4 rounded-lg border border-secondary/20 bg-secondary/5 hover:bg-secondary/10 hover:border-secondary/40 transition-colors"
+                  data-testid={`button-sample-profile-${i}`}
+                >
+                  <p className="text-sm font-semibold text-secondary mb-1">{profile.name}</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{profile.description}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <p className="text-xs text-muted-foreground mt-10 max-w-md mx-auto">
           {COPY.disclaimers.educational}
@@ -942,10 +973,30 @@ function Step6Results({
   );
 }
 
+function DemoToggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+        enabled
+          ? "bg-primary/15 text-primary border border-primary/30"
+          : "bg-muted text-muted-foreground border border-transparent hover:bg-muted/80"
+      }`}
+      data-testid="button-demo-toggle"
+    >
+      <div className={`w-7 h-4 rounded-full relative transition-colors ${enabled ? "bg-primary" : "bg-muted-foreground/30"}`}>
+        <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${enabled ? "left-3.5" : "left-0.5"}`} />
+      </div>
+      Demo
+    </button>
+  );
+}
+
 export default function TriagePage() {
   const [step, setStep] = useState(0);
   const [state, setState] = useState<TriageState>({ ...INITIAL_STATE });
   const [result, setResult] = useState<TriageResult | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
 
   const updateState = useCallback((updates: Partial<TriageState>) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -966,6 +1017,16 @@ export default function TriagePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const loadProfile = (index: number) => {
+    const profile = SAMPLE_PROFILES[index];
+    if (!profile) return;
+    const cloned = JSON.parse(JSON.stringify(profile.state)) as TriageState;
+    setState(cloned);
+    setResult(null);
+    setStep(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background" data-testid="page-triage">
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-border" data-testid="navbar">
@@ -975,11 +1036,14 @@ export default function TriagePage() {
               <Shield className="h-7 w-7 text-primary" />
               <span className="text-lg font-bold text-secondary">The Credit Pros</span>
             </button>
-            {step > 0 && step < 6 && (
-              <span className="text-xs text-muted-foreground hidden sm:block">
-                Step {step} of 6
-              </span>
-            )}
+            <div className="flex items-center gap-3">
+              <DemoToggle enabled={demoMode} onToggle={() => setDemoMode((p) => !p)} />
+              {step > 0 && step < 6 && (
+                <span className="text-xs text-muted-foreground hidden sm:block">
+                  Step {step} of 6
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </nav>
@@ -987,7 +1051,13 @@ export default function TriagePage() {
       <main className="flex-1 py-8 px-4">
         {step > 0 && step < 6 && <ProgressBar currentStep={step} totalSteps={6} />}
 
-        {step === 0 && <LandingScreen onStart={() => goToStep(1)} />}
+        {step === 0 && (
+          <LandingScreen
+            onStart={() => goToStep(1)}
+            demoMode={demoMode}
+            onLoadProfile={loadProfile}
+          />
+        )}
         {step === 1 && (
           <Step1GoalTimeline state={state} onChange={updateState} onNext={() => goToStep(2)} />
         )}

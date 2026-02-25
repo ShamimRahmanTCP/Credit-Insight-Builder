@@ -257,3 +257,116 @@ export const ISSUES_WITH_AMOUNTS = [
   "repossession",
   "bankruptcy",
 ];
+
+export interface SampleProfile {
+  name: string;
+  description: string;
+  state: TriageState;
+}
+
+export const SAMPLE_PROFILES: SampleProfile[] = [
+  {
+    name: "Mortgage Urgency",
+    description: "Collections + high utilization + possible inaccuracies — wants to buy a home ASAP",
+    state: {
+      goal: "mortgage",
+      timeline: "asap",
+      errorConfidence: "very-likely",
+      selectedIssues: ["collections", "high-utilization", "incorrect-info"],
+      issueDetails: {
+        "collections": {
+          issueType: "collections",
+          age: "1-2yr",
+          status: "unpaid",
+          accuracy: "inaccurate",
+          amount: "2k-10k",
+        },
+        "high-utilization": {
+          issueType: "high-utilization",
+          age: "0-6mo",
+          status: "open",
+          accuracy: "accurate",
+          utilization: "75+",
+          minimumOnly: "yes",
+        },
+        "incorrect-info": {
+          issueType: "incorrect-info",
+          age: "6-12mo",
+          status: "open",
+          accuracy: "inaccurate",
+        },
+      },
+      contact: {
+        firstName: "Alex",
+        email: "alex.demo@example.com",
+        phone: "(555) 100-2000",
+        preferredContact: "email",
+        bestTime: "morning",
+        consentMarketing: true,
+        consentTerms: true,
+      },
+    },
+  },
+  {
+    name: "Rental Urgency",
+    description: "Late payments + duplicate account — needs to rent an apartment in 3–6 months",
+    state: {
+      goal: "rent",
+      timeline: "3-6mo",
+      errorConfidence: "maybe",
+      selectedIssues: ["late-payments", "duplicates"],
+      issueDetails: {
+        "late-payments": {
+          issueType: "late-payments",
+          age: "6-12mo",
+          status: "open",
+          accuracy: "accurate",
+        },
+        "duplicates": {
+          issueType: "duplicates",
+          age: "1-2yr",
+          status: "closed",
+          accuracy: "inaccurate",
+        },
+      },
+      contact: {
+        firstName: "Jordan",
+        email: "jordan.demo@example.com",
+        phone: "",
+        preferredContact: "text",
+        bestTime: "evening",
+        consentMarketing: false,
+        consentTerms: true,
+      },
+    },
+  },
+  {
+    name: "General Improvement",
+    description: "High utilization only — exploring general credit improvement",
+    state: {
+      goal: "general",
+      timeline: "6-12mo",
+      errorConfidence: "mostly-accurate",
+      selectedIssues: ["high-utilization"],
+      issueDetails: {
+        "high-utilization": {
+          issueType: "high-utilization",
+          age: "0-6mo",
+          status: "open",
+          accuracy: "accurate",
+          utilization: "50-75",
+          minimumOnly: "no",
+        },
+      },
+      contact: {
+        firstName: "Taylor",
+        email: "taylor.demo@example.com",
+        phone: "(555) 300-4000",
+        preferredContact: "phone",
+        bestTime: "afternoon",
+        consentMarketing: true,
+        consentTerms: true,
+      },
+    },
+  },
+];
