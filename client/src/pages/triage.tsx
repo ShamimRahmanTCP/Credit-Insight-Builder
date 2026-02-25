@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import logoPath from "@assets/image_1771997596108.png";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Shield,
+  Shield as ShieldIcon,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
@@ -96,7 +97,7 @@ function LandingScreen({
     <div className="min-h-[80vh] flex items-center justify-center py-12" data-testid="screen-landing">
       <div className="max-w-2xl mx-auto px-4 text-center">
         <div className="inline-flex items-center gap-2 bg-primary/10 rounded-full px-4 py-2 mb-6">
-          <Shield className="h-4 w-4 text-primary" />
+          <ShieldIcon className="h-4 w-4 text-primary" />
           <span className="text-sm font-medium text-primary">Free Educational Tool</span>
         </div>
 
@@ -1105,9 +1106,8 @@ export default function TriagePage() {
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-border" data-testid="navbar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
-            <button onClick={restart} className="flex items-center gap-2" data-testid="link-home-logo">
-              <Shield className="h-7 w-7 text-primary" />
-              <span className="text-lg font-bold text-secondary">The Credit Pros</span>
+            <button onClick={restart} className="flex items-center" data-testid="link-home-logo">
+              <img src={logoPath} alt="The Credit Pros" className="h-8" />
             </button>
             <div className="flex items-center gap-3">
               <ModeToggle label="Presenter" enabled={presenterMode} onToggle={() => setPresenterMode((p) => !p)} testId="button-presenter-toggle" />
