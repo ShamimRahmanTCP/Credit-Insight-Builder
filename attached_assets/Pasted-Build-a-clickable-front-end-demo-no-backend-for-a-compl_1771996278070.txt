@@ -1,0 +1,189 @@
+Build a clickable front-end demo (no backend) for a compliance-first credit repair website tool called:
+
+“Credit Report Triage & Recovery Planner”
+
+This is for internal demo/testing only. I need a polished, working UI that colleagues can click through end-to-end.
+
+IMPORTANT CONSTRAINTS
+- Front-end only (no backend, no database, no CRM integration)
+- No AI-generated advice engine
+- Use deterministic mock logic in the browser only
+- Must be mobile-friendly and desktop-friendly
+- Must be easy to edit later
+- Keep all copy in a single constants/config object where possible
+- Build a realistic, polished demo with smooth UX and progress state
+
+TECH STACK
+- React (preferred) with simple CSS or Tailwind (either is fine)
+- Single-page app
+- No authentication
+- No external APIs
+
+GOAL OF THE DEMO
+Create a multi-step interactive triage tool for a credit repair company that:
+1) collects a user’s goal/timeline
+2) collects credit issue types and issue details
+3) generates a compliance-safe triage summary using deterministic rules
+4) shows an ungated preview
+5) shows a gated detailed-plan step (front-end only, no submission)
+6) shows a final results page with trust-building, compliant messaging and CTA buttons
+
+COMPLIANCE REQUIREMENTS (MANDATORY)
+The UI copy and outputs must NOT:
+- promise score increases
+- promise removals
+- promise timelines or outcomes
+- imply accurate negative items can simply be removed
+
+The UI copy SHOULD:
+- use “may”, “potential”, “based on the information entered”
+- frame results as educational triage / prioritization support
+- include a “What this tool can and can’t do” panel
+- include “not legal advice” / “educational only” language (placeholder copy is fine)
+
+APP STRUCTURE (REQUIRED)
+Create a full clickable flow with these screens/steps:
+
+1) Landing / Start Screen
+- Headline: “See What’s Hurting Your Credit Most — and What to Fix First”
+- Subhead mentioning educational triage and no hard pull
+- CTA button: “Start My Free Triage”
+- 3 trust bullets
+- Clean, premium styling
+
+2) Step 1: Goal & Timeline
+Fields:
+- Goal (radio/select):
+  - Buy a home / mortgage
+  - Buy a car / auto loan
+  - Rent an apartment
+  - Get approved for a credit card
+  - General credit improvement
+  - Other
+- Timeline:
+  - ASAP (30–60 days)
+  - 3–6 months
+  - 6–12 months
+  - Just exploring
+- Confidence there may be report errors:
+  - Very likely
+  - Maybe
+  - Not sure
+  - I think it’s mostly accurate
+
+3) Step 2: Issue Identification (multi-select checklist)
+Options:
+- Late payments
+- Collections
+- Charge-offs
+- Repossession
+- Bankruptcy
+- High credit card balances / utilization
+- Hard inquiries
+- Accounts or information not mine
+- Incorrect balances/status
+- Duplicate accounts
+- Old negative items (may be aging off)
+- Other reporting issue
+
+4) Step 3: Dynamic Issue Details
+For each selected issue, render a small card with relevant fields.
+
+Common fields for all selected issues:
+- Approximate age (0–6 months / 6–12 months / 1–2 years / 2–4 years / 4+ years)
+- Current status (Open/active, Closed, Paid, Unpaid, Not sure)
+- Accuracy confidence (Seems accurate, Might be inaccurate/incomplete, Not sure)
+
+Additional fields:
+- Amount bucket for collections/charge-offs/repossession/bankruptcy-related items:
+  - <$500, $500–$2k, $2k–$10k, $10k+
+- Utilization-specific fields if “High credit card balances / utilization” selected:
+  - Under 30%, 30–50%, 50–75%, 75%+, Not sure
+  - Paying minimums only? Yes/No/Not sure
+
+5) Step 4: Ungated Preview Result
+Generate and display a preview based on deterministic in-browser scoring:
+Show:
+- Top priority issue category
+- Likely quick-win category
+- Likely longer-term category
+- Recommended next step type (DIY / Professional Review / Mixed)
+- Small explanation snippets (“why this appears important”)
+
+Buttons:
+- “Get My Detailed Recovery Plan”
+- “Go Back”
+
+6) Step 5: Gated Detailed Plan (front-end only)
+Fields:
+- First name
+- Email
+- Phone (optional in UI)
+- Preferred contact method (email/phone/text)
+- Best time to contact
+- Consent checkbox(es) with placeholder compliance copy
+Buttons:
+- Continue to My Plan
+- Back
+
+No real submission. Just store in local state and proceed.
+
+7) Step 6: Final Results Page (Detailed Plan)
+Must include these sections:
+- “Your Credit Triage Summary”
+- “What to Prioritize First” (3 priorities)
+- “Potential Quick Wins” (if applicable)
+- “Likely Longer-Term Items”
+- “DIY vs Professional Review Guidance”
+- “Recommended Next Step”
+- Dynamic CTA buttons (e.g., “Get a Professional Review of This Plan”, “Talk to The Credit Pros About Your Timeline”)
+- “What this tool can and can’t do” panel
+- Compliance / educational disclaimer text
+- “Start Over” button
+
+RULES ENGINE (IN-BROWSER, DETERMINISTIC)
+Implement simple scoring in code (no AI):
+Compute numeric scores (0–100 is fine) for:
+- urgencyScore
+- complexityScore
+- quickWinScore
+- professionalReviewFitScore
+
+Use these inputs:
+- goal
+- timeline
+- issue types selected
+- issue count
+- issue details
+- accuracy confidence flags
+- utilization selection
+- user error-confidence input
+
+Then assign a result bucket such as:
+- highUrgencyHighComplexity
+- highUrgencyLowerComplexity
+- lowerUrgencyHighQuickWin
+- exploratoryLowerComplexity
+
+The exact scoring can be simple but must feel believable and deterministic.
+Include explanatory helper functions so the logic is easy to edit later.
+
+UX / UI REQUIREMENTS
+- Progress bar across steps
+- Back/Next buttons where appropriate
+- Validation (cannot proceed if required fields missing)
+- Visually polished cards and spacing
+- Responsive layout
+- Calm, professional tone (not hypey)
+- Small inline helper text for complex fields
+- Smooth transitions are nice but optional
+
+CODE ORGANIZATION (IMPORTANT)
+- Put all editable copy, labels, disclaimers, issue weights, and thresholds in a single config/constants object/file
+- Separate components by step if possible
+- Include clear comments for where to later replace mock demo behavior with backend/CRM integrations
+
+DELIVERABLE
+A fully clickable demo that runs locally in Replit and allows a stakeholder to complete the flow end-to-end and see personalized-looking results.
+
+If you must choose between fancy visuals and completing the full flow, prioritize completing the full flow.
