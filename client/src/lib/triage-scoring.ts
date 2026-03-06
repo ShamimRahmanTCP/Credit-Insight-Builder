@@ -4,6 +4,10 @@ import {
   SCORING,
   DISCREPANCY_ISSUE_TYPES,
   DEROGATORY_ISSUE_TYPES,
+  isLikelyInaccurate,
+  hasAccuracyFlag,
+  isRecentAge,
+  isMidAge,
 } from "./triage-config";
 
 export interface TriageScores {
@@ -118,10 +122,10 @@ function computeQuickWinScore(state: TriageState): number {
   for (const issueType of state.selectedIssues) {
     const detail = state.issueDetails[issueType];
     if (!detail) continue;
-    if (DISCREPANCY_ISSUE_TYPES.includes(issueType) || detail.accuracy === "inaccurate" || detail.accuracy === "not-sure") {
-      if (detail.age === "0-6mo" || detail.age === "6-12mo") {
+    if (DISCREPANCY_ISSUE_TYPES.includes(issueType) || hasAccuracyFlag(detail.accuracy)) {
+      if (isRecentAge(detail.age)) {
         score += cfg.ageDiscrepancyBoost.recentInaccurate;
-      } else if (detail.age === "1-2yr") {
+      } else if (isMidAge(detail.age)) {
         score += cfg.ageDiscrepancyBoost.midInaccurate;
       }
     }
@@ -173,15 +177,15 @@ function computeResultBucket(urgency: number, complexity: number, quickWin: numb
   const cfg = SCORING.buckets;
 
   if (urgency >= cfg.highUrgencyThreshold && complexity >= cfg.highComplexityThreshold) {
-    return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High Priority \u2014 Complex Situation" };
+    return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High Priority — Complex Situation" };
   }
   if (urgency >= cfg.highUrgencyThreshold && complexity < cfg.highComplexityThreshold) {
-    return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High Priority \u2014 More Straightforward" };
+    return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High Priority — More Straightforward" };
   }
   if (urgency < cfg.highUrgencyThreshold && quickWin >= cfg.quickWinThreshold) {
     return { resultBucket: "lowerUrgencyHighQuickWin", bucketLabel: "Potential Quick Wins Available" };
   }
-  return { resultBucket: "exploratoryLowerComplexity", bucketLabel: "Exploratory \u2014 Lower Complexity" };
+  return { resultBucket: "exploratoryLowerComplexity", bucketLabel: "Exploratory — Lower Complexity" };
 }
 
 function computeRecommendationType(proScore: number, quickWin: number): "DIY" | "Mixed" | "Professional Review" {
@@ -197,7 +201,7 @@ function deriveTopPriorityCategory(state: TriageState, quickWinScore: number): s
   const hasHighUncertainty = state.errorConfidence === "very-likely" || state.errorConfidence === "maybe";
   const hasAccuracyFlags = state.selectedIssues.some((i) => {
     const d = state.issueDetails[i];
-    return d && (d.accuracy === "inaccurate" || d.accuracy === "not-sure");
+    return d && hasAccuracyFlag(d.accuracy);
   });
 
   if (discrepancyCount > 0 && (hasHighUncertainty || hasAccuracyFlags)) {
@@ -239,20 +243,28 @@ function deriveLongerTermCategory(state: TriageState): string {
 function generateReasoningSnippets(state: TriageState, scores: TriageScores): string[] {
   const snippets: string[] = [];
 
-  if (state.timeline === "asap" || state.timeline === "3-6mo") {
+  if (state.goal === "mortgage" && state.timeline === "asap") {
+    snippets.push("You indicated a time-sensitive mortgage goal, which may make prioritization especially important.");
+  } else if (state.timeline === "asap" || state.timeline === "3-6mo") {
     snippets.push("You indicated a time-sensitive goal, which may make prioritization more important.");
   }
 
   const hasAccuracyFlags = state.selectedIssues.some((i) => {
     const d = state.issueDetails[i];
-    return d && (d.accuracy === "inaccurate" || d.accuracy === "not-sure");
+    return d && hasAccuracyFlag(d.accuracy);
   });
   if (hasAccuracyFlags || state.errorConfidence === "very-likely" || state.errorConfidence === "maybe") {
     snippets.push("You flagged possible reporting inaccuracies, which may be appropriate for closer review.");
   }
 
   if (hasIssue(state.selectedIssues, "high-utilization")) {
-    snippets.push("High credit card utilization may be a practical area to review first, depending on account details.");
+    const detail = state.issueDetails["high-utilization"];
+    const level = detail?.utilization;
+    if (level === "75+" || level === "50-75") {
+      snippets.push("High credit card utilization may be one of the more actionable areas to address, depending on account details.");
+    } else {
+      snippets.push("Credit card utilization was flagged and may be worth reviewing as part of your overall plan.");
+    }
   }
 
   if (state.selectedIssues.length >= 3) {
@@ -261,6 +273,10 @@ function generateReasoningSnippets(state: TriageState, scores: TriageScores): st
 
   if (state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i))) {
     snippets.push("Derogatory items on a credit report can have a significant impact and may warrant careful review for accuracy.");
+  }
+
+  if (hasIssue(state.selectedIssues, "not-mine")) {
+    snippets.push("Accounts or information you don't recognize may indicate mixed files or identity issues worth investigating.");
   }
 
   if (scores.professionalReviewFitScore >= 60) {
@@ -276,7 +292,7 @@ function generatePriorityList(state: TriageState, scores: TriageScores): Priorit
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
   const hasAccuracyFlags = state.selectedIssues.some((i) => {
     const d = state.issueDetails[i];
-    return d && (d.accuracy === "inaccurate" || d.accuracy === "not-sure");
+    return d && hasAccuracyFlag(d.accuracy);
   });
 
   if (discrepancyCount > 0 || hasAccuracyFlags) {
@@ -333,18 +349,25 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
   for (const issueType of DISCREPANCY_ISSUE_TYPES) {
     if (!hasIssue(state.selectedIssues, issueType)) continue;
     const detail = state.issueDetails[issueType];
-    if (detail && (detail.accuracy === "inaccurate" || detail.accuracy === "not-sure")) {
-      items.push({
-        label: `Review ${getIssueLabel(issueType).toLowerCase()} for potential dispute`,
-        reason: "Items that may contain inaccuracies could potentially be addressed through the formal dispute process.",
-      });
+    if (detail && hasAccuracyFlag(detail.accuracy)) {
+      if (issueType === "not-mine") {
+        items.push({
+          label: "Review accounts you don't recognize for potential follow-up",
+          reason: "Items that may contain inaccuracies could potentially be addressed through the formal dispute process.",
+        });
+      } else {
+        items.push({
+          label: `Review ${getIssueLabel(issueType).toLowerCase()} for potential follow-up`,
+          reason: "Items that may contain inaccuracies could potentially be addressed through the formal dispute process.",
+        });
+      }
       break;
     }
   }
 
   const hasRecentAccuracyIssue = state.selectedIssues.some((i) => {
     const d = state.issueDetails[i];
-    return d && (d.accuracy === "inaccurate") && (d.age === "0-6mo" || d.age === "6-12mo");
+    return d && isLikelyInaccurate(d.accuracy) && isRecentAge(d.age);
   });
   if (hasRecentAccuracyIssue && items.length < 3) {
     items.push({

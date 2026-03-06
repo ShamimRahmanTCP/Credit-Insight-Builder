@@ -71,6 +71,7 @@ export const COPY = {
         "Access or analyze your actual credit report data",
       ],
     },
+    privacyNote: "Do not enter SSN, full account numbers, or date of birth in this tool.",
   },
 
   consent: {
@@ -112,7 +113,7 @@ export const ISSUE_TYPES = [
   { value: "bankruptcy", label: "Bankruptcy", category: "negative" },
   { value: "high-utilization", label: "High credit card balances / utilization", category: "utilization" },
   { value: "hard-inquiries", label: "Hard inquiries", category: "inquiry" },
-  { value: "not-mine", label: "Accounts or information not mine", category: "error" },
+  { value: "not-mine", label: "Accounts You Don't Recognize (Possible Mixed/Identity Issue)", category: "error" },
   { value: "incorrect-info", label: "Incorrect balances/status", category: "error" },
   { value: "duplicates", label: "Duplicate accounts", category: "error" },
   { value: "aging-negatives", label: "Old negative items (may be aging off)", category: "aging" },
@@ -175,6 +176,189 @@ export const CONTACT_TIMES = [
   { value: "anytime", label: "Anytime" },
 ] as const;
 
+export const DURATION_OPTIONS = [
+  { value: "0-1mo", label: "0–1 month" },
+  { value: "1-3mo", label: "1–3 months" },
+  { value: "3-6mo", label: "3–6 months" },
+  { value: "6-12mo", label: "6–12 months" },
+  { value: "12+mo", label: "12+ months" },
+  { value: "not-sure", label: "Not sure" },
+] as const;
+
+export const CARD_SCOPE_OPTIONS = [
+  { value: "one-card", label: "One card" },
+  { value: "multiple-cards", label: "Multiple cards" },
+  { value: "not-sure", label: "Not sure" },
+] as const;
+
+export const UTILIZATION_ACCURACY_OPTIONS = [
+  { value: "accurate", label: "Confident it's accurate" },
+  { value: "inaccurate", label: "Might be inaccurate" },
+  { value: "not-sure", label: "Not sure" },
+] as const;
+
+export const NOT_MINE_SUBTYPE_OPTIONS = [
+  { value: "unrecognized-account", label: "Account(s) I don't recognize" },
+  { value: "incorrect-personal-info", label: "Personal information incorrect (name/address/employer)" },
+  { value: "unrecognized-inquiry", label: "Inquiry I don't recognize" },
+  { value: "not-sure", label: "Not sure" },
+] as const;
+
+export const STILL_SHOWING_OPTIONS = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+  { value: "not-sure", label: "Not sure" },
+] as const;
+
+export const CONFIDENCE_OPTIONS = [
+  { value: "high", label: "High" },
+  { value: "medium", label: "Medium" },
+  { value: "not-sure", label: "Not sure" },
+] as const;
+
+export const REPORTING_ISSUE_TYPE_OPTIONS = [
+  { value: "incorrect-balance-limit", label: "Incorrect balance/limit" },
+  { value: "incorrect-payment-status", label: "Incorrect payment status (paid vs unpaid, current vs late)" },
+  { value: "duplicate-listing", label: "Duplicate listing of the same account" },
+  { value: "wrong-dates", label: "Wrong dates (opened/closed/last reported)" },
+  { value: "incorrect-account-type", label: "Incorrect account type/ownership" },
+  { value: "other-not-sure", label: "Other / not sure" },
+] as const;
+
+export const FIELD_LABELS = {
+  "high-utilization": {
+    age: "How long has your utilization been high?",
+    status: "Is this affecting one card or multiple cards?",
+    accuracy: "How confident are you the balances/utilization shown are accurate?",
+    utilization: "Highest utilization level you're seeing (across cards)",
+    minimumOnly: "Paying minimums only?",
+  },
+  "not-mine": {
+    subtype: "What best describes what you're seeing?",
+    age: "How long have you noticed this issue?",
+    status: "Is it still showing on your report?",
+    accuracy: "How confident are you it does NOT belong to you?",
+  },
+  "other-issue": {
+    reportingIssueType: "What type of reporting issue is it?",
+    description: "Optional: Describe briefly (no sensitive info)",
+    age: "How long have you noticed this issue?",
+    status: "Is it still appearing on your report?",
+    accuracy: "How confident are you the reporting is incorrect?",
+  },
+  generic: {
+    age: "Approximate age",
+    status: "Current status",
+    accuracy: "Accuracy confidence",
+  },
+} as const;
+
+export const FIELD_HELPERS = {
+  "high-utilization": {
+    age: "This refers to how long balances have been relatively high, not the age of the card.",
+    status: "If multiple cards, answer based on the highest utilization you're seeing.",
+    accuracy: "If you haven't checked recently, choose 'Not sure.'",
+    utilization: "Choose the highest level you're seeing across your cards.",
+    minimumOnly: "This helps estimate whether balances may be changing month to month.",
+  },
+  "not-mine": {
+    subtype: "",
+    age: "If you're unsure, choose 'Not sure.'",
+    status: "If you haven't checked recently, choose 'Not sure.'",
+    accuracy: "This helps decide whether a closer review may be useful.",
+  },
+  "other-issue": {
+    reportingIssueType: "",
+    description: "Avoid sensitive info (no SSN, full account numbers, DOB).",
+    age: "If you're unsure, choose 'Not sure.'",
+    status: "If you haven't checked recently, choose 'Not sure.'",
+    accuracy: "This helps decide whether a closer review may be useful.",
+  },
+  generic: {
+    age: "This refers to how long ago it first occurred or was reported (best estimate).",
+    status: "Choose the closest match (best estimate).",
+    accuracy: "Your confidence the information is accurate as shown on your report.",
+  },
+} as const;
+
+export const TOOLTIP_TEXT: Record<string, string> = {
+  "high-utilization-age":
+    "We ask this to understand whether the issue looks like a short-term pattern or an ongoing situation, which can affect prioritization.",
+  "high-utilization-status":
+    "We ask this to determine whether a targeted or broader approach may be more appropriate for your situation.",
+  "high-utilization-accuracy":
+    "We ask this to understand whether a reporting review may also be relevant alongside balance strategy.",
+  "high-utilization-utilization":
+    "We ask this because utilization level is a significant factor in credit scoring and helps us prioritize recommendations.",
+  "not-mine-subtype":
+    "We ask this to understand the nature of the issue, which can affect what type of review may be most helpful.",
+  "not-mine-accuracy":
+    "We ask this to determine whether a closer review may be helpful. This tool does not guarantee outcomes.",
+  "other-issue-reportingIssueType":
+    "We ask this to understand what's being reported incorrectly, which can affect how the issue is prioritized.",
+  "other-issue-description":
+    "A brief description helps clarify the issue for prioritization. This tool does not store or transmit sensitive information.",
+};
+
+export const PREVIEW_DISPLAY_MAPPING: Record<string, { title: string; actionLine: string }> = {
+  "Potential Reporting Review Priorities": {
+    title: "Possible Reporting Issues to Review",
+    actionLine: "You flagged items that may be incorrect or unfamiliar. A careful review can help determine what may need follow-up.",
+  },
+  "Balance & Utilization Priorities": {
+    title: "Balances & Utilization to Prioritize",
+    actionLine: "High utilization may be a practical area to evaluate first, depending on your accounts and timeline.",
+  },
+  "Derogatory Account Priorities": {
+    title: "Derogatory Accounts to Organize and Prioritize",
+    actionLine: "Items like collections or charge-offs can require staged planning. Start by organizing what's current, what's resolved, and what needs review.",
+  },
+  "Credit Profile Cleanup Priorities": {
+    title: "Foundational Credit Profile Cleanup",
+    actionLine: "Based on your inputs, the focus is on foundational steps and monitoring.",
+  },
+};
+
+export const CTA_CONFIG = {
+  professionalReview: {
+    primaryText: "Get a Professional Review of This Plan",
+    secondaryText: "Talk to The Credit Pros",
+    helperText: "Based on your triage results, a professional review may help you develop a comprehensive strategy.",
+  },
+  mixed: {
+    primaryText: "Explore Professional Guidance Options",
+    secondaryText: "Talk to The Credit Pros",
+    helperText: "Your situation may benefit from a combination of self-directed steps and professional guidance.",
+  },
+  diy: {
+    primaryText: "Get Expert Tips to Strengthen Your Plan",
+    secondaryText: "Talk to The Credit Pros",
+    helperText: "Consider professional help if you encounter challenges or want expert guidance along the way.",
+  },
+  exploring: {
+    primaryText: "Learn More About Your Options",
+    secondaryText: "Talk to The Credit Pros",
+    helperText: "When you're ready to take action, professional guidance may help you build a stronger plan.",
+  },
+  mortgageAsap: {
+    primaryText: "Get Urgent Mortgage-Readiness Review",
+    secondaryText: "Talk to The Credit Pros",
+    helperText: "With a time-sensitive mortgage goal, a professional review may help you prioritize the most impactful steps.",
+  },
+  discrepancyFocused: {
+    primaryText: "Get a Reporting Accuracy Review",
+    secondaryText: "Talk to The Credit Pros",
+    helperText: "You flagged potential reporting issues. A professional review can help determine what may warrant follow-up.",
+  },
+} as const;
+
+export const PLACEHOLDERS = {
+  descriptionInput: "Example: 'Account shows paid but marked unpaid'",
+  multipleAccountsLabel: "This may apply to multiple accounts",
+} as const;
+
+export const QUICK_WIN_DISPLAY_THRESHOLD = 20;
+
 export type IssueValue = typeof ISSUE_TYPES[number]["value"];
 
 export interface IssueDetail {
@@ -185,6 +369,10 @@ export interface IssueDetail {
   amount?: string;
   utilization?: string;
   minimumOnly?: string;
+  notMineSubtype?: string;
+  reportingIssueType?: string;
+  description?: string;
+  multipleAccounts?: boolean;
 }
 
 export interface TriageState {
@@ -272,7 +460,9 @@ export const SCORING = {
     } as Record<string, number>,
     perIssueAccuracyBoost: {
       inaccurate: 4,
+      high: 4,
       "not-sure": 3,
+      medium: 3,
     } as Record<string, number>,
   },
 
@@ -339,6 +529,22 @@ export const DEROGATORY_ISSUE_TYPES = ["collections", "charge-offs", "repossessi
 
 export const ISSUES_WITH_AMOUNTS = ["collections", "charge-offs", "repossession", "bankruptcy"];
 
+export function isLikelyInaccurate(accuracy: string): boolean {
+  return accuracy === "inaccurate" || accuracy === "high";
+}
+
+export function hasAccuracyFlag(accuracy: string): boolean {
+  return accuracy === "inaccurate" || accuracy === "high" || accuracy === "not-sure" || accuracy === "medium";
+}
+
+export function isRecentAge(age: string): boolean {
+  return ["0-6mo", "0-1mo", "1-3mo", "3-6mo", "6-12mo"].includes(age);
+}
+
+export function isMidAge(age: string): boolean {
+  return ["1-2yr", "12+mo"].includes(age);
+}
+
 export interface SampleProfile {
   name: string;
   description: string;
@@ -364,8 +570,8 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
         "high-utilization": {
           issueType: "high-utilization",
-          age: "0-6mo",
-          status: "open",
+          age: "1-3mo",
+          status: "multiple-cards",
           accuracy: "accurate",
           utilization: "75+",
           minimumOnly: "yes",
@@ -432,8 +638,8 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
       issueDetails: {
         "high-utilization": {
           issueType: "high-utilization",
-          age: "0-6mo",
-          status: "open",
+          age: "3-6mo",
+          status: "one-card",
           accuracy: "accurate",
           utilization: "50-75",
           minimumOnly: "no",

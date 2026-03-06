@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import {
   Shield as ShieldIcon,
   ArrowRight,
@@ -28,6 +29,7 @@ import {
   ChevronUp,
   Phone,
   XCircle,
+  FileText,
 } from "lucide-react";
 import {
   COPY,
@@ -46,11 +48,24 @@ import {
   ISSUES_WITH_AMOUNTS,
   INITIAL_STATE,
   SAMPLE_PROFILES,
+  DURATION_OPTIONS,
+  CARD_SCOPE_OPTIONS,
+  UTILIZATION_ACCURACY_OPTIONS,
+  NOT_MINE_SUBTYPE_OPTIONS,
+  STILL_SHOWING_OPTIONS,
+  CONFIDENCE_OPTIONS,
+  REPORTING_ISSUE_TYPE_OPTIONS,
+  FIELD_LABELS,
+  FIELD_HELPERS,
+  TOOLTIP_TEXT,
+  PREVIEW_DISPLAY_MAPPING,
+  PLACEHOLDERS,
   type TriageState,
   type IssueDetail,
   type IssueValue,
 } from "@/lib/triage-config";
 import { computeTriageResults, type TriageResult } from "@/lib/triage-scoring";
+import { buildNarrativeAndPlan, buildInputsRecap } from "@/lib/triage-narrative";
 
 function ProgressBar({ currentStep, totalSteps }: { currentStep: number; totalSteps: number }) {
   const labels = ["Goal", "Issues", "Details", "Preview", "Info", "Plan"];
@@ -323,6 +338,317 @@ function Step2Issues({
   );
 }
 
+function FieldWithTooltip({ label, helper, tooltipKey, children }: {
+  label: string;
+  helper?: string;
+  tooltipKey?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-center mb-1.5">
+        <Label className="text-sm block">{label}</Label>
+        {tooltipKey && TOOLTIP_TEXT[tooltipKey] && (
+          <InfoTooltip text={TOOLTIP_TEXT[tooltipKey]} testId={`tooltip-${tooltipKey}`} />
+        )}
+      </div>
+      {helper && <p className="text-xs text-muted-foreground mb-1.5">{helper}</p>}
+      {children}
+    </div>
+  );
+}
+
+function UtilizationFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+  const labels = FIELD_LABELS["high-utilization"];
+  const helpers = FIELD_HELPERS["high-utilization"];
+
+  return (
+    <>
+      <FieldWithTooltip label={labels.age} helper={helpers.age} tooltipKey="high-utilization-age">
+        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+          <SelectTrigger data-testid="select-age-high-utilization">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {DURATION_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.status} helper={helpers.status} tooltipKey="high-utilization-status">
+        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+          <SelectTrigger data-testid="select-status-high-utilization">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {CARD_SCOPE_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy} tooltipKey="high-utilization-accuracy">
+        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+          <SelectTrigger data-testid="select-accuracy-high-utilization">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {UTILIZATION_ACCURACY_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.utilization} helper={helpers.utilization} tooltipKey="high-utilization-utilization">
+        <Select value={detail.utilization ?? ""} onValueChange={(v) => onUpdate({ ...detail, utilization: v })}>
+          <SelectTrigger data-testid="select-util-high-utilization">
+            <SelectValue placeholder="Select utilization" />
+          </SelectTrigger>
+          <SelectContent>
+            {UTILIZATION_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.minimumOnly} helper={helpers.minimumOnly}>
+        <Select value={detail.minimumOnly ?? ""} onValueChange={(v) => onUpdate({ ...detail, minimumOnly: v })}>
+          <SelectTrigger data-testid="select-minimum-high-utilization">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {MINIMUM_PAYMENT_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+    </>
+  );
+}
+
+function NotMineFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+  const labels = FIELD_LABELS["not-mine"];
+  const helpers = FIELD_HELPERS["not-mine"];
+
+  return (
+    <>
+      <FieldWithTooltip label={labels.subtype} tooltipKey="not-mine-subtype">
+        <Select value={detail.notMineSubtype ?? ""} onValueChange={(v) => onUpdate({ ...detail, notMineSubtype: v })}>
+          <SelectTrigger data-testid="select-subtype-not-mine">
+            <SelectValue placeholder="Select what you're seeing" />
+          </SelectTrigger>
+          <SelectContent>
+            {NOT_MINE_SUBTYPE_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <div className="p-3 bg-muted/50 rounded-lg border border-border">
+        <p className="text-xs text-muted-foreground flex items-start gap-2">
+          <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-primary" />
+          {COPY.disclaimers.privacyNote}
+        </p>
+      </div>
+
+      <FieldWithTooltip label={labels.age} helper={helpers.age}>
+        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+          <SelectTrigger data-testid="select-age-not-mine">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {DURATION_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.status} helper={helpers.status}>
+        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+          <SelectTrigger data-testid="select-status-not-mine">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {STILL_SHOWING_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy} tooltipKey="not-mine-accuracy">
+        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+          <SelectTrigger data-testid="select-accuracy-not-mine">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {CONFIDENCE_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+    </>
+  );
+}
+
+function OtherIssueFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+  const labels = FIELD_LABELS["other-issue"];
+  const helpers = FIELD_HELPERS["other-issue"];
+
+  return (
+    <>
+      <FieldWithTooltip label={labels.reportingIssueType} tooltipKey="other-issue-reportingIssueType">
+        <Select value={detail.reportingIssueType ?? ""} onValueChange={(v) => onUpdate({ ...detail, reportingIssueType: v })}>
+          <SelectTrigger data-testid="select-type-other-issue">
+            <SelectValue placeholder="Select issue type" />
+          </SelectTrigger>
+          <SelectContent>
+            {REPORTING_ISSUE_TYPE_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.description} helper={helpers.description} tooltipKey="other-issue-description">
+        <Input
+          value={detail.description ?? ""}
+          onChange={(e) => onUpdate({ ...detail, description: e.target.value.slice(0, 160) })}
+          placeholder={PLACEHOLDERS.descriptionInput}
+          maxLength={160}
+          data-testid="input-description-other-issue"
+        />
+        <p className="text-[10px] text-muted-foreground mt-1 text-right">{(detail.description ?? "").length}/160</p>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.age} helper={helpers.age}>
+        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+          <SelectTrigger data-testid="select-age-other-issue">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {DURATION_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.status} helper={helpers.status}>
+        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+          <SelectTrigger data-testid="select-status-other-issue">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {STILL_SHOWING_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy}>
+        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+          <SelectTrigger data-testid="select-accuracy-other-issue">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {CONFIDENCE_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+    </>
+  );
+}
+
+function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValue; detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+  const labels = FIELD_LABELS.generic;
+  const helpers = FIELD_HELPERS.generic;
+  const showAmounts = ISSUES_WITH_AMOUNTS.includes(issueValue);
+
+  return (
+    <>
+      <FieldWithTooltip label={labels.age} helper={helpers.age}>
+        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+          <SelectTrigger data-testid={`select-age-${issueValue}`}>
+            <SelectValue placeholder="Select age" />
+          </SelectTrigger>
+          <SelectContent>
+            {AGE_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.status} helper={helpers.status}>
+        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+          <SelectTrigger data-testid={`select-status-${issueValue}`}>
+            <SelectValue placeholder="Select status" />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy}>
+        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+          <SelectTrigger data-testid={`select-accuracy-${issueValue}`}>
+            <SelectValue placeholder="Select accuracy" />
+          </SelectTrigger>
+          <SelectContent>
+            {ACCURACY_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FieldWithTooltip>
+
+      {showAmounts && (
+        <div>
+          <Label className="text-sm mb-1.5 block">Approximate amount</Label>
+          <Select value={detail.amount ?? ""} onValueChange={(v) => onUpdate({ ...detail, amount: v })}>
+            <SelectTrigger data-testid={`select-amount-${issueValue}`}>
+              <SelectValue placeholder="Select amount range" />
+            </SelectTrigger>
+            <SelectContent>
+              {AMOUNT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 pt-1">
+        <Checkbox
+          id={`multi-${issueValue}`}
+          checked={detail.multipleAccounts ?? false}
+          onCheckedChange={(v) => onUpdate({ ...detail, multipleAccounts: !!v })}
+          data-testid={`checkbox-multiple-${issueValue}`}
+        />
+        <label htmlFor={`multi-${issueValue}`} className="text-xs text-muted-foreground cursor-pointer">
+          {PLACEHOLDERS.multipleAccountsLabel}
+        </label>
+      </div>
+    </>
+  );
+}
+
 function IssueDetailCard({
   issueValue,
   detail,
@@ -334,8 +660,6 @@ function IssueDetailCard({
 }) {
   const [expanded, setExpanded] = useState(true);
   const issueLabel = ISSUE_TYPES.find((i) => i.value === issueValue)?.label ?? issueValue;
-  const showAmounts = ISSUES_WITH_AMOUNTS.includes(issueValue);
-  const showUtilization = issueValue === "high-utilization";
 
   return (
     <Card className="border border-border" data-testid={`card-detail-${issueValue}`}>
@@ -353,99 +677,40 @@ function IssueDetailCard({
 
       {expanded && (
         <CardContent className="px-5 pb-5 pt-0 space-y-4">
-          <div>
-            <Label className="text-sm mb-1.5 block">Approximate age</Label>
-            <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
-              <SelectTrigger data-testid={`select-age-${issueValue}`}>
-                <SelectValue placeholder="Select age" />
-              </SelectTrigger>
-              <SelectContent>
-                {AGE_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label className="text-sm mb-1.5 block">Current status</Label>
-            <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
-              <SelectTrigger data-testid={`select-status-${issueValue}`}>
-                <SelectValue placeholder="Select status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label className="text-sm mb-1.5 block">Accuracy confidence</Label>
-            <p className="text-xs text-muted-foreground mb-1.5">Do you believe this item is reported accurately?</p>
-            <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
-              <SelectTrigger data-testid={`select-accuracy-${issueValue}`}>
-                <SelectValue placeholder="Select accuracy" />
-              </SelectTrigger>
-              <SelectContent>
-                {ACCURACY_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {showAmounts && (
-            <div>
-              <Label className="text-sm mb-1.5 block">Approximate amount</Label>
-              <Select value={detail.amount ?? ""} onValueChange={(v) => onUpdate({ ...detail, amount: v })}>
-                <SelectTrigger data-testid={`select-amount-${issueValue}`}>
-                  <SelectValue placeholder="Select amount range" />
-                </SelectTrigger>
-                <SelectContent>
-                  {AMOUNT_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          {issueValue === "high-utilization" && (
+            <UtilizationFields detail={detail} onUpdate={onUpdate} />
           )}
-
-          {showUtilization && (
-            <>
-              <div>
-                <Label className="text-sm mb-1.5 block">Current utilization level</Label>
-                <Select value={detail.utilization ?? ""} onValueChange={(v) => onUpdate({ ...detail, utilization: v })}>
-                  <SelectTrigger data-testid={`select-util-${issueValue}`}>
-                    <SelectValue placeholder="Select utilization" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {UTILIZATION_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-sm mb-1.5 block">Paying minimums only?</Label>
-                <Select value={detail.minimumOnly ?? ""} onValueChange={(v) => onUpdate({ ...detail, minimumOnly: v })}>
-                  <SelectTrigger data-testid={`select-minimum-${issueValue}`}>
-                    <SelectValue placeholder="Select" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MINIMUM_PAYMENT_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
+          {issueValue === "not-mine" && (
+            <NotMineFields detail={detail} onUpdate={onUpdate} />
+          )}
+          {issueValue === "other-issue" && (
+            <OtherIssueFields detail={detail} onUpdate={onUpdate} />
+          )}
+          {issueValue !== "high-utilization" && issueValue !== "not-mine" && issueValue !== "other-issue" && (
+            <GenericFields issueValue={issueValue} detail={detail} onUpdate={onUpdate} />
           )}
         </CardContent>
       )}
     </Card>
   );
+}
+
+function isDetailComplete(issue: IssueValue, d: IssueDetail | undefined): boolean {
+  if (!d) return false;
+
+  if (issue === "high-utilization") {
+    return !!(d.age && d.status && d.accuracy && d.utilization);
+  }
+
+  if (issue === "not-mine") {
+    return !!(d.notMineSubtype && d.age && d.status && d.accuracy);
+  }
+
+  if (issue === "other-issue") {
+    return !!(d.reportingIssueType && d.age && d.status && d.accuracy);
+  }
+
+  return !!(d.age && d.status && d.accuracy);
 }
 
 function Step3Details({
@@ -468,10 +733,9 @@ function Step3Details({
     [state.issueDetails, onChange]
   );
 
-  const allFilled = state.selectedIssues.every((issue) => {
-    const d = state.issueDetails[issue];
-    return d && d.age && d.status && d.accuracy;
-  });
+  const allFilled = state.selectedIssues.every((issue) =>
+    isDetailComplete(issue, state.issueDetails[issue])
+  );
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-3">
@@ -516,13 +780,19 @@ function Step3Details({
 
 function Step4Preview({
   result,
+  state,
   onNext,
   onBack,
 }: {
   result: TriageResult;
+  state: TriageState;
   onNext: () => void;
   onBack: () => void;
 }) {
+  const mapping = PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory];
+  const displayTitle = mapping?.title ?? result.topPriorityCategory;
+  const displayAction = mapping?.actionLine ?? "";
+
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-4">
       <h2 className="text-2xl font-bold text-foreground mb-2">{COPY.step4.title}</h2>
@@ -551,7 +821,10 @@ function Step4Preview({
             <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-primary" /> Top Priority Area
             </h4>
-            <p className="text-sm text-foreground/80">{result.topPriorityCategory}</p>
+            <p className="text-sm font-medium text-foreground">{displayTitle}</p>
+            {displayAction && (
+              <p className="text-sm text-foreground/70 mt-1">{displayAction}</p>
+            )}
           </div>
 
           {result.likelyQuickWinCategory && (
@@ -797,20 +1070,44 @@ function DiagnosticsPanel({ result }: { result: TriageResult }) {
   );
 }
 
+function InputsRecapPanel({ state }: { state: TriageState }) {
+  const items = buildInputsRecap(state);
+
+  return (
+    <Card className="border border-border mb-6" data-testid="section-inputs-recap">
+      <CardContent className="p-6">
+        <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+          <FileText className="h-5 w-5 text-primary" /> Your Inputs
+        </h3>
+        <div className="space-y-2">
+          {items.map((item, i) => (
+            <div key={i} className="flex items-start gap-2 text-sm">
+              <span className="font-medium text-foreground min-w-[100px]">{item.label}:</span>
+              <span className="text-foreground/80">{item.value}</span>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function Step6Results({
   state,
   result,
   onRestart,
   demoMode,
-  presenterMode,
 }: {
   state: TriageState;
   result: TriageResult;
   onRestart: () => void;
   demoMode: boolean;
-  presenterMode: boolean;
 }) {
-  const [showCanCant, setShowCanCant] = useState(presenterMode);
+  const [showCanCant, setShowCanCant] = useState(false);
+  const narrative = buildNarrativeAndPlan(state, result);
+
+  const mapping = PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory];
+  const displayTopPriority = mapping?.title ?? result.topPriorityCategory;
 
   return (
     <div className="max-w-3xl mx-auto" data-testid="step-6">
@@ -830,7 +1127,7 @@ function Step6Results({
           <div className="inline-block px-4 py-1.5 rounded-full bg-primary text-white text-sm font-semibold mb-3">
             {result.scores.bucketLabel}
           </div>
-          <p className="text-sm text-foreground/70 mb-4">{result.topPriorityCategory}</p>
+          <p className="text-sm text-foreground/70 mb-4">{displayTopPriority}</p>
           <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto">
             <div className="p-3 bg-white rounded-lg">
               <Target className="h-4 w-4 text-primary mx-auto mb-1" />
@@ -843,6 +1140,24 @@ function Step6Results({
               <div className="text-[10px] text-muted-foreground">Quick Win Potential</div>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border border-border mb-6" data-testid="section-narrative">
+        <CardContent className="p-6">
+          <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
+            <Info className="h-5 w-5 text-primary" /> Personalized Summary
+          </h3>
+          <p className="text-sm text-foreground/80 mb-3" data-testid="text-summary-paragraph">{narrative.summaryParagraph}</p>
+          <p className="text-sm text-foreground/80" data-testid="text-next-step">{narrative.nextStepParagraph}</p>
+          {narrative.cautionNote && (
+            <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+              <p className="text-xs text-amber-800 flex items-start gap-2">
+                <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
+                {narrative.cautionNote}
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -947,11 +1262,13 @@ function Step6Results({
         </CardContent>
       </Card>
 
+      <InputsRecapPanel state={state} />
+
       <Card className="border border-primary/20 bg-gradient-to-br from-secondary to-[hsl(206,67%,24%)] text-white mb-6" data-testid="section-cta">
         <CardContent className="p-8 text-center">
           <h3 className="text-xl font-bold mb-2">Recommended Next Step</h3>
           <p className="text-white/80 text-sm mb-6">
-            Based on your triage results, a professional review may help you develop a comprehensive strategy.
+            {narrative.dynamicCTA.helperText}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button
@@ -959,7 +1276,7 @@ function Step6Results({
               className="bg-primary hover:bg-primary/90 text-white font-semibold px-6"
               data-testid="button-cta-professional"
             >
-              Get a Professional Review of This Plan <ArrowRight className="ml-2 h-4 w-4" />
+              {narrative.dynamicCTA.primaryText} <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
             <Button
               size="lg"
@@ -967,7 +1284,7 @@ function Step6Results({
               className="border-white/30 text-white hover:bg-white/10 font-semibold px-6"
               data-testid="button-cta-talk"
             >
-              <Phone className="mr-2 h-4 w-4" /> Talk to The Credit Pros
+              <Phone className="mr-2 h-4 w-4" /> {narrative.dynamicCTA.secondaryText}
             </Button>
           </div>
         </CardContent>
@@ -1070,7 +1387,6 @@ export default function TriagePage() {
   const [state, setState] = useState<TriageState>({ ...INITIAL_STATE });
   const [result, setResult] = useState<TriageResult | null>(null);
   const [demoMode, setDemoMode] = useState(false);
-  const [presenterMode, setPresenterMode] = useState(false);
 
   const updateState = useCallback((updates: Partial<TriageState>) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -1102,7 +1418,7 @@ export default function TriagePage() {
   };
 
   return (
-    <div className={`min-h-screen flex flex-col bg-background ${presenterMode ? "presenter-mode" : ""}`} data-testid="page-triage">
+    <div className="min-h-screen flex flex-col bg-background" data-testid="page-triage">
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-border" data-testid="navbar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
@@ -1110,7 +1426,6 @@ export default function TriagePage() {
               <img src={logoPath} alt="The Credit Pros" className="h-8" />
             </button>
             <div className="flex items-center gap-3">
-              <ModeToggle label="Presenter" enabled={presenterMode} onToggle={() => setPresenterMode((p) => !p)} testId="button-presenter-toggle" />
               <ModeToggle label="Demo" enabled={demoMode} onToggle={() => setDemoMode((p) => !p)} testId="button-demo-toggle" />
               {step > 0 && step < 6 && (
                 <span className="text-xs text-muted-foreground hidden sm:block">
@@ -1154,6 +1469,7 @@ export default function TriagePage() {
         {step === 4 && result && (
           <Step4Preview
             result={result}
+            state={state}
             onNext={() => goToStep(5)}
             onBack={() => goToStep(3)}
           />
@@ -1167,7 +1483,7 @@ export default function TriagePage() {
           />
         )}
         {step === 6 && result && (
-          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} presenterMode={presenterMode} />
+          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} />
         )}
       </main>
 

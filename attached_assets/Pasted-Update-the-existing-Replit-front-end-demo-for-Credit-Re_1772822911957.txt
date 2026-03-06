@@ -1,0 +1,220 @@
+Update the existing Replit front-end demo for “Credit Report Triage & Recovery Planner” with the changes below. Apply these changes directly in the current project.
+
+HARD CONSTRAINTS
+- Front-end only. No backend, no external APIs.
+- Preserve the existing step flow and scoring matrix behavior (minor tweaks ok only to support clearer inputs + better personalization wording).
+- Keep compliance-safe framing: NO promises, NO guaranteed removals, NO guaranteed score increases, NO guaranteed timelines/outcomes.
+- Keep “Internal Demo Diagnostics” panel.
+- Centralize all user-facing copy + mappings + tooltip text + thresholds in a single config/constants module.
+
+TASK 0 — REMOVE PRESENTER TOGGLE (MANDATORY)
+- If there is any “Presenter Mode” toggle or header switch added earlier, REMOVE it entirely:
+  - remove UI control
+  - remove related state, styles, config flags, and conditional logic
+  - ensure app still runs cleanly
+
+TASK 1 — FIX DETAILS SECTION AMBIGUITY (CLARITY + SCOPE)
+Implement the specialist feedback with precise label/field changes and helper text. Where ambiguity exists, either:
+(A) add an explicit scope selector (single vs multiple accounts), OR
+(B) rewrite the question to clearly mean “the account you’re most concerned about,” with an optional “applies to multiple accounts” checkbox.
+Choose the simplest option that keeps UX smooth.
+
+1) High Credit Card Balance / Utilization (replace ambiguous fields)
+Replace/adjust fields ONLY for this issue type:
+- Replace “Approximate age” with:
+  Label: “How long has your utilization been high?”
+  Options: 0–1 month, 1–3 months, 3–6 months, 6–12 months, 12+ months, Not sure
+  Helper text: “This refers to how long balances have been relatively high, not the age of the card.”
+
+- Replace “Current status” with:
+  Label: “Is this affecting one card or multiple cards?”
+  Options: One card, Multiple cards, Not sure
+  Helper text: “If multiple cards, answer based on the highest utilization you’re seeing.”
+
+- Rename “Accuracy confidence” to:
+  Label: “How confident are you the balances/utilization shown are accurate?”
+  Options: Confident it’s accurate, Might be inaccurate, Not sure
+  Helper text: “If you haven’t checked recently, choose ‘Not sure.’”
+
+- Keep “Current utilization level” but clarify scope:
+  Label: “Highest utilization level you’re seeing (across cards)”
+  Options: Under 30%, 30–50%, 50–75%, 75%+, Not sure
+  Helper text: “Choose the highest level you’re seeing across your cards.”
+
+- Keep “Paying minimums only?” as-is (it’s clear). Add helper:
+  Helper text: “This helps estimate whether balances may be changing month to month.”
+
+2) Accounts or Information Not Mine (make meaning explicit + subtype)
+Rename category display to:
+- “Accounts You Don’t Recognize (Possible Mixed/Identity Issue)”
+Add a required subtype question:
+- Label: “What best describes what you’re seeing?”
+  Options:
+  - Account(s) I don’t recognize
+  - Personal information incorrect (name/address/employer)
+  - Inquiry I don’t recognize
+  - Not sure
+Add a privacy note under the subtype:
+- “Do not enter SSN, full account numbers, or date of birth in this tool.”
+
+Update details for this category (replace generic age/status/confidence with these):
+- Replace “Approximate age” with:
+  Label: “How long have you noticed this issue?”
+  Options: 0–1 month, 1–3 months, 3–6 months, 6–12 months, 12+ months, Not sure
+  Helper: “If you’re unsure, choose ‘Not sure.’”
+
+- Replace “Current status” with:
+  Label: “Is it still showing on your report?”
+  Options: Yes, No, Not sure
+  Helper: “If you haven’t checked recently, choose ‘Not sure.’”
+
+- Replace “Accuracy confidence” with:
+  Label: “How confident are you it does NOT belong to you?”
+  Options: High, Medium, Not sure
+  Helper: “This helps decide whether a closer review may be useful.”
+
+3) Other Reporting Issue (require type + optional short description)
+Keep category name “Other Reporting Issue” but make it specific:
+Add required field:
+- Label: “What type of reporting issue is it?”
+  Options:
+  - Incorrect balance/limit
+  - Incorrect payment status (paid vs unpaid, current vs late)
+  - Duplicate listing of the same account
+  - Wrong dates (opened/closed/last reported)
+  - Incorrect account type/ownership
+  - Other / not sure
+
+Add optional short text field (max 160 chars):
+- Label: “Optional: Describe briefly (no sensitive info)”
+- Placeholder: “Example: ‘Account shows paid but marked unpaid’”
+- Helper: “Avoid sensitive info (no SSN, full account numbers, DOB).”
+
+Replace details fields for this category:
+- “How long have you noticed this issue?” (same options as above)
+- “Is it still appearing on your report?” (Yes/No/Not sure)
+- “How confident are you the reporting is incorrect?” (High/Medium/Not sure)
+
+4) For all other issue types (late payments, collections, charge-offs, etc.)
+Keep generic fields but ADD helper text to remove ambiguity:
+- Age helper: “This refers to how long ago it first occurred or was reported (best estimate).”
+- Status helper: “Choose the closest match (best estimate).”
+- Confidence helper: “Your confidence the information is accurate as shown on your report.”
+Add optional checkbox on each issue card:
+- “This may apply to multiple accounts”
+(Do not force it; it’s optional.)
+
+VALIDATION
+- For utilization issue, require utilization duration + utilization bucket (unless user selects “Not sure”).
+- For “Accounts you don’t recognize,” require subtype selection.
+- For “Other reporting issue,” require issue type selection.
+Block Next until required fields are complete.
+
+TASK 2 — ADD “WHY WE’RE ASKING THIS” TOOLTIP (TOP 1% TRUST FEATURE)
+Add an inline tooltip icon (e.g., small “i” in a circle) next to labels for the newly clarified/ambiguous fields, showing short “Why we ask” text.
+
+TOOLTIP UX REQUIREMENTS
+- Must work on mobile (tap to open, tap outside or close button to dismiss).
+- On desktop, hover can show tooltip; click should also work.
+- Use a single reusable Tooltip component.
+- Tooltip text must come from config/constants (not hardcoded in JSX).
+- Keep tooltip copy short (1–2 sentences), calm, compliance-safe.
+
+FIELDS THAT MUST HAVE TOOLTIP
+Utilization issue:
+- “How long has your utilization been high?”
+- “Is this affecting one card or multiple cards?”
+- “How confident are you the balances/utilization shown are accurate?”
+- “Highest utilization level you’re seeing (across cards)”
+Accounts you don’t recognize:
+- subtype question
+- “How confident are you it does NOT belong to you?”
+Other reporting issue:
+- “What type of reporting issue is it?”
+- optional description field
+
+EXAMPLE TOOLTIP COPY STYLE (use similar, but tailor per field)
+- “We ask this to understand whether the issue looks like a short-term pattern or an ongoing situation, which can affect prioritization.”
+- “We ask this to determine whether a closer review may be helpful. This tool does not guarantee outcomes.”
+
+TASK 3 — PREVIEW: MAKE “TOP PRIORITY AREA” CLEAR + ACTIONABLE
+Replace unclear “Potential Reporting Review Priorities” display with plain-language title + action line.
+
+Implement a display mapping in config/constants:
+- “Potential Reporting Review Priorities” → title: “Possible Reporting Issues to Review”
+  action line: “You flagged items that may be incorrect or unfamiliar. A careful review can help determine what may need follow-up.”
+- “Balance & Utilization Priorities” → “Balances & Utilization to Prioritize”
+  action line: “High utilization may be a practical area to evaluate first, depending on your accounts and timeline.”
+- “Derogatory Account Priorities” → “Derogatory Accounts to Organize and Prioritize”
+  action line: “Items like collections or charge-offs can require staged planning. Start by organizing what’s current, what’s resolved, and what needs review.”
+- “Credit Profile Cleanup Priorities” → “Foundational Credit Profile Cleanup”
+  action line: “Based on your inputs, the focus is on foundational steps and monitoring.”
+
+On the preview screen, show:
+- Top Priority Area (mapped title)
+- “What this means” (mapped action line)
+- 2–3 reasoning snippets that are actually derived from inputs (goal/timeline/selected issues)
+
+TASK 4 — COPY FIX (GRAMMAR)
+Fix the quick win line:
+Replace:
+- “Review accounts or information not mine for potential dispute”
+With ONE of these compliant options:
+- “Review accounts you don’t recognize for potential follow-up.”
+OR
+- “If an account appears unfamiliar, consider documenting it for potential follow-up after a full review.”
+Choose the one that best matches the rest of the tool tone.
+
+TASK 5 — PERSONALIZATION: FINAL OUTPUT MUST VARY BY INPUTS (NOT STATIC)
+Implement a deterministic narrative builder that produces unique, input-driven outputs.
+
+REQUIREMENTS
+- Create a function like: buildNarrativeAndPlan(inputs, scoreResult) that returns:
+  - summaryParagraph (1–2 sentences)
+  - nextStepParagraph (1 sentence)
+  - cautionNote (optional)
+  - reasoningSnippets (3–6)
+  - priorityList (top 3, but NEVER mention unselected issue types)
+  - quickWins (0–3, only if applicable)
+  - longerTermItems (1–3, based on severity)
+  - dynamicCTA { primaryText, secondaryText, helperText }
+
+- Ensure different inputs produce materially different:
+  - summary paragraph wording
+  - top 3 priorities
+  - quick wins list (or none)
+  - longer-term items
+  - CTA framing
+
+RULES (IMPLEMENT DETERMINISTICALLY)
+- Mortgage + ASAP should mention time sensitivity and prioritization.
+- Discrepancy indicators (accounts not mine / other reporting issue / incorrect balances/status / duplicate accounts) should trigger reporting-review language.
+- Utilization >= 50% should trigger utilization-focused quick wins (worded as “may”).
+- Severe derogatory items (bankruptcy/repo/charge-offs/collections) should change longer-term items and priorities.
+- If “just exploring,” reduce urgency language and present “optional review” CTA.
+
+Add a small “Your Inputs” recap panel on final results page summarizing:
+- goal + timeline
+- issue count + top flags (utilization bucket, subtype selections if present)
+This makes personalization obvious to stakeholders.
+
+TASK 6 — CONFIG CENTRALIZATION
+Ensure the following are in config/constants:
+- All labels and helper text
+- All tooltip text
+- All category display mappings (top priority area mapping)
+- CTA text rules / mapping
+- Disclaimer text blocks
+- Any thresholds used for conditional display (e.g., show quick wins)
+
+DELIVERABLE / OUTPUT REQUEST
+After implementing, respond with:
+1) A list of files changed/added and what each contains.
+2) Where config/constants lives.
+3) Where the tooltip component lives.
+4) Where the narrative builder lives.
+5) A manual test checklist with these 3 sample profiles to verify personalization + clarity:
+   - Profile A: Mortgage + ASAP + Collections + Utilization 75%+ + “Maybe errors”
+   - Profile B: Rental + ASAP + Late payments + Duplicate accounts + High confidence incorrect
+   - Profile C: General improvement + Utilization 50–75% + No reporting issues
+Ensure the UI and output differ meaningfully for each profile.
