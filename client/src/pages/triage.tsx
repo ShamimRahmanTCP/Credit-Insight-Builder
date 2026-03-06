@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import logoPath from "@assets/image_1771997596108.png";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ import {
   Phone,
   XCircle,
   FileText,
+  Check,
 } from "lucide-react";
 import {
   COPY,
@@ -60,6 +61,7 @@ import {
   TOOLTIP_TEXT,
   PREVIEW_DISPLAY_MAPPING,
   PLACEHOLDERS,
+  buildCollapsedSummary,
   type TriageState,
   type IssueDetail,
   type IssueValue,
@@ -67,10 +69,36 @@ import {
 import { computeTriageResults, type TriageResult } from "@/lib/triage-scoring";
 import { buildNarrativeAndPlan, buildInputsRecap } from "@/lib/triage-narrative";
 
-function ProgressBar({ currentStep, totalSteps }: { currentStep: number; totalSteps: number }) {
-  const labels = ["Goal", "Issues", "Details", "Preview", "Info", "Plan"];
+function SavedIndicator({ show }: { show: boolean }) {
+  if (!show) return null;
   return (
-    <div className="w-full max-w-2xl mx-auto mb-8" data-testid="progress-bar">
+    <span className="inline-flex items-center gap-1 text-xs text-green-600 animate-fade-in" data-testid="text-saved">
+      <Check className="h-3 w-3" /> {COPY.savedIndicator}
+    </span>
+  );
+}
+
+function useSavedIndicator() {
+  const [show, setShow] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  const trigger = useCallback(() => {
+    setShow(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setShow(false), 1500);
+  }, []);
+
+  useEffect(() => {
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, []);
+
+  return { show, trigger };
+}
+
+function ProgressBar({ currentStep, totalSteps }: { currentStep: number; totalSteps: number }) {
+  const labels = COPY.progressLabels;
+  return (
+    <div className="w-full max-w-2xl mx-auto mb-4" data-testid="progress-bar">
       <div className="flex items-center justify-between mb-2">
         {labels.map((label, i) => (
           <div key={i} className="flex flex-col items-center flex-1">
@@ -95,6 +123,16 @@ function ProgressBar({ currentStep, totalSteps }: { currentStep: number; totalSt
           style={{ width: `${((currentStep - 1) / (totalSteps - 1)) * 100}%` }}
         />
       </div>
+      <div className="flex items-center justify-between mt-2">
+        <span className="text-xs text-muted-foreground" data-testid="text-step-count">
+          Step {currentStep} of {totalSteps}
+        </span>
+        {currentStep <= 3 && (
+          <span className="text-xs text-muted-foreground" data-testid="text-estimated-time">
+            {COPY.estimatedTime}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -113,7 +151,7 @@ function LandingScreen({
       <div className="max-w-2xl mx-auto px-4 text-center">
         <div className="inline-flex items-center gap-2 bg-primary/10 rounded-full px-4 py-2 mb-6">
           <ShieldIcon className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium text-primary">Free Educational Tool</span>
+          <span className="text-sm font-medium text-primary">{COPY.badges.freeEducational}</span>
         </div>
 
         <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground leading-tight mb-6" data-testid="text-landing-headline">
@@ -146,7 +184,7 @@ function LandingScreen({
           <div className="mt-10 border-t border-dashed border-primary/30 pt-8" data-testid="demo-profiles">
             <div className="inline-flex items-center gap-2 bg-secondary/10 rounded-full px-4 py-1.5 mb-5">
               <Users className="h-3.5 w-3.5 text-secondary" />
-              <span className="text-xs font-semibold text-secondary uppercase tracking-wide">Demo Mode — Sample Profiles</span>
+              <span className="text-xs font-semibold text-secondary uppercase tracking-wide">{COPY.badges.demoMode}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
               {SAMPLE_PROFILES.map((profile, i) => (
@@ -182,20 +220,29 @@ function Step1GoalTimeline({
   onNext: () => void;
 }) {
   const canProceed = state.goal && state.timeline && state.errorConfidence;
+  const saved = useSavedIndicator();
+
+  const handleChange = (updates: Partial<TriageState>) => {
+    onChange(updates);
+    saved.trigger();
+  };
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-1">
-      <h2 className="text-2xl font-bold text-foreground mb-2">{COPY.step1.title}</h2>
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-2xl font-bold text-foreground">{COPY.step1.title}</h2>
+        <SavedIndicator show={saved.show} />
+      </div>
       <p className="text-muted-foreground mb-8">{COPY.step1.subtitle}</p>
 
       <div className="space-y-6">
         <div>
-          <Label className="text-base font-semibold mb-3 block">What is your primary goal?</Label>
+          <Label className="text-base font-semibold mb-3 block">{COPY.labels.primaryGoal}</Label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {GOALS.map((goal) => (
               <button
                 key={goal.value}
-                onClick={() => onChange({ goal: goal.value })}
+                onClick={() => handleChange({ goal: goal.value })}
                 className={`text-left px-4 py-3 rounded-lg border transition-colors text-sm font-medium ${
                   state.goal === goal.value
                     ? "border-primary bg-primary/5 text-primary"
@@ -210,12 +257,12 @@ function Step1GoalTimeline({
         </div>
 
         <div>
-          <Label className="text-base font-semibold mb-3 block">What is your timeline?</Label>
+          <Label className="text-base font-semibold mb-3 block">{COPY.labels.timeline}</Label>
           <div className="grid grid-cols-2 gap-3">
             {TIMELINES.map((t) => (
               <button
                 key={t.value}
-                onClick={() => onChange({ timeline: t.value })}
+                onClick={() => handleChange({ timeline: t.value })}
                 className={`text-left px-4 py-3 rounded-lg border transition-colors text-sm font-medium ${
                   state.timeline === t.value
                     ? "border-primary bg-primary/5 text-primary"
@@ -231,16 +278,16 @@ function Step1GoalTimeline({
 
         <div>
           <Label className="text-base font-semibold mb-1 block">
-            How confident are you that there may be errors on your report?
+            {COPY.labels.errorConfidenceQuestion}
           </Label>
           <p className="text-xs text-muted-foreground mb-3">
-            This helps us gauge whether a dispute-oriented approach may be relevant.
+            {COPY.labels.errorConfidenceHelper}
           </p>
           <div className="grid grid-cols-2 gap-3">
             {ERROR_CONFIDENCE.map((ec) => (
               <button
                 key={ec.value}
-                onClick={() => onChange({ errorConfidence: ec.value })}
+                onClick={() => handleChange({ errorConfidence: ec.value })}
                 className={`text-left px-4 py-3 rounded-lg border transition-colors text-sm font-medium ${
                   state.errorConfidence === ec.value
                     ? "border-primary bg-primary/5 text-primary"
@@ -262,7 +309,7 @@ function Step1GoalTimeline({
           className="bg-primary hover:bg-primary/90 text-white font-semibold px-8"
           data-testid="button-step1-next"
         >
-          Continue <ArrowRight className="ml-2 h-4 w-4" />
+          {COPY.buttons.continue} <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
     </div>
@@ -280,18 +327,25 @@ function Step2Issues({
   onNext: () => void;
   onBack: () => void;
 }) {
+  const saved = useSavedIndicator();
+
   const toggleIssue = (value: IssueValue) => {
     const current = state.selectedIssues;
     const updated = current.includes(value)
       ? current.filter((v) => v !== value)
       : [...current, value];
     onChange({ selectedIssues: updated });
+    saved.trigger();
   };
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-2">
-      <h2 className="text-2xl font-bold text-foreground mb-2">{COPY.step2.title}</h2>
-      <p className="text-muted-foreground mb-8">{COPY.step2.subtitle}</p>
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-2xl font-bold text-foreground">{COPY.step2.title}</h2>
+        <SavedIndicator show={saved.show} />
+      </div>
+      <p className="text-muted-foreground mb-3">{COPY.step2.subtitle}</p>
+      <p className="text-xs text-muted-foreground/80 italic mb-8" data-testid="text-step2-microcopy">{COPY.step2.microcopy}</p>
 
       <div className="space-y-3">
         {ISSUE_TYPES.map((issue) => (
@@ -323,7 +377,7 @@ function Step2Issues({
 
       <div className="flex justify-between mt-8">
         <Button variant="outline" onClick={onBack} data-testid="button-step2-back">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back
+          <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.back}
         </Button>
         <Button
           onClick={onNext}
@@ -331,7 +385,7 @@ function Step2Issues({
           className="bg-primary hover:bg-primary/90 text-white font-semibold px-8"
           data-testid="button-step2-next"
         >
-          Continue <ArrowRight className="ml-2 h-4 w-4" />
+          {COPY.buttons.continue} <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
     </div>
@@ -451,13 +505,6 @@ function NotMineFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d
         </Select>
       </FieldWithTooltip>
 
-      <div className="p-3 bg-muted/50 rounded-lg border border-border">
-        <p className="text-xs text-muted-foreground flex items-start gap-2">
-          <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-primary" />
-          {COPY.disclaimers.privacyNote}
-        </p>
-      </div>
-
       <FieldWithTooltip label={labels.age} helper={helpers.age}>
         <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
           <SelectTrigger data-testid="select-age-not-mine">
@@ -519,16 +566,24 @@ function OtherIssueFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate:
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.description} helper={helpers.description} tooltipKey="other-issue-description">
-        <Input
-          value={detail.description ?? ""}
-          onChange={(e) => onUpdate({ ...detail, description: e.target.value.slice(0, 160) })}
-          placeholder={PLACEHOLDERS.descriptionInput}
-          maxLength={160}
-          data-testid="input-description-other-issue"
-        />
-        <p className="text-[10px] text-muted-foreground mt-1 text-right">{(detail.description ?? "").length}/160</p>
-      </FieldWithTooltip>
+      <div>
+        <FieldWithTooltip label={labels.description} helper={helpers.description} tooltipKey="other-issue-description">
+          <Input
+            value={detail.description ?? ""}
+            onChange={(e) => onUpdate({ ...detail, description: e.target.value.slice(0, 160) })}
+            placeholder={PLACEHOLDERS.descriptionInput}
+            maxLength={160}
+            data-testid="input-description-other-issue"
+          />
+          <p className="text-[10px] text-muted-foreground mt-1 text-right">{(detail.description ?? "").length}/160</p>
+        </FieldWithTooltip>
+        <div className="p-3 bg-muted/50 rounded-lg border border-border mt-2">
+          <p className="text-xs text-muted-foreground flex items-start gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5 text-primary" />
+            {COPY.disclaimers.privacyNote}
+          </p>
+        </div>
+      </div>
 
       <FieldWithTooltip label={labels.age} helper={helpers.age}>
         <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
@@ -620,7 +675,7 @@ function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValu
 
       {showAmounts && (
         <div>
-          <Label className="text-sm mb-1.5 block">Approximate amount</Label>
+          <Label className="text-sm mb-1.5 block">{COPY.labels.approximateAmount}</Label>
           <Select value={detail.amount ?? ""} onValueChange={(v) => onUpdate({ ...detail, amount: v })}>
             <SelectTrigger data-testid={`select-amount-${issueValue}`}>
               <SelectValue placeholder="Select amount range" />
@@ -653,13 +708,23 @@ function IssueDetailCard({
   issueValue,
   detail,
   onUpdate,
+  defaultExpanded,
 }: {
   issueValue: IssueValue;
   detail: IssueDetail;
   onUpdate: (updated: IssueDetail) => void;
+  defaultExpanded: boolean;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const saved = useSavedIndicator();
   const issueLabel = ISSUE_TYPES.find((i) => i.value === issueValue)?.label ?? issueValue;
+  const summary = buildCollapsedSummary(detail, issueValue);
+  const complete = isDetailComplete(issueValue, detail);
+
+  const handleUpdate = (d: IssueDetail) => {
+    onUpdate(d);
+    saved.trigger();
+  };
 
   return (
     <Card className="border border-border" data-testid={`card-detail-${issueValue}`}>
@@ -667,27 +732,36 @@ function IssueDetailCard({
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between p-5 text-left"
       >
-        <span className="font-semibold text-foreground">{issueLabel}</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-foreground">{issueLabel}</span>
+            {complete && <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />}
+            <SavedIndicator show={saved.show} />
+          </div>
+          {!expanded && summary && (
+            <p className="text-xs text-muted-foreground mt-1 truncate" data-testid={`text-summary-${issueValue}`}>{summary}</p>
+          )}
+        </div>
         {expanded ? (
-          <ChevronUp className="h-4 w-4 text-muted-foreground" />
+          <ChevronUp className="h-4 w-4 text-muted-foreground flex-shrink-0 ml-2" />
         ) : (
-          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0 ml-2" />
         )}
       </button>
 
       {expanded && (
         <CardContent className="px-5 pb-5 pt-0 space-y-4">
           {issueValue === "high-utilization" && (
-            <UtilizationFields detail={detail} onUpdate={onUpdate} />
+            <UtilizationFields detail={detail} onUpdate={handleUpdate} />
           )}
           {issueValue === "not-mine" && (
-            <NotMineFields detail={detail} onUpdate={onUpdate} />
+            <NotMineFields detail={detail} onUpdate={handleUpdate} />
           )}
           {issueValue === "other-issue" && (
-            <OtherIssueFields detail={detail} onUpdate={onUpdate} />
+            <OtherIssueFields detail={detail} onUpdate={handleUpdate} />
           )}
           {issueValue !== "high-utilization" && issueValue !== "not-mine" && issueValue !== "other-issue" && (
-            <GenericFields issueValue={issueValue} detail={detail} onUpdate={onUpdate} />
+            <GenericFields issueValue={issueValue} detail={detail} onUpdate={handleUpdate} />
           )}
         </CardContent>
       )}
@@ -737,13 +811,18 @@ function Step3Details({
     isDetailComplete(issue, state.issueDetails[issue])
   );
 
+  const someIncomplete = !allFilled && state.selectedIssues.some((issue) =>
+    state.issueDetails[issue] && !isDetailComplete(issue, state.issueDetails[issue])
+  );
+
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-3">
       <h2 className="text-2xl font-bold text-foreground mb-2">{COPY.step3.title}</h2>
-      <p className="text-muted-foreground mb-8">{COPY.step3.subtitle}</p>
+      <p className="text-muted-foreground mb-3">{COPY.step3.subtitle}</p>
+      <p className="text-xs text-muted-foreground/80 italic mb-8" data-testid="text-step3-microcopy">{COPY.step3.microcopy}</p>
 
       <div className="space-y-4">
-        {state.selectedIssues.map((issue) => {
+        {state.selectedIssues.map((issue, index) => {
           const detail = state.issueDetails[issue] ?? {
             issueType: issue,
             age: "",
@@ -756,14 +835,21 @@ function Step3Details({
               issueValue={issue}
               detail={detail}
               onUpdate={(d) => updateDetail(issue, d)}
+              defaultExpanded={index === 0}
             />
           );
         })}
       </div>
 
+      {someIncomplete && (
+        <p className="text-xs text-primary mt-4" data-testid="text-complete-nudge">
+          {COPY.step3.completeAllNudge}
+        </p>
+      )}
+
       <div className="flex justify-between mt-8">
         <Button variant="outline" onClick={onBack} data-testid="button-step3-back">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back
+          <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.back}
         </Button>
         <Button
           onClick={onNext}
@@ -771,7 +857,7 @@ function Step3Details({
           className="bg-primary hover:bg-primary/90 text-white font-semibold px-8"
           data-testid="button-step3-next"
         >
-          See My Preview <ArrowRight className="ml-2 h-4 w-4" />
+          {COPY.buttons.seePreview} <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
     </div>
@@ -782,16 +868,21 @@ function Step4Preview({
   result,
   state,
   onNext,
+  onSkipGate,
   onBack,
 }: {
   result: TriageResult;
   state: TriageState;
   onNext: () => void;
+  onSkipGate: () => void;
   onBack: () => void;
 }) {
   const mapping = PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory];
   const displayTitle = mapping?.title ?? result.topPriorityCategory;
   const displayAction = mapping?.actionLine ?? "";
+
+  const showSoftCTA = (result.recommendationType === "DIY" || result.recommendationType === "Mixed") &&
+    result.scores.urgencyScore < 50;
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-4">
@@ -808,18 +899,18 @@ function Step4Preview({
             <div className="p-4 bg-muted/50 rounded-lg text-center">
               <Target className="h-5 w-5 text-primary mx-auto mb-1" />
               <div className="text-2xl font-bold text-foreground">{result.scores.urgencyScore}</div>
-              <div className="text-xs text-muted-foreground">Urgency Score</div>
+              <div className="text-xs text-muted-foreground">{COPY.labels.urgencyScore}</div>
             </div>
             <div className="p-4 bg-muted/50 rounded-lg text-center">
               <Zap className="h-5 w-5 text-primary mx-auto mb-1" />
               <div className="text-2xl font-bold text-foreground">{result.scores.quickWinScore}</div>
-              <div className="text-xs text-muted-foreground">Quick Win Potential</div>
+              <div className="text-xs text-muted-foreground">{COPY.labels.quickWinPotential}</div>
             </div>
           </div>
 
           <div className="mb-4">
             <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-primary" /> Top Priority Area
+              <AlertTriangle className="h-4 w-4 text-primary" /> {COPY.sectionHeadings.topPriority}
             </h4>
             <p className="text-sm font-medium text-foreground">{displayTitle}</p>
             {displayAction && (
@@ -830,7 +921,7 @@ function Step4Preview({
           {result.likelyQuickWinCategory && (
             <div className="mb-4">
               <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
-                <Zap className="h-4 w-4 text-green-600" /> Likely Quick Win Area
+                <Zap className="h-4 w-4 text-green-600" /> {COPY.sectionHeadings.quickWin}
               </h4>
               <p className="text-sm text-foreground/80">{result.likelyQuickWinCategory}</p>
             </div>
@@ -838,14 +929,14 @@ function Step4Preview({
 
           <div className="mb-4">
             <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-secondary" /> Longer-Term Focus
+              <Clock className="h-4 w-4 text-secondary" /> {COPY.sectionHeadings.longerTermFocus}
             </h4>
             <p className="text-sm text-foreground/80">{result.likelyLongerTermCategory}</p>
           </div>
 
           <div className="pt-4 border-t border-border">
             <h4 className="font-semibold text-foreground mb-2 flex items-center gap-2">
-              <Users className="h-4 w-4 text-primary" /> Recommended Approach
+              <Users className="h-4 w-4 text-primary" /> {COPY.sectionHeadings.recommendedApproach}
             </h4>
             <p className="text-sm font-medium text-primary mb-1">{result.recommendationType}</p>
             <p className="text-sm text-foreground/80">{result.recommendationExplanation}</p>
@@ -864,17 +955,33 @@ function Step4Preview({
         </div>
       )}
 
-      <div className="flex justify-between">
+      <p className="text-xs text-muted-foreground/80 italic mb-6 text-center" data-testid="text-gate-microcopy">
+        {COPY.step4.gateMicrocopy}
+      </p>
+
+      <div className="flex flex-col sm:flex-row justify-between gap-3">
         <Button variant="outline" onClick={onBack} data-testid="button-step4-back">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Go Back
+          <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.goBack}
         </Button>
-        <Button
-          onClick={onNext}
-          className="bg-primary hover:bg-primary/90 text-white font-semibold px-8"
-          data-testid="button-step4-next"
-        >
-          Get My Detailed Recovery Plan <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          {showSoftCTA && (
+            <Button
+              variant="ghost"
+              onClick={onSkipGate}
+              className="text-muted-foreground text-sm"
+              data-testid="button-step4-skip"
+            >
+              {COPY.skipGateLabel}
+            </Button>
+          )}
+          <Button
+            onClick={onNext}
+            className="bg-primary hover:bg-primary/90 text-white font-semibold px-8"
+            data-testid="button-step4-next"
+          >
+            {showSoftCTA ? COPY.buttons.getDetailedPlan : COPY.buttons.getDetailedRecoveryPlan} <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -891,9 +998,11 @@ function Step5Gate({
   onNext: () => void;
   onBack: () => void;
 }) {
+  const saved = useSavedIndicator();
   const c = state.contact;
   const updateContact = (field: string, value: string | boolean) => {
     onChange({ contact: { ...c, [field]: value } });
+    saved.trigger();
   };
 
   const canProceed =
@@ -905,13 +1014,16 @@ function Step5Gate({
 
   return (
     <div className="max-w-xl mx-auto" data-testid="step-5">
-      <h2 className="text-2xl font-bold text-foreground mb-2">{COPY.step5.title}</h2>
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-2xl font-bold text-foreground">{COPY.step5.title}</h2>
+        <SavedIndicator show={saved.show} />
+      </div>
       <p className="text-muted-foreground mb-8">{COPY.step5.subtitle}</p>
 
       <Card className="border border-border">
         <CardContent className="p-6 space-y-5">
           <div>
-            <Label htmlFor="firstName">First Name *</Label>
+            <Label htmlFor="firstName">{COPY.labels.firstName}</Label>
             <Input
               id="firstName"
               value={c.firstName}
@@ -922,7 +1034,7 @@ function Step5Gate({
           </div>
 
           <div>
-            <Label htmlFor="email">Email Address *</Label>
+            <Label htmlFor="email">{COPY.labels.emailAddress}</Label>
             <Input
               id="email"
               type="email"
@@ -934,7 +1046,7 @@ function Step5Gate({
           </div>
 
           <div>
-            <Label htmlFor="phone">Phone (optional)</Label>
+            <Label htmlFor="phone">{COPY.labels.phoneOptional}</Label>
             <Input
               id="phone"
               type="tel"
@@ -946,7 +1058,7 @@ function Step5Gate({
           </div>
 
           <div>
-            <Label className="mb-1.5 block">Preferred contact method *</Label>
+            <Label className="mb-1.5 block">{COPY.labels.preferredContact}</Label>
             <div className="flex gap-3">
               {CONTACT_METHODS.map((m) => (
                 <button
@@ -966,7 +1078,7 @@ function Step5Gate({
           </div>
 
           <div>
-            <Label className="mb-1.5 block">Best time to contact *</Label>
+            <Label className="mb-1.5 block">{COPY.labels.bestTime}</Label>
             <Select value={c.bestTime} onValueChange={(v) => updateContact("bestTime", v)}>
               <SelectTrigger data-testid="select-best-time">
                 <SelectValue placeholder="Select a time" />
@@ -1008,7 +1120,7 @@ function Step5Gate({
 
       <div className="flex justify-between mt-8">
         <Button variant="outline" onClick={onBack} data-testid="button-step5-back">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back
+          <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.back}
         </Button>
         <Button
           onClick={onNext}
@@ -1016,7 +1128,7 @@ function Step5Gate({
           className="bg-primary hover:bg-primary/90 text-white font-semibold px-8"
           data-testid="button-step5-next"
         >
-          Continue to My Plan <ArrowRight className="ml-2 h-4 w-4" />
+          {COPY.buttons.continueToPlan} <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
     </div>
@@ -1031,7 +1143,7 @@ function DiagnosticsPanel({ result }: { result: TriageResult }) {
       <CardContent className="p-4">
         <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between" data-testid="button-toggle-diagnostics">
           <span className="text-xs font-semibold text-secondary uppercase tracking-wide flex items-center gap-1.5">
-            <Info className="h-3.5 w-3.5" /> Demo Diagnostics
+            <Info className="h-3.5 w-3.5" /> Demo diagnostics (internal)
           </span>
           {open ? <ChevronUp className="h-3.5 w-3.5 text-secondary" /> : <ChevronDown className="h-3.5 w-3.5 text-secondary" />}
         </button>
@@ -1041,8 +1153,8 @@ function DiagnosticsPanel({ result }: { result: TriageResult }) {
               {[
                 { label: "Urgency", value: result.scores.urgencyScore },
                 { label: "Complexity", value: result.scores.complexityScore },
-                { label: "Quick Win", value: result.scores.quickWinScore },
-                { label: "Pro Review Fit", value: result.scores.professionalReviewFitScore },
+                { label: "Quick win", value: result.scores.quickWinScore },
+                { label: "Pro review fit", value: result.scores.professionalReviewFitScore },
               ].map((s) => (
                 <div key={s.label} className="p-2 bg-white rounded border border-secondary/10 text-center">
                   <div className="text-lg font-bold text-secondary">{s.value}</div>
@@ -1052,13 +1164,13 @@ function DiagnosticsPanel({ result }: { result: TriageResult }) {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div><span className="font-semibold">Bucket:</span> {result.scores.resultBucket}</div>
-              <div><span className="font-semibold">Rec. Type:</span> {result.recommendationType}</div>
-              <div><span className="font-semibold">Top Priority:</span> {result.topPriorityCategory}</div>
-              <div><span className="font-semibold">Quick Win Cat:</span> {result.likelyQuickWinCategory ?? "null"}</div>
-              <div className="col-span-2"><span className="font-semibold">Longer-Term Cat:</span> {result.likelyLongerTermCategory}</div>
+              <div><span className="font-semibold">Rec. type:</span> {result.recommendationType}</div>
+              <div><span className="font-semibold">Top priority:</span> {result.topPriorityCategory}</div>
+              <div><span className="font-semibold">Quick win cat:</span> {result.likelyQuickWinCategory ?? "null"}</div>
+              <div className="col-span-2"><span className="font-semibold">Longer-term cat:</span> {result.likelyLongerTermCategory}</div>
             </div>
             <div>
-              <span className="font-semibold">Reasoning Snippets:</span>
+              <span className="font-semibold">Reasoning snippets:</span>
               <ul className="mt-1 space-y-1 list-disc list-inside">
                 {result.reasoningSnippets.map((s, i) => <li key={i}>{s}</li>)}
               </ul>
@@ -1077,7 +1189,7 @@ function InputsRecapPanel({ state }: { state: TriageState }) {
     <Card className="border border-border mb-6" data-testid="section-inputs-recap">
       <CardContent className="p-6">
         <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-          <FileText className="h-5 w-5 text-primary" /> Your Inputs
+          <FileText className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.yourInputs}
         </h3>
         <div className="space-y-2">
           {items.map((item, i) => (
@@ -1097,11 +1209,13 @@ function Step6Results({
   result,
   onRestart,
   demoMode,
+  skippedGate,
 }: {
   state: TriageState;
   result: TriageResult;
   onRestart: () => void;
   demoMode: boolean;
+  skippedGate: boolean;
 }) {
   const [showCanCant, setShowCanCant] = useState(false);
   const narrative = buildNarrativeAndPlan(state, result);
@@ -1114,10 +1228,15 @@ function Step6Results({
       <div className="text-center mb-10">
         <div className="inline-flex items-center gap-2 bg-primary/10 rounded-full px-4 py-2 mb-4">
           <CheckCircle2 className="h-4 w-4 text-primary" />
-          <span className="text-sm font-medium text-primary">Your Plan is Ready</span>
+          <span className="text-sm font-medium text-primary">{COPY.badges.planReady}</span>
         </div>
+        {skippedGate && (
+          <div className="inline-flex items-center gap-1 bg-muted rounded-full px-3 py-1 mb-3 ml-2">
+            <span className="text-xs text-muted-foreground" data-testid="text-not-saved">{COPY.notSavedBadge}</span>
+          </div>
+        )}
         <h2 className="text-3xl font-bold text-foreground mb-2">
-          {state.contact.firstName ? `${state.contact.firstName}'s` : "Your"} Credit Triage Summary
+          {COPY.summaryTitle(state.contact.firstName)}
         </h2>
         <p className="text-muted-foreground">{COPY.step6.subtitle}</p>
       </div>
@@ -1137,7 +1256,7 @@ function Step6Results({
             <div className="p-3 bg-white rounded-lg">
               <Zap className="h-4 w-4 text-green-600 mx-auto mb-1" />
               <div className="text-xl font-bold text-foreground">{result.scores.quickWinScore}</div>
-              <div className="text-[10px] text-muted-foreground">Quick Win Potential</div>
+              <div className="text-[10px] text-muted-foreground">{COPY.labels.quickWinPotential}</div>
             </div>
           </div>
         </CardContent>
@@ -1146,7 +1265,7 @@ function Step6Results({
       <Card className="border border-border mb-6" data-testid="section-narrative">
         <CardContent className="p-6">
           <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
-            <Info className="h-5 w-5 text-primary" /> Personalized Summary
+            <Info className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.personalizedSummary}
           </h3>
           <p className="text-sm text-foreground/80 mb-3" data-testid="text-summary-paragraph">{narrative.summaryParagraph}</p>
           <p className="text-sm text-foreground/80" data-testid="text-next-step">{narrative.nextStepParagraph}</p>
@@ -1165,7 +1284,7 @@ function Step6Results({
         <Card className="border border-border mb-6" data-testid="section-reasoning">
           <CardContent className="p-6">
             <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <Info className="h-5 w-5 text-primary" /> Key Observations
+              <Info className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.keyObservations}
             </h3>
             <div className="space-y-3">
               {result.reasoningSnippets.map((snippet, i) => (
@@ -1185,7 +1304,7 @@ function Step6Results({
         <Card className="border border-border mb-6" data-testid="section-priorities">
           <CardContent className="p-6">
             <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <Target className="h-5 w-5 text-primary" /> What to Prioritize First
+              <Target className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.prioritizeFirst}
             </h3>
             <div className="space-y-4">
               {result.priorityList.map((p, i) => (
@@ -1208,7 +1327,7 @@ function Step6Results({
         <Card className="border border-green-200 bg-green-50/50 mb-6" data-testid="section-quick-wins">
           <CardContent className="p-6">
             <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
-              <Zap className="h-5 w-5 text-green-600" /> Potential Quick Wins
+              <Zap className="h-5 w-5 text-green-600" /> {COPY.sectionHeadings.potentialQuickWins}
             </h3>
             {result.likelyQuickWinCategory && (
               <p className="text-sm text-muted-foreground mb-4">{result.likelyQuickWinCategory}</p>
@@ -1232,7 +1351,7 @@ function Step6Results({
         <Card className="border border-border mb-6" data-testid="section-longer-term">
           <CardContent className="p-6">
             <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
-              <Clock className="h-5 w-5 text-secondary" /> Likely Longer-Term Items
+              <Clock className="h-5 w-5 text-secondary" /> {COPY.sectionHeadings.longerTermItems}
             </h3>
             <p className="text-xs text-muted-foreground mb-4">{result.likelyLongerTermCategory}</p>
             <div className="space-y-3">
@@ -1253,7 +1372,7 @@ function Step6Results({
       <Card className="border border-border mb-6" data-testid="section-approach">
         <CardContent className="p-6">
           <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-            <Users className="h-5 w-5 text-primary" /> DIY vs Professional Review Guidance
+            <Users className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.diyVsProfessional}
           </h3>
           <div className="p-4 bg-primary/5 rounded-lg mb-3">
             <p className="font-semibold text-primary">{result.recommendationType}</p>
@@ -1266,7 +1385,7 @@ function Step6Results({
 
       <Card className="border border-primary/20 bg-gradient-to-br from-secondary to-[hsl(206,67%,24%)] text-white mb-6" data-testid="section-cta">
         <CardContent className="p-8 text-center">
-          <h3 className="text-xl font-bold mb-2">Recommended Next Step</h3>
+          <h3 className="text-xl font-bold mb-2">{COPY.sectionHeadings.recommendedNextStep}</h3>
           <p className="text-white/80 text-sm mb-6">
             {narrative.dynamicCTA.helperText}
           </p>
@@ -1356,7 +1475,7 @@ function Step6Results({
           className="font-semibold"
           data-testid="button-start-over"
         >
-          <RotateCcw className="mr-2 h-4 w-4" /> Start Over
+          <RotateCcw className="mr-2 h-4 w-4" /> {COPY.buttons.startOver}
         </Button>
       </div>
     </div>
@@ -1387,6 +1506,7 @@ export default function TriagePage() {
   const [state, setState] = useState<TriageState>({ ...INITIAL_STATE });
   const [result, setResult] = useState<TriageResult | null>(null);
   const [demoMode, setDemoMode] = useState(false);
+  const [skippedGate, setSkippedGate] = useState(false);
 
   const updateState = useCallback((updates: Partial<TriageState>) => {
     setState((prev) => ({ ...prev, ...updates }));
@@ -1400,10 +1520,18 @@ export default function TriagePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const skipGateToResults = () => {
+    setSkippedGate(true);
+    setResult(computeTriageResults(state));
+    setStep(6);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const restart = () => {
     setState({ ...INITIAL_STATE });
     setResult(null);
     setStep(0);
+    setSkippedGate(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -1413,6 +1541,7 @@ export default function TriagePage() {
     const cloned = JSON.parse(JSON.stringify(profile.state)) as TriageState;
     setState(cloned);
     setResult(null);
+    setSkippedGate(false);
     setStep(1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -1471,6 +1600,7 @@ export default function TriagePage() {
             result={result}
             state={state}
             onNext={() => goToStep(5)}
+            onSkipGate={skipGateToResults}
             onBack={() => goToStep(3)}
           />
         )}
@@ -1483,7 +1613,7 @@ export default function TriagePage() {
           />
         )}
         {step === 6 && result && (
-          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} />
+          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} skippedGate={skippedGate} />
         )}
       </main>
 

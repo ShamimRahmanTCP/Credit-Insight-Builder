@@ -177,15 +177,15 @@ function computeResultBucket(urgency: number, complexity: number, quickWin: numb
   const cfg = SCORING.buckets;
 
   if (urgency >= cfg.highUrgencyThreshold && complexity >= cfg.highComplexityThreshold) {
-    return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High Priority — Complex Situation" };
+    return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High priority — complex situation" };
   }
   if (urgency >= cfg.highUrgencyThreshold && complexity < cfg.highComplexityThreshold) {
-    return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High Priority — More Straightforward" };
+    return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High priority — more straightforward" };
   }
   if (urgency < cfg.highUrgencyThreshold && quickWin >= cfg.quickWinThreshold) {
-    return { resultBucket: "lowerUrgencyHighQuickWin", bucketLabel: "Potential Quick Wins Available" };
+    return { resultBucket: "lowerUrgencyHighQuickWin", bucketLabel: "Potential quick wins available" };
   }
-  return { resultBucket: "exploratoryLowerComplexity", bucketLabel: "Exploratory — Lower Complexity" };
+  return { resultBucket: "exploratoryLowerComplexity", bucketLabel: "Exploratory — lower complexity" };
 }
 
 function computeRecommendationType(proScore: number, quickWin: number): "DIY" | "Mixed" | "Professional Review" {
@@ -205,18 +205,18 @@ function deriveTopPriorityCategory(state: TriageState, quickWinScore: number): s
   });
 
   if (discrepancyCount > 0 && (hasHighUncertainty || hasAccuracyFlags)) {
-    return "Potential Reporting Review Priorities";
+    return "Potential reporting review priorities";
   }
 
   if (hasIssue(state.selectedIssues, "high-utilization") && quickWinScore >= 30) {
-    return "Balance & Utilization Priorities";
+    return "Balance & utilization priorities";
   }
 
   if (state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i))) {
-    return "Derogatory Account Priorities";
+    return "Derogatory account priorities";
   }
 
-  return "Credit Profile Cleanup Priorities";
+  return "Credit profile cleanup priorities";
 }
 
 function deriveQuickWinCategory(state: TriageState, quickWinScore: number): string | null {
@@ -225,19 +225,19 @@ function deriveQuickWinCategory(state: TriageState, quickWinScore: number): stri
   const hasUtil = hasIssue(state.selectedIssues, "high-utilization");
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
 
-  if (hasUtil && discrepancyCount === 0) return "Balance & Utilization Actions";
-  if (discrepancyCount > 0) return "Potential Reporting Discrepancy Review";
-  return "Foundational Credit Hygiene";
+  if (hasUtil && discrepancyCount === 0) return "Balance & utilization actions";
+  if (discrepancyCount > 0) return "Potential reporting discrepancy review";
+  return "Foundational credit hygiene";
 }
 
 function deriveLongerTermCategory(state: TriageState): string {
   if (hasIssue(state.selectedIssues, "bankruptcy") || hasIssue(state.selectedIssues, "repossession")) {
-    return "Longer-Term Derogatory Recovery Planning";
+    return "Longer-term derogatory recovery planning";
   }
   if (hasIssue(state.selectedIssues, "collections") || hasIssue(state.selectedIssues, "charge-offs")) {
-    return "Account Resolution & Monitoring Priorities";
+    return "Account resolution & monitoring priorities";
   }
-  return "Ongoing Credit Behavior & Monitoring";
+  return "Ongoing credit behavior & monitoring";
 }
 
 function generateReasoningSnippets(state: TriageState, scores: TriageScores): string[] {

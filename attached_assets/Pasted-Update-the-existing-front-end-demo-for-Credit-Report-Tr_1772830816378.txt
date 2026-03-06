@@ -1,0 +1,110 @@
+Update the existing front-end demo for “Credit Report Triage & Recovery Planner” with the following corrections and UX improvements. Apply changes directly in the current project. Front-end only.
+
+HARD REQUIREMENTS
+- Do not change the scoring engine outputs or the overall step flow logic unless explicitly instructed below.
+- Preserve compliance posture: no promises, no guaranteed removals, no guaranteed score increase, no guaranteed timelines.
+- Keep Internal Demo Diagnostics panel.
+
+TASK 1 — CONSISTENT SENTENCE CASE (NO TITLE CASE)
+Problem: UI headings and labels are inconsistently capitalized (Title Case). Fix so the app uses sentence case everywhere.
+
+Rules:
+- Use sentence case for ALL:
+  - section headings
+  - card titles
+  - field labels
+  - button labels
+  - helper text
+  - result section titles
+- Only capitalize proper nouns (e.g., “The Credit Pros”, “FICO” if used).
+- Example conversions:
+  - “Accounts You Don’t Recognize (Possible Mixed/Identity Issue)” → “Accounts you don’t recognize (possible mixed/identity issue)”
+  - “What best describes what you're seeing?” is already correct—keep it.
+  - “Your Plan Is Ready” → “Your plan is ready”
+  - “Potential Quick Wins” → “Potential quick wins”
+
+Implementation:
+- Centralize all visible text in config/constants and update there so capitalization stays consistent.
+- Add a small helper function (optional) to enforce sentence case for headings if needed, but DO NOT blindly transform proper nouns.
+- Audit the entire UI to ensure there is no Title Case left except proper nouns.
+
+TASK 2 — IMPROVE LEGIBILITY (FONT SIZE + LINE HEIGHT)
+Increase overall legibility slightly across the app.
+
+Requirements:
+- Increase base font size by ~1–2px globally (e.g., from 14/16 to 16/18 depending on current).
+- Increase line-height (e.g., 1.45–1.6) for body and helper text.
+- Ensure form labels and helper text are easily readable on mobile.
+- Do not break layout; keep it clean and premium.
+
+Implementation:
+- Apply globally via CSS/Tailwind theme/root styles, not by editing dozens of components.
+- Verify key screens (issue details + results) remain screenshot-friendly.
+
+TASK 3 — PRIVACY WARNING PLACEMENT (SHOW ONLY WHERE IT’S RELEVANT)
+Problem: The warning “Do not enter SSN / DOB…” appears next to dropdown-only sections, which is confusing.
+
+Fix:
+- Show the privacy warning ONLY when there is at least one open text input field visible on the current screen.
+- Specifically:
+  - In issue details, display the warning ONLY inside the “Other reporting issue” card (or any card) IF the optional short description free-text field is visible.
+  - Do NOT display the warning in “Accounts you don’t recognize” because it contains only dropdowns.
+  - Do NOT display the warning globally on screens that have no text inputs.
+
+Implementation details:
+- Create a simple boolean like `hasTextInputVisible` per step and/or per issue card.
+- The warning component should be reusable and placed directly beneath the relevant text field (not above the whole card).
+- Keep the warning copy in config/constants.
+
+TASK 4 — STEP COUNT UX: KEEP 6 STEPS BUT REDUCE FRICTION (BEST PRACTICES)
+Do NOT remove steps in code right now (we built this for internal alignment and the logic depends on it). Instead, apply best-practice completion tactics that reduce perceived length and drop-off.
+
+Implement ALL of the following:
+
+4.1 Progress indicator improvements
+- Keep progress bar always visible.
+- Show “Step X of 6” in sentence case (e.g., “Step 3 of 6”).
+- Rename step labels (if present) to short, plain sentence case.
+
+4.2 Reduce perceived work
+- Add an “Estimated time: ~3 minutes” line under the progress bar on steps 1–3 only.
+- Add microcopy that sets expectations:
+  - On step 2: “Select only what applies. You can skip anything you’re not sure about.”
+  - On step 3: “Answer for the account you’re most concerned about. ‘Not sure’ is okay.”
+
+4.3 Save-as-you-go and reassurance
+- Ensure answers persist in local state when navigating back and forth (no resets).
+- Add a subtle “Saved” indicator after any field change (front-end only). This can be a small text like “Saved” that appears briefly.
+
+4.4 Collapse complexity in step 3
+- In step 3, render issue detail cards collapsed by default with a clear summary line once partially filled:
+  - Example summary: “Noticed: 1–3 months • Still showing: yes • Confidence: high”
+- Auto-expand the first selected issue card to guide users.
+- Add a “Complete all selected issues” nudge only if there are missing required fields.
+
+4.5 Make the gated step feel optional (where appropriate)
+- On the preview page, add small microcopy:
+  - “Want the full plan summary and next-step options? Add your details.”
+- If recommendationType is DIY or Mixed and urgency is low, change the CTA label to a softer phrasing:
+  - “Get my detailed plan” (primary)
+  - “Continue without saving” (secondary) — this should still proceed to results but without collecting contact fields (front-end only demo behavior). Mark the resulting plan as “not saved” in the UI.
+
+4.6 Validation tone
+- Ensure validation messages are calm sentence case:
+  - “Please select an option to continue.”
+  - Not: “ERROR: REQUIRED FIELD”
+
+TASK 5 — QUICK AUDIT CHECKLIST OUTPUT
+After changes, print a brief checklist in the response describing where you made edits:
+- where sentence case was fixed (config file)
+- where global font changes were made (root styles)
+- where privacy warning gating logic lives
+- what completion UX improvements were added
+
+NON-NEGOTIABLE ACCEPTANCE CRITERIA
+- No Title Case headings remain except proper nouns.
+- Base font is noticeably more legible on mobile and desktop.
+- Privacy warning appears ONLY when a text input is visible (e.g., the optional description field).
+- The experience still has 6 steps, but feels shorter due to progress + time estimate + collapsing cards + “Saved” reassurance.
+- The demo remains fully clickable end-to-end.
+"

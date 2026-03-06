@@ -1,12 +1,12 @@
 export const COPY = {
   siteName: "The Credit Pros",
-  toolName: "Credit Report Triage & Recovery Planner",
+  toolName: "Credit report triage & recovery planner",
 
   landing: {
-    headline: "See What's Hurting Your Credit Most — and What to Fix First",
+    headline: "See what's hurting your credit most — and what to fix first",
     subhead:
       "Our free educational triage tool helps you understand your credit report, identify potential issues, and prioritize what to address first. No hard pull. No obligation.",
-    cta: "Start My Free Triage",
+    cta: "Start my free triage",
     bullets: [
       "No credit pull required — completely safe to use",
       "Takes about 3–5 minutes to complete",
@@ -15,36 +15,40 @@ export const COPY = {
   },
 
   step1: {
-    title: "What's Your Goal & Timeline?",
+    title: "What's your goal & timeline?",
     subtitle: "Help us understand what you're working toward so we can prioritize accordingly.",
   },
 
   step2: {
-    title: "What Issues Are on Your Report?",
+    title: "What issues are on your report?",
     subtitle:
       "Select all that apply. Don't worry if you're not sure — you can mark items as uncertain in the next step.",
+    microcopy: "Select only what applies. You can skip anything you're not sure about.",
   },
 
   step3: {
-    title: "Tell Us More About Each Issue",
+    title: "Tell us more about each issue",
     subtitle:
       "The more detail you provide, the more tailored your triage summary will be.",
+    microcopy: "Answer for the account you're most concerned about. 'Not sure' is okay.",
+    completeAllNudge: "Please complete all selected issues to continue.",
   },
 
   step4: {
-    title: "Your Triage Preview",
+    title: "Your triage preview",
     subtitle:
       "Based on the information you entered, here's a high-level look at your situation.",
+    gateMicrocopy: "Want the full plan summary and next-step options? Add your details.",
   },
 
   step5: {
-    title: "Get Your Detailed Recovery Plan",
+    title: "Get your detailed recovery plan",
     subtitle:
       "Enter your information below to view your full personalized triage plan.",
   },
 
   step6: {
-    title: "Your Credit Triage Summary",
+    title: "Your credit triage summary",
     subtitle:
       "Based on the information you provided, here is your personalized priority plan.",
   },
@@ -57,7 +61,7 @@ export const COPY = {
     noGuarantees:
       "This tool does not guarantee credit score increases, item removals, or specific timelines. Outcomes vary based on individual circumstances.",
     canAndCant: {
-      title: "What This Tool Can and Can't Do",
+      title: "What this tool can and can't do",
       can: [
         "Help you understand which credit report issues may deserve attention first",
         "Provide general educational information about common credit report items",
@@ -80,6 +84,65 @@ export const COPY = {
     terms:
       "I understand this tool provides educational information only and does not constitute legal or financial advice.",
   },
+
+  estimatedTime: "Estimated time: ~3 minutes",
+  savedIndicator: "Saved",
+
+  validation: {
+    selectOption: "Please select an option to continue.",
+    completeRequired: "Please complete all required fields to continue.",
+  },
+
+  skipGateLabel: "Continue without saving",
+  notSavedBadge: "Not saved",
+
+  progressLabels: ["Goal", "Issues", "Details", "Preview", "Info", "Plan"],
+  badges: {
+    freeEducational: "Free educational tool",
+    demoMode: "Demo mode — sample profiles",
+    planReady: "Your plan is ready",
+  },
+  buttons: {
+    continue: "Continue",
+    back: "Back",
+    goBack: "Go back",
+    seePreview: "See my preview",
+    getDetailedPlan: "Get my detailed plan",
+    getDetailedRecoveryPlan: "Get my detailed recovery plan",
+    continueToPlan: "Continue to my plan",
+    startOver: "Start over",
+  },
+  labels: {
+    primaryGoal: "What is your primary goal?",
+    timeline: "What is your timeline?",
+    errorConfidenceQuestion: "How confident are you that there may be errors on your report?",
+    errorConfidenceHelper: "This helps us gauge whether a dispute-oriented approach may be relevant.",
+    preferredContact: "Preferred contact method *",
+    bestTime: "Best time to contact *",
+    firstName: "First name *",
+    emailAddress: "Email address *",
+    phoneOptional: "Phone (optional)",
+    approximateAmount: "Approximate amount",
+    urgencyScore: "Urgency score",
+    quickWinPotential: "Quick win potential",
+    urgency: "Urgency",
+  },
+  sectionHeadings: {
+    topPriority: "Top priority area",
+    quickWin: "Likely quick win area",
+    longerTermFocus: "Longer-term focus",
+    recommendedApproach: "Recommended approach",
+    personalizedSummary: "Personalized summary",
+    keyObservations: "Key observations",
+    prioritizeFirst: "What to prioritize first",
+    potentialQuickWins: "Potential quick wins",
+    longerTermItems: "Likely longer-term items",
+    diyVsProfessional: "DIY vs professional review guidance",
+    yourInputs: "Your inputs",
+    recommendedNextStep: "Recommended next step",
+    canAndCantDo: "What this tool can and can't do",
+  },
+  summaryTitle: (name: string) => `${name ? `${name}'s` : "Your"} credit triage summary`,
 };
 
 export const GOALS = [
@@ -113,7 +176,7 @@ export const ISSUE_TYPES = [
   { value: "bankruptcy", label: "Bankruptcy", category: "negative" },
   { value: "high-utilization", label: "High credit card balances / utilization", category: "utilization" },
   { value: "hard-inquiries", label: "Hard inquiries", category: "inquiry" },
-  { value: "not-mine", label: "Accounts You Don't Recognize (Possible Mixed/Identity Issue)", category: "error" },
+  { value: "not-mine", label: "Accounts you don't recognize (possible mixed/identity issue)", category: "error" },
   { value: "incorrect-info", label: "Incorrect balances/status", category: "error" },
   { value: "duplicates", label: "Duplicate accounts", category: "error" },
   { value: "aging-negatives", label: "Old negative items (may be aging off)", category: "aging" },
@@ -129,7 +192,7 @@ export const AGE_OPTIONS = [
 ] as const;
 
 export const STATUS_OPTIONS = [
-  { value: "open", label: "Open / Active" },
+  { value: "open", label: "Open / active" },
   { value: "closed", label: "Closed" },
   { value: "paid", label: "Paid" },
   { value: "unpaid", label: "Unpaid" },
@@ -301,52 +364,52 @@ export const TOOLTIP_TEXT: Record<string, string> = {
 };
 
 export const PREVIEW_DISPLAY_MAPPING: Record<string, { title: string; actionLine: string }> = {
-  "Potential Reporting Review Priorities": {
-    title: "Possible Reporting Issues to Review",
+  "Potential reporting review priorities": {
+    title: "Possible reporting issues to review",
     actionLine: "You flagged items that may be incorrect or unfamiliar. A careful review can help determine what may need follow-up.",
   },
-  "Balance & Utilization Priorities": {
-    title: "Balances & Utilization to Prioritize",
+  "Balance & utilization priorities": {
+    title: "Balances & utilization to prioritize",
     actionLine: "High utilization may be a practical area to evaluate first, depending on your accounts and timeline.",
   },
-  "Derogatory Account Priorities": {
-    title: "Derogatory Accounts to Organize and Prioritize",
+  "Derogatory account priorities": {
+    title: "Derogatory accounts to organize and prioritize",
     actionLine: "Items like collections or charge-offs can require staged planning. Start by organizing what's current, what's resolved, and what needs review.",
   },
-  "Credit Profile Cleanup Priorities": {
-    title: "Foundational Credit Profile Cleanup",
+  "Credit profile cleanup priorities": {
+    title: "Foundational credit profile cleanup",
     actionLine: "Based on your inputs, the focus is on foundational steps and monitoring.",
   },
 };
 
 export const CTA_CONFIG = {
   professionalReview: {
-    primaryText: "Get a Professional Review of This Plan",
+    primaryText: "Get a professional review of this plan",
     secondaryText: "Talk to The Credit Pros",
     helperText: "Based on your triage results, a professional review may help you develop a comprehensive strategy.",
   },
   mixed: {
-    primaryText: "Explore Professional Guidance Options",
+    primaryText: "Explore professional guidance options",
     secondaryText: "Talk to The Credit Pros",
     helperText: "Your situation may benefit from a combination of self-directed steps and professional guidance.",
   },
   diy: {
-    primaryText: "Get Expert Tips to Strengthen Your Plan",
+    primaryText: "Get expert tips to strengthen your plan",
     secondaryText: "Talk to The Credit Pros",
     helperText: "Consider professional help if you encounter challenges or want expert guidance along the way.",
   },
   exploring: {
-    primaryText: "Learn More About Your Options",
+    primaryText: "Learn more about your options",
     secondaryText: "Talk to The Credit Pros",
     helperText: "When you're ready to take action, professional guidance may help you build a stronger plan.",
   },
   mortgageAsap: {
-    primaryText: "Get Urgent Mortgage-Readiness Review",
+    primaryText: "Get urgent mortgage-readiness review",
     secondaryText: "Talk to The Credit Pros",
     helperText: "With a time-sensitive mortgage goal, a professional review may help you prioritize the most impactful steps.",
   },
   discrepancyFocused: {
-    primaryText: "Get a Reporting Accuracy Review",
+    primaryText: "Get a reporting accuracy review",
     secondaryText: "Talk to The Credit Pros",
     helperText: "You flagged potential reporting issues. A professional review can help determine what may warrant follow-up.",
   },
@@ -545,6 +608,71 @@ export function isMidAge(age: string): boolean {
   return ["1-2yr", "12+mo"].includes(age);
 }
 
+export function buildCollapsedSummary(d: IssueDetail | undefined, issueType: string): string | null {
+  if (!d) return null;
+  const parts: string[] = [];
+
+  if (issueType === "high-utilization") {
+    if (d.age) {
+      const opt = DURATION_OPTIONS.find(o => o.value === d.age);
+      parts.push(`Duration: ${opt?.label ?? d.age}`);
+    }
+    if (d.utilization) {
+      const opt = UTILIZATION_OPTIONS.find(o => o.value === d.utilization);
+      parts.push(`Utilization: ${opt?.label ?? d.utilization}`);
+    }
+    if (d.status) {
+      const opt = CARD_SCOPE_OPTIONS.find(o => o.value === d.status);
+      parts.push(`Scope: ${opt?.label ?? d.status}`);
+    }
+  } else if (issueType === "not-mine") {
+    if (d.notMineSubtype) {
+      const opt = NOT_MINE_SUBTYPE_OPTIONS.find(o => o.value === d.notMineSubtype);
+      parts.push(`Type: ${opt?.label ?? d.notMineSubtype}`);
+    }
+    if (d.age) {
+      const opt = DURATION_OPTIONS.find(o => o.value === d.age);
+      parts.push(`Noticed: ${opt?.label ?? d.age}`);
+    }
+    if (d.status) {
+      const opt = STILL_SHOWING_OPTIONS.find(o => o.value === d.status);
+      parts.push(`Still showing: ${opt?.label?.toLowerCase() ?? d.status}`);
+    }
+    if (d.accuracy) {
+      const opt = CONFIDENCE_OPTIONS.find(o => o.value === d.accuracy);
+      parts.push(`Confidence: ${opt?.label?.toLowerCase() ?? d.accuracy}`);
+    }
+  } else if (issueType === "other-issue") {
+    if (d.reportingIssueType) {
+      const opt = REPORTING_ISSUE_TYPE_OPTIONS.find(o => o.value === d.reportingIssueType);
+      parts.push(`Issue: ${opt?.label ?? d.reportingIssueType}`);
+    }
+    if (d.age) {
+      const opt = DURATION_OPTIONS.find(o => o.value === d.age);
+      parts.push(`Noticed: ${opt?.label ?? d.age}`);
+    }
+    if (d.accuracy) {
+      const opt = CONFIDENCE_OPTIONS.find(o => o.value === d.accuracy);
+      parts.push(`Confidence: ${opt?.label?.toLowerCase() ?? d.accuracy}`);
+    }
+  } else {
+    if (d.age) {
+      const opt = AGE_OPTIONS.find(o => o.value === d.age);
+      parts.push(`Age: ${opt?.label ?? d.age}`);
+    }
+    if (d.status) {
+      const opt = STATUS_OPTIONS.find(o => o.value === d.status);
+      parts.push(`Status: ${opt?.label?.toLowerCase() ?? d.status}`);
+    }
+    if (d.accuracy) {
+      const opt = ACCURACY_OPTIONS.find(o => o.value === d.accuracy);
+      parts.push(`Accuracy: ${opt?.label?.toLowerCase() ?? d.accuracy}`);
+    }
+  }
+
+  return parts.length > 0 ? parts.join(" • ") : null;
+}
+
 export interface SampleProfile {
   name: string;
   description: string;
@@ -553,7 +681,7 @@ export interface SampleProfile {
 
 export const SAMPLE_PROFILES: SampleProfile[] = [
   {
-    name: "Mortgage Urgency",
+    name: "Mortgage urgency",
     description: "Collections + high utilization + possible inaccuracies — wants to buy a home ASAP",
     state: {
       goal: "mortgage",
@@ -595,7 +723,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
     },
   },
   {
-    name: "Rental Urgency",
+    name: "Rental urgency",
     description: "Late payments + duplicate account — needs to rent an apartment in 3–6 months",
     state: {
       goal: "rent",
@@ -628,7 +756,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
     },
   },
   {
-    name: "General Improvement",
+    name: "General improvement",
     description: "High utilization only — exploring general credit improvement",
     state: {
       goal: "general",

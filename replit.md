@@ -15,32 +15,50 @@ Compliance-first, front-end-only interactive credit triage tool. Multi-step flow
 - Primary (Orange): #FF902A → HSL 29 100% 58%
 - Secondary/Navy: #0F314B → HSL 206 67% 18%
 - Background: #FFFFFE
-- Font: Poppins (Google Fonts)
+- Font: Poppins (Google Fonts), base size 17px
 - Border Radius: 10px
+
+## UX Design Principles
+- **Sentence case everywhere** — No Title Case except proper nouns (The Credit Pros, FICO)
+- **All text centralized** — Every visible string lives in COPY object in triage-config.ts
+- **Line height** — Body/helper text 1.55, headings 1.3
+- **Privacy warning** — Only shown near free-text inputs (other-issue description field), not near dropdown-only cards
+- **Collapsible cards** — Step 3 issue cards collapsed by default (first auto-expanded), show completion summary when collapsed
+- **Saved indicator** — Brief "Saved" text on field changes for reassurance
+- **Step progress** — "Step X of 6" + "Estimated time: ~3 minutes" on steps 1–3
+- **Skip gate** — Low urgency (DIY/Mixed) users can skip Step 5 with "Continue without saving" → results marked "Not saved"
 
 ## App Flow (7 screens)
 1. **Landing** — Headline, trust bullets, Start CTA
-2. **Step 1: Goal & Timeline** — Goal, timeline, error confidence
-3. **Step 2: Issue Identification** — Multi-select checklist of 12 issue types
-4. **Step 3: Issue Details** — Per-issue cards with issue-specific fields:
-   - **High Utilization**: duration, card scope, accuracy, utilization level, paying minimums
-   - **Not-Mine**: subtype (required), duration, still showing, confidence + privacy note
-   - **Other Reporting Issue**: issue type (required), optional description (160 chars), duration, still showing, confidence
-   - **Generic Issues**: age, status, accuracy, optional amount, optional "multiple accounts" checkbox
-5. **Step 4: Ungated Preview** — Bucket label, scores, mapped top priority title + action line, quick win/longer-term categories, recommended approach, reasoning snippets
-6. **Step 5: Gated Info** — Name, email, phone, contact preferences, consent
-7. **Step 6: Full Results** — Personalized narrative summary, key observations, priorities, quick wins, longer-term items, DIY/Mixed/Professional recommendation, "Your Inputs" recap panel, dynamic CTA, diagnostics (demo only), disclaimers
+2. **Step 1: Goal & timeline** — Goal, timeline, error confidence + microcopy
+3. **Step 2: Issue identification** — Multi-select checklist of 12 issue types + guidance microcopy
+4. **Step 3: Issue details** — Per-issue collapsible cards with issue-specific fields:
+   - **High utilization**: duration, card scope, accuracy, utilization level, paying minimums
+   - **Not-mine**: subtype (required), duration, still showing, confidence
+   - **Other reporting issue**: issue type (required), optional description (160 chars) + privacy warning, duration, still showing, confidence
+   - **Generic issues**: age, status, accuracy, optional amount, optional "multiple accounts" checkbox
+5. **Step 4: Ungated preview** — Bucket label, scores, mapped top priority title + action line, quick win/longer-term categories, recommended approach, reasoning snippets. Gate microcopy + optional skip for low urgency
+6. **Step 5: Gated info** — Name, email, phone, contact preferences, consent
+7. **Step 6: Full results** — Personalized narrative summary, key observations, priorities, quick wins, longer-term items, DIY/Mixed/Professional recommendation, "Your inputs" recap panel, dynamic CTA, diagnostics (demo only), disclaimers
 
 ## Key Files
-- `client/src/lib/triage-config.ts` — All editable copy, labels, helpers, tooltips, options, display mappings, CTA config, SCORING weights/thresholds, sample profiles, type definitions
+- `client/src/lib/triage-config.ts` — All editable copy, labels, helpers, tooltips, options, display mappings, CTA config, SCORING weights/thresholds, sample profiles, type definitions, buildCollapsedSummary()
 - `client/src/lib/triage-scoring.ts` — Deterministic scoring engine, exports TriageResult, PriorityItem, TriageScores interfaces
 - `client/src/lib/triage-narrative.ts` — buildNarrativeAndPlan() and buildInputsRecap() functions for personalized output
 - `client/src/components/ui/info-tooltip.tsx` — Reusable tooltip component (works on mobile tap + desktop hover/click)
 - `client/src/pages/triage.tsx` — Full triage flow with all 7 screens + DiagnosticsPanel + InputsRecapPanel
+- `client/src/index.css` — Global styles including base font size (17px), line-height, fade animation
 
 ## Config Centralization (triage-config.ts)
-All user-facing content is centralized:
-- COPY: all step titles, subtitles, disclaimers, consent text
+All user-facing content is centralized in the COPY object:
+- COPY.landing, COPY.step1-step6: titles, subtitles, microcopy
+- COPY.badges: badge text (freeEducational, demoMode, planReady)
+- COPY.buttons: all button labels
+- COPY.labels: form field labels
+- COPY.sectionHeadings: all section heading text
+- COPY.disclaimers, COPY.consent: legal text
+- COPY.estimatedTime, COPY.savedIndicator, COPY.validation: UX copy
+- COPY.summaryTitle(name): dynamic title function
 - FIELD_LABELS, FIELD_HELPERS: per-issue-type field labels and helper text
 - TOOLTIP_TEXT: "Why we ask" tooltip copy keyed by `{issueType}-{fieldName}`
 - PREVIEW_DISPLAY_MAPPING: top priority category → { title, actionLine }
@@ -80,9 +98,9 @@ buildNarrativeAndPlan(state, result) returns:
 - No timeline commitments
 - Uses "may", "potential", "based on information entered"
 - "What this tool can and can't do" panel
-- Privacy note on not-mine section
+- Privacy note only near free-text inputs
 - Educational/not-legal-advice disclaimers throughout
 
 ## Demo Mode
-- Toggle in navbar enables sample profile prefill on landing page (3 profiles: Mortgage Urgency, Rental Urgency, General Improvement)
+- Toggle in navbar enables sample profile prefill on landing page (3 profiles: Mortgage urgency, Rental urgency, General improvement)
 - When demo mode is active on Step 6, a collapsible DiagnosticsPanel shows all raw scores, bucket, recommendation type, categories, and reasoning snippets
