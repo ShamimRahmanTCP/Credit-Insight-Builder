@@ -1,13 +1,17 @@
 import {
   type TriageState,
+  type IssueDetail,
   ISSUE_TYPES,
   SCORING,
   DISCREPANCY_ISSUE_TYPES,
   DEROGATORY_ISSUE_TYPES,
-  isLikelyInaccurate,
-  hasAccuracyFlag,
-  isRecentAge,
-  isMidAge,
+  isPossiblyIncorrect,
+  isConfidenceAny,
+  isConfidenceStrong,
+  getAccuracyFieldForScoring,
+  getIssueAgeForScoring,
+  isRecentAgeOrDuration,
+  isMidAgeOrDuration,
 } from "./triage-config";
 
 export interface TriageScores {
@@ -92,7 +96,10 @@ function computeComplexityScore(state: TriageState): number {
   for (const issueType of state.selectedIssues) {
     const detail = state.issueDetails[issueType];
     if (!detail) continue;
-    score += cfg.perIssueAccuracyBoost[detail.accuracy] ?? 0;
+    const accuracyField = getAccuracyFieldForScoring(detail);
+    if (accuracyField) {
+      score += cfg.perIssueAccuracyBoost[accuracyField] ?? 0;
+    }
   }
 
   return clamp(score, 0, 100);
@@ -105,10 +112,10 @@ function computeQuickWinScore(state: TriageState): number {
   if (hasIssue(state.selectedIssues, "high-utilization")) {
     score += cfg.utilizationBase;
     const detail = state.issueDetails["high-utilization"];
-    if (detail?.utilization) {
-      score += cfg.utilizationBuckets[detail.utilization] ?? 0;
+    if (detail?.utilizationLevel) {
+      score += cfg.utilizationBuckets[detail.utilizationLevel] ?? 0;
     }
-    if (detail?.minimumOnly === "yes") {
+    if (detail?.payingMinimumOnly === "yes") {
       score += cfg.minimumOnlyBoost;
     }
   }
@@ -122,12 +129,31 @@ function computeQuickWinScore(state: TriageState): number {
   for (const issueType of state.selectedIssues) {
     const detail = state.issueDetails[issueType];
     if (!detail) continue;
-    if (DISCREPANCY_ISSUE_TYPES.includes(issueType) || hasAccuracyFlag(detail.accuracy)) {
-      if (isRecentAge(detail.age)) {
-        score += cfg.ageDiscrepancyBoost.recentInaccurate;
-      } else if (isMidAge(detail.age)) {
-        score += cfg.ageDiscrepancyBoost.midInaccurate;
+
+    const age = getIssueAgeForScoring(detail);
+    if (!age) continue;
+
+    let hasFlag = false;
+    if (DISCREPANCY_ISSUE_TYPES.includes(issueType)) {
+      if (issueType === "not-mine") {
+        hasFlag = isConfidenceAny(detail.belongsToMeConfidence);
+      } else if (issueType === "other-issue") {
+        hasFlag = isConfidenceAny(detail.reportingIncorrectConfidence);
+      } else {
+        hasFlag = isPossiblyIncorrect(detail.reportAccuracy);
       }
+    } else if (issueType === "high-utilization") {
+      hasFlag = isPossiblyIncorrect(detail.balanceReportingAccuracy);
+    } else {
+      hasFlag = isPossiblyIncorrect(detail.reportAccuracy);
+    }
+
+    if (!hasFlag) continue;
+
+    if (isRecentAgeOrDuration(age)) {
+      score += cfg.ageDiscrepancyBoost.recentInaccurate;
+    } else if (isMidAgeOrDuration(age)) {
+      score += cfg.ageDiscrepancyBoost.midInaccurate;
     }
   }
 
@@ -196,15 +222,23 @@ function computeRecommendationType(proScore: number, quickWin: number): "DIY" | 
   return "Mixed";
 }
 
+function hasAnyAccuracyFlags(state: TriageState): boolean {
+  return state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    if (issueType === "not-mine") return isConfidenceAny(d.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceAny(d.reportingIncorrectConfidence);
+    if (issueType === "high-utilization") return isPossiblyIncorrect(d.balanceReportingAccuracy);
+    return isPossiblyIncorrect(d.reportAccuracy);
+  });
+}
+
 function deriveTopPriorityCategory(state: TriageState, quickWinScore: number): string {
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
   const hasHighUncertainty = state.errorConfidence === "very-likely" || state.errorConfidence === "maybe";
-  const hasAccuracyFlags = state.selectedIssues.some((i) => {
-    const d = state.issueDetails[i];
-    return d && hasAccuracyFlag(d.accuracy);
-  });
+  const accuracyFlags = hasAnyAccuracyFlags(state);
 
-  if (discrepancyCount > 0 && (hasHighUncertainty || hasAccuracyFlags)) {
+  if (discrepancyCount > 0 && (hasHighUncertainty || accuracyFlags)) {
     return "Potential reporting review priorities";
   }
 
@@ -249,17 +283,14 @@ function generateReasoningSnippets(state: TriageState, scores: TriageScores): st
     snippets.push("You indicated a time-sensitive goal, which may make prioritization more important.");
   }
 
-  const hasAccuracyFlags = state.selectedIssues.some((i) => {
-    const d = state.issueDetails[i];
-    return d && hasAccuracyFlag(d.accuracy);
-  });
-  if (hasAccuracyFlags || state.errorConfidence === "very-likely" || state.errorConfidence === "maybe") {
+  const accuracyFlags = hasAnyAccuracyFlags(state);
+  if (accuracyFlags || state.errorConfidence === "very-likely" || state.errorConfidence === "maybe") {
     snippets.push("You flagged possible reporting inaccuracies, which may be appropriate for closer review.");
   }
 
   if (hasIssue(state.selectedIssues, "high-utilization")) {
     const detail = state.issueDetails["high-utilization"];
-    const level = detail?.utilization;
+    const level = detail?.utilizationLevel;
     if (level === "75+" || level === "50-75") {
       snippets.push("High credit card utilization may be one of the more actionable areas to address, depending on account details.");
     } else {
@@ -290,12 +321,9 @@ function generatePriorityList(state: TriageState, scores: TriageScores): Priorit
   const items: PriorityItem[] = [];
 
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
-  const hasAccuracyFlags = state.selectedIssues.some((i) => {
-    const d = state.issueDetails[i];
-    return d && hasAccuracyFlag(d.accuracy);
-  });
+  const accuracyFlags = hasAnyAccuracyFlags(state);
 
-  if (discrepancyCount > 0 || hasAccuracyFlags) {
+  if (discrepancyCount > 0 || accuracyFlags) {
     items.push({
       label: "Review potential reporting discrepancies",
       reason: "Items you flagged as potentially inaccurate or unrecognized may be appropriate to review and, if warranted, dispute.",
@@ -337,7 +365,7 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
 
   if (hasIssue(state.selectedIssues, "high-utilization")) {
     const detail = state.issueDetails["high-utilization"];
-    const high = detail?.utilization === "75+" || detail?.utilization === "50-75";
+    const high = detail?.utilizationLevel === "75+" || detail?.utilizationLevel === "50-75";
     if (high) {
       items.push({
         label: "Review credit card balances relative to limits",
@@ -349,7 +377,18 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
   for (const issueType of DISCREPANCY_ISSUE_TYPES) {
     if (!hasIssue(state.selectedIssues, issueType)) continue;
     const detail = state.issueDetails[issueType];
-    if (detail && hasAccuracyFlag(detail.accuracy)) {
+    if (!detail) continue;
+
+    let hasFlag = false;
+    if (issueType === "not-mine") {
+      hasFlag = isConfidenceAny(detail.belongsToMeConfidence);
+    } else if (issueType === "other-issue") {
+      hasFlag = isConfidenceAny(detail.reportingIncorrectConfidence);
+    } else {
+      hasFlag = isPossiblyIncorrect(detail.reportAccuracy);
+    }
+
+    if (hasFlag) {
       if (issueType === "not-mine") {
         items.push({
           label: "Review accounts you don't recognize for potential follow-up",
@@ -365,10 +404,18 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
     }
   }
 
-  const hasRecentAccuracyIssue = state.selectedIssues.some((i) => {
-    const d = state.issueDetails[i];
-    return d && isLikelyInaccurate(d.accuracy) && isRecentAge(d.age);
+  const hasRecentAccuracyIssue = state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    const age = getIssueAgeForScoring(d);
+    if (!isRecentAgeOrDuration(age)) return false;
+
+    if (issueType === "not-mine") return isConfidenceStrong(d.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceStrong(d.reportingIncorrectConfidence);
+    if (issueType === "high-utilization") return isPossiblyIncorrect(d.balanceReportingAccuracy);
+    return isPossiblyIncorrect(d.reportAccuracy);
   });
+
   if (hasRecentAccuracyIssue && items.length < 3) {
     items.push({
       label: "Prioritize recently reported items flagged as potentially inaccurate",
@@ -405,7 +452,7 @@ function generateLongerTermItems(state: TriageState): PriorityItem[] {
 
   if (hasIssue(state.selectedIssues, "late-payments")) {
     const detail = state.issueDetails["late-payments"];
-    if (detail?.accuracy === "accurate") {
+    if (detail?.reportAccuracy === "accurate") {
       items.push({
         label: "Establish consistent on-time payment habits going forward",
         reason: "Accurate late payment records will age over time; building a positive payment history is a key long-term strategy.",

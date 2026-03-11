@@ -66,15 +66,17 @@ All user-facing content is centralized in the COPY object:
 - SCORING: all weights, thresholds, boosts
 - Option arrays: DURATION_OPTIONS, CARD_SCOPE_OPTIONS, NOT_MINE_SUBTYPE_OPTIONS, etc.
 
-## IssueDetail Type
-```
-issueType, age, status, accuracy (required base fields)
-amount?, utilization?, minimumOnly? (utilization-specific)
-notMineSubtype? (not-mine specific, required when present)
-reportingIssueType? (other-issue specific, required when present)
-description? (other-issue optional, max 160 chars)
-multipleAccounts? (generic issues optional checkbox)
-```
+## IssueDetail Type (Discriminated Union)
+`IssueDetail = GenericIssueDetail | UtilizationIssueDetail | NotMineIssueDetail | OtherIssueIssueDetail`
+
+Discriminated on `issueType`. Type aliases: `StandardReportAccuracy` ("accurate"|"inaccurate"|"not-sure"), `ConfidenceLevel` ("high"|"medium"|"not-sure"), `StillShowing` ("yes"|"no"|"not-sure").
+
+- **GenericIssueDetail** (late-payments, collections, charge-offs, etc.): `age`, `status`, `reportAccuracy: StandardReportAccuracy`, `amount?`, `multipleAccounts?`
+- **UtilizationIssueDetail**: `utilizationDuration`, `cardScope`, `utilizationLevel`, `payingMinimumOnly`, `balanceReportingAccuracy: StandardReportAccuracy`
+- **NotMineIssueDetail**: `notMineSubtype`, `noticedDuration`, `stillShowing: StillShowing`, `belongsToMeConfidence: ConfidenceLevel`
+- **OtherIssueIssueDetail**: `reportingIssueType`, `description?` (160 chars), `noticedDuration`, `stillShowing: StillShowing`, `reportingIncorrectConfidence: ConfidenceLevel`
+
+Semantic helpers: `isPossiblyIncorrect(v)`, `isConfidenceAny(v)`, `isConfidenceStrong(v)`, `getAccuracyFieldForScoring(detail)`, `getIssueAgeForScoring(detail)`, `isRecentAgeOrDuration(v)`, `isMidAgeOrDuration(v)`
 
 ## Scoring Engine (triage-scoring.ts)
 Computes 4 scores (0–100) using weights from SCORING config:
@@ -82,8 +84,6 @@ Computes 4 scores (0–100) using weights from SCORING config:
 - **complexityScore** — issue count weight + per-issue type complexity + error confidence boost + per-issue accuracy boost
 - **quickWinScore** — utilization base/buckets + discrepancy indicators + age discrepancy boost + severe penalties
 - **professionalReviewFitScore** — blended (0.35 urgency + 0.35 complexity + 0.20 quickWin + 0.10 issueCount) + situational boosts
-
-Accuracy helpers: isLikelyInaccurate() handles both "inaccurate" and "high" values; hasAccuracyFlag() handles all uncertainty values; isRecentAge()/isMidAge() handle both old and new duration option values.
 
 ## Narrative Builder (triage-narrative.ts)
 buildNarrativeAndPlan(state, result) returns:

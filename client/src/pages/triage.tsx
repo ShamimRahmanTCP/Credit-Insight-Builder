@@ -65,7 +65,15 @@ import {
   type TriageState,
   type IssueDetail,
   type IssueValue,
+  type UtilizationIssueDetail,
+  type NotMineIssueDetail,
+  type OtherIssueIssueDetail,
+  type GenericIssueDetail,
+  type StandardReportAccuracy,
+  type ConfidenceLevel,
+  type StillShowing,
 } from "@/lib/triage-config";
+
 import { computeTriageResults, type TriageResult } from "@/lib/triage-scoring";
 import { buildNarrativeAndPlan, buildInputsRecap } from "@/lib/triage-narrative";
 
@@ -412,14 +420,14 @@ function FieldWithTooltip({ label, helper, tooltipKey, children }: {
   );
 }
 
-function UtilizationFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+function UtilizationFields({ detail, onUpdate }: { detail: UtilizationIssueDetail; onUpdate: (d: IssueDetail) => void }) {
   const labels = FIELD_LABELS["high-utilization"];
   const helpers = FIELD_HELPERS["high-utilization"];
 
   return (
     <>
-      <FieldWithTooltip label={labels.age} helper={helpers.age} tooltipKey="high-utilization-age">
-        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+      <FieldWithTooltip label={labels.utilizationDuration} helper={helpers.utilizationDuration} tooltipKey="high-utilization-utilizationDuration">
+        <Select value={detail.utilizationDuration ?? ""} onValueChange={(v) => onUpdate({ ...detail, utilizationDuration: v })}>
           <SelectTrigger data-testid="select-age-high-utilization">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -431,8 +439,8 @@ function UtilizationFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.status} helper={helpers.status} tooltipKey="high-utilization-status">
-        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+      <FieldWithTooltip label={labels.cardScope} helper={helpers.cardScope} tooltipKey="high-utilization-cardScope">
+        <Select value={detail.cardScope ?? ""} onValueChange={(v) => onUpdate({ ...detail, cardScope: v })}>
           <SelectTrigger data-testid="select-status-high-utilization">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -444,8 +452,8 @@ function UtilizationFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy} tooltipKey="high-utilization-accuracy">
-        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+      <FieldWithTooltip label={labels.balanceReportingAccuracy} helper={helpers.balanceReportingAccuracy} tooltipKey="high-utilization-balanceReportingAccuracy">
+        <Select value={detail.balanceReportingAccuracy ?? ""} onValueChange={(v) => onUpdate({ ...detail, balanceReportingAccuracy: v as StandardReportAccuracy })}>
           <SelectTrigger data-testid="select-accuracy-high-utilization">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -457,8 +465,8 @@ function UtilizationFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.utilization} helper={helpers.utilization} tooltipKey="high-utilization-utilization">
-        <Select value={detail.utilization ?? ""} onValueChange={(v) => onUpdate({ ...detail, utilization: v })}>
+      <FieldWithTooltip label={labels.utilizationLevel} helper={helpers.utilizationLevel} tooltipKey="high-utilization-utilizationLevel">
+        <Select value={detail.utilizationLevel ?? ""} onValueChange={(v) => onUpdate({ ...detail, utilizationLevel: v })}>
           <SelectTrigger data-testid="select-util-high-utilization">
             <SelectValue placeholder="Select utilization" />
           </SelectTrigger>
@@ -470,8 +478,8 @@ function UtilizationFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.minimumOnly} helper={helpers.minimumOnly}>
-        <Select value={detail.minimumOnly ?? ""} onValueChange={(v) => onUpdate({ ...detail, minimumOnly: v })}>
+      <FieldWithTooltip label={labels.payingMinimumOnly} helper={helpers.payingMinimumOnly}>
+        <Select value={detail.payingMinimumOnly ?? ""} onValueChange={(v) => onUpdate({ ...detail, payingMinimumOnly: v })}>
           <SelectTrigger data-testid="select-minimum-high-utilization">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -486,13 +494,13 @@ function UtilizationFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate
   );
 }
 
-function NotMineFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+function NotMineFields({ detail, onUpdate }: { detail: NotMineIssueDetail; onUpdate: (d: IssueDetail) => void }) {
   const labels = FIELD_LABELS["not-mine"];
   const helpers = FIELD_HELPERS["not-mine"];
 
   return (
     <>
-      <FieldWithTooltip label={labels.subtype} tooltipKey="not-mine-subtype">
+      <FieldWithTooltip label={labels.notMineSubtype} tooltipKey="not-mine-notMineSubtype">
         <Select value={detail.notMineSubtype ?? ""} onValueChange={(v) => onUpdate({ ...detail, notMineSubtype: v })}>
           <SelectTrigger data-testid="select-subtype-not-mine">
             <SelectValue placeholder="Select what you're seeing" />
@@ -505,8 +513,8 @@ function NotMineFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.age} helper={helpers.age}>
-        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+      <FieldWithTooltip label={labels.noticedDuration} helper={helpers.noticedDuration}>
+        <Select value={detail.noticedDuration ?? ""} onValueChange={(v) => onUpdate({ ...detail, noticedDuration: v })}>
           <SelectTrigger data-testid="select-age-not-mine">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -518,8 +526,8 @@ function NotMineFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.status} helper={helpers.status}>
-        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+      <FieldWithTooltip label={labels.stillShowing} helper={helpers.stillShowing}>
+        <Select value={detail.stillShowing ?? ""} onValueChange={(v) => onUpdate({ ...detail, stillShowing: v as StillShowing })}>
           <SelectTrigger data-testid="select-status-not-mine">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -531,8 +539,8 @@ function NotMineFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy} tooltipKey="not-mine-accuracy">
-        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+      <FieldWithTooltip label={labels.belongsToMeConfidence} helper={helpers.belongsToMeConfidence} tooltipKey="not-mine-belongsToMeConfidence">
+        <Select value={detail.belongsToMeConfidence ?? ""} onValueChange={(v) => onUpdate({ ...detail, belongsToMeConfidence: v as ConfidenceLevel })}>
           <SelectTrigger data-testid="select-accuracy-not-mine">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -547,7 +555,7 @@ function NotMineFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d
   );
 }
 
-function OtherIssueFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+function OtherIssueFields({ detail, onUpdate }: { detail: OtherIssueIssueDetail; onUpdate: (d: IssueDetail) => void }) {
   const labels = FIELD_LABELS["other-issue"];
   const helpers = FIELD_HELPERS["other-issue"];
 
@@ -585,8 +593,8 @@ function OtherIssueFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate:
         </div>
       </div>
 
-      <FieldWithTooltip label={labels.age} helper={helpers.age}>
-        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+      <FieldWithTooltip label={labels.noticedDuration} helper={helpers.noticedDuration}>
+        <Select value={detail.noticedDuration ?? ""} onValueChange={(v) => onUpdate({ ...detail, noticedDuration: v })}>
           <SelectTrigger data-testid="select-age-other-issue">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -598,8 +606,8 @@ function OtherIssueFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate:
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.status} helper={helpers.status}>
-        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+      <FieldWithTooltip label={labels.stillShowing} helper={helpers.stillShowing}>
+        <Select value={detail.stillShowing ?? ""} onValueChange={(v) => onUpdate({ ...detail, stillShowing: v as StillShowing })}>
           <SelectTrigger data-testid="select-status-other-issue">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -611,8 +619,8 @@ function OtherIssueFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate:
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy}>
-        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+      <FieldWithTooltip label={labels.reportingIncorrectConfidence} helper={helpers.reportingIncorrectConfidence}>
+        <Select value={detail.reportingIncorrectConfidence ?? ""} onValueChange={(v) => onUpdate({ ...detail, reportingIncorrectConfidence: v as ConfidenceLevel })}>
           <SelectTrigger data-testid="select-accuracy-other-issue">
             <SelectValue placeholder="Select" />
           </SelectTrigger>
@@ -627,7 +635,7 @@ function OtherIssueFields({ detail, onUpdate }: { detail: IssueDetail; onUpdate:
   );
 }
 
-function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValue; detail: IssueDetail; onUpdate: (d: IssueDetail) => void }) {
+function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValue; detail: GenericIssueDetail; onUpdate: (d: IssueDetail) => void }) {
   const labels = FIELD_LABELS.generic;
   const helpers = FIELD_HELPERS.generic;
   const showAmounts = ISSUES_WITH_AMOUNTS.includes(issueValue);
@@ -635,7 +643,7 @@ function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValu
   return (
     <>
       <FieldWithTooltip label={labels.age} helper={helpers.age}>
-        <Select value={detail.age} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
+        <Select value={detail.age ?? ""} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
           <SelectTrigger data-testid={`select-age-${issueValue}`}>
             <SelectValue placeholder="Select age" />
           </SelectTrigger>
@@ -648,7 +656,7 @@ function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValu
       </FieldWithTooltip>
 
       <FieldWithTooltip label={labels.status} helper={helpers.status}>
-        <Select value={detail.status} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
+        <Select value={detail.status ?? ""} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
           <SelectTrigger data-testid={`select-status-${issueValue}`}>
             <SelectValue placeholder="Select status" />
           </SelectTrigger>
@@ -660,8 +668,8 @@ function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValu
         </Select>
       </FieldWithTooltip>
 
-      <FieldWithTooltip label={labels.accuracy} helper={helpers.accuracy}>
-        <Select value={detail.accuracy} onValueChange={(v) => onUpdate({ ...detail, accuracy: v })}>
+      <FieldWithTooltip label={labels.reportAccuracy} helper={helpers.reportAccuracy}>
+        <Select value={detail.reportAccuracy ?? ""} onValueChange={(v) => onUpdate({ ...detail, reportAccuracy: v as StandardReportAccuracy })}>
           <SelectTrigger data-testid={`select-accuracy-${issueValue}`}>
             <SelectValue placeholder="Select accuracy" />
           </SelectTrigger>
@@ -718,7 +726,7 @@ function IssueDetailCard({
   const [expanded, setExpanded] = useState(defaultExpanded);
   const saved = useSavedIndicator();
   const issueLabel = ISSUE_TYPES.find((i) => i.value === issueValue)?.label ?? issueValue;
-  const summary = buildCollapsedSummary(detail, issueValue);
+  const summary = buildCollapsedSummary(detail);
   const complete = isDetailComplete(issueValue, detail);
 
   const handleUpdate = (d: IssueDetail) => {
@@ -752,16 +760,16 @@ function IssueDetailCard({
       {expanded && (
         <CardContent className="px-5 pb-5 pt-0 space-y-4">
           {issueValue === "high-utilization" && (
-            <UtilizationFields detail={detail} onUpdate={handleUpdate} />
+            <UtilizationFields detail={detail as UtilizationIssueDetail} onUpdate={handleUpdate} />
           )}
           {issueValue === "not-mine" && (
-            <NotMineFields detail={detail} onUpdate={handleUpdate} />
+            <NotMineFields detail={detail as NotMineIssueDetail} onUpdate={handleUpdate} />
           )}
           {issueValue === "other-issue" && (
-            <OtherIssueFields detail={detail} onUpdate={handleUpdate} />
+            <OtherIssueFields detail={detail as OtherIssueIssueDetail} onUpdate={handleUpdate} />
           )}
           {issueValue !== "high-utilization" && issueValue !== "not-mine" && issueValue !== "other-issue" && (
-            <GenericFields issueValue={issueValue} detail={detail} onUpdate={handleUpdate} />
+            <GenericFields issueValue={issueValue} detail={detail as GenericIssueDetail} onUpdate={handleUpdate} />
           )}
         </CardContent>
       )}
@@ -769,22 +777,19 @@ function IssueDetailCard({
   );
 }
 
-function isDetailComplete(issue: IssueValue, d: IssueDetail | undefined): boolean {
+function isDetailComplete(_issue: IssueValue, d: IssueDetail | undefined): boolean {
   if (!d) return false;
 
-  if (issue === "high-utilization") {
-    return !!(d.age && d.status && d.accuracy && d.utilization);
+  switch (d.issueType) {
+    case "high-utilization":
+      return !!(d.utilizationDuration && d.cardScope && d.balanceReportingAccuracy && d.utilizationLevel && d.payingMinimumOnly);
+    case "not-mine":
+      return !!(d.notMineSubtype && d.noticedDuration && d.stillShowing && d.belongsToMeConfidence);
+    case "other-issue":
+      return !!(d.reportingIssueType && d.noticedDuration && d.stillShowing && d.reportingIncorrectConfidence);
+    default:
+      return !!(d.age && d.status && d.reportAccuracy);
   }
-
-  if (issue === "not-mine") {
-    return !!(d.notMineSubtype && d.age && d.status && d.accuracy);
-  }
-
-  if (issue === "other-issue") {
-    return !!(d.reportingIssueType && d.age && d.status && d.accuracy);
-  }
-
-  return !!(d.age && d.status && d.accuracy);
 }
 
 function Step3Details({
@@ -825,9 +830,6 @@ function Step3Details({
         {state.selectedIssues.map((issue, index) => {
           const detail = state.issueDetails[issue] ?? {
             issueType: issue,
-            age: "",
-            status: "",
-            accuracy: "",
           };
           return (
             <IssueDetailCard

@@ -290,72 +290,72 @@ export const REPORTING_ISSUE_TYPE_OPTIONS = [
 
 export const FIELD_LABELS = {
   "high-utilization": {
-    age: "How long has your utilization been high?",
-    status: "Is this affecting one card or multiple cards?",
-    accuracy: "How confident are you the balances/utilization shown are accurate?",
-    utilization: "Highest utilization level you're seeing (across cards)",
-    minimumOnly: "Paying minimums only?",
+    utilizationDuration: "How long has your utilization been high?",
+    cardScope: "Is this affecting one card or multiple cards?",
+    balanceReportingAccuracy: "How confident are you the balances/utilization shown are accurate?",
+    utilizationLevel: "Highest utilization level you're seeing (across cards)",
+    payingMinimumOnly: "Paying minimums only?",
   },
   "not-mine": {
-    subtype: "What best describes what you're seeing?",
-    age: "How long have you noticed this issue?",
-    status: "Is it still showing on your report?",
-    accuracy: "How confident are you it does NOT belong to you?",
+    notMineSubtype: "What best describes what you're seeing?",
+    noticedDuration: "How long have you noticed this issue?",
+    stillShowing: "Is it still showing on your report?",
+    belongsToMeConfidence: "How confident are you it does NOT belong to you?",
   },
   "other-issue": {
     reportingIssueType: "What type of reporting issue is it?",
     description: "Optional: Describe briefly (no sensitive info)",
-    age: "How long have you noticed this issue?",
-    status: "Is it still appearing on your report?",
-    accuracy: "How confident are you the reporting is incorrect?",
+    noticedDuration: "How long have you noticed this issue?",
+    stillShowing: "Is it still appearing on your report?",
+    reportingIncorrectConfidence: "How confident are you the reporting is incorrect?",
   },
   generic: {
     age: "Approximate age",
     status: "Current status",
-    accuracy: "Accuracy confidence",
+    reportAccuracy: "Accuracy confidence",
   },
 } as const;
 
 export const FIELD_HELPERS = {
   "high-utilization": {
-    age: "This refers to how long balances have been relatively high, not the age of the card.",
-    status: "If multiple cards, answer based on the highest utilization you're seeing.",
-    accuracy: "If you haven't checked recently, choose 'Not sure.'",
-    utilization: "Choose the highest level you're seeing across your cards.",
-    minimumOnly: "This helps estimate whether balances may be changing month to month.",
+    utilizationDuration: "This refers to how long balances have been relatively high, not the age of the card.",
+    cardScope: "If multiple cards, answer based on the highest utilization you're seeing.",
+    balanceReportingAccuracy: "If you haven't checked recently, choose 'Not sure.'",
+    utilizationLevel: "Choose the highest level you're seeing across your cards.",
+    payingMinimumOnly: "This helps estimate whether balances may be changing month to month.",
   },
   "not-mine": {
-    subtype: "",
-    age: "If you're unsure, choose 'Not sure.'",
-    status: "If you haven't checked recently, choose 'Not sure.'",
-    accuracy: "This helps decide whether a closer review may be useful.",
+    notMineSubtype: "",
+    noticedDuration: "If you're unsure, choose 'Not sure.'",
+    stillShowing: "If you haven't checked recently, choose 'Not sure.'",
+    belongsToMeConfidence: "This helps decide whether a closer review may be useful.",
   },
   "other-issue": {
     reportingIssueType: "",
     description: "Avoid sensitive info (no SSN, full account numbers, DOB).",
-    age: "If you're unsure, choose 'Not sure.'",
-    status: "If you haven't checked recently, choose 'Not sure.'",
-    accuracy: "This helps decide whether a closer review may be useful.",
+    noticedDuration: "If you're unsure, choose 'Not sure.'",
+    stillShowing: "If you haven't checked recently, choose 'Not sure.'",
+    reportingIncorrectConfidence: "This helps decide whether a closer review may be useful.",
   },
   generic: {
     age: "This refers to how long ago it first occurred or was reported (best estimate).",
     status: "Choose the closest match (best estimate).",
-    accuracy: "Your confidence the information is accurate as shown on your report.",
+    reportAccuracy: "Your confidence the information is accurate as shown on your report.",
   },
 } as const;
 
 export const TOOLTIP_TEXT: Record<string, string> = {
-  "high-utilization-age":
+  "high-utilization-utilizationDuration":
     "We ask this to understand whether the issue looks like a short-term pattern or an ongoing situation, which can affect prioritization.",
-  "high-utilization-status":
+  "high-utilization-cardScope":
     "We ask this to determine whether a targeted or broader approach may be more appropriate for your situation.",
-  "high-utilization-accuracy":
+  "high-utilization-balanceReportingAccuracy":
     "We ask this to understand whether a reporting review may also be relevant alongside balance strategy.",
-  "high-utilization-utilization":
+  "high-utilization-utilizationLevel":
     "We ask this because utilization level is a significant factor in credit scoring and helps us prioritize recommendations.",
-  "not-mine-subtype":
+  "not-mine-notMineSubtype":
     "We ask this to understand the nature of the issue, which can affect what type of review may be most helpful.",
-  "not-mine-accuracy":
+  "not-mine-belongsToMeConfidence":
     "We ask this to determine whether a closer review may be helpful. This tool does not guarantee outcomes.",
   "other-issue-reportingIssueType":
     "We ask this to understand what's being reported incorrectly, which can affect how the issue is prioritized.",
@@ -424,19 +424,49 @@ export const QUICK_WIN_DISPLAY_THRESHOLD = 20;
 
 export type IssueValue = typeof ISSUE_TYPES[number]["value"];
 
-export interface IssueDetail {
-  issueType: IssueValue;
-  age: string;
-  status: string;
-  accuracy: string;
+export type StandardReportAccuracy = "accurate" | "inaccurate" | "not-sure";
+export type ConfidenceLevel = "high" | "medium" | "not-sure";
+export type StillShowing = "yes" | "no" | "not-sure";
+
+export interface GenericIssueDetail {
+  issueType: Exclude<IssueValue, "high-utilization" | "not-mine" | "other-issue">;
+  multipleAccounts?: boolean;
+  age?: string;
+  status?: string;
+  reportAccuracy?: StandardReportAccuracy;
   amount?: string;
-  utilization?: string;
-  minimumOnly?: string;
+}
+
+export interface UtilizationIssueDetail {
+  issueType: "high-utilization";
+  multipleAccounts?: boolean;
+  utilizationDuration?: string;
+  cardScope?: string;
+  utilizationLevel?: string;
+  payingMinimumOnly?: string;
+  balanceReportingAccuracy?: StandardReportAccuracy;
+}
+
+export interface NotMineIssueDetail {
+  issueType: "not-mine";
+  multipleAccounts?: boolean;
   notMineSubtype?: string;
+  noticedDuration?: string;
+  stillShowing?: StillShowing;
+  belongsToMeConfidence?: ConfidenceLevel;
+}
+
+export interface OtherIssueIssueDetail {
+  issueType: "other-issue";
+  multipleAccounts?: boolean;
   reportingIssueType?: string;
   description?: string;
-  multipleAccounts?: boolean;
+  noticedDuration?: string;
+  stillShowing?: StillShowing;
+  reportingIncorrectConfidence?: ConfidenceLevel;
 }
+
+export type IssueDetail = GenericIssueDetail | UtilizationIssueDetail | NotMineIssueDetail | OtherIssueIssueDetail;
 
 export interface TriageState {
   goal: string;
@@ -592,81 +622,132 @@ export const DEROGATORY_ISSUE_TYPES = ["collections", "charge-offs", "repossessi
 
 export const ISSUES_WITH_AMOUNTS = ["collections", "charge-offs", "repossession", "bankruptcy"];
 
-export function isLikelyInaccurate(accuracy: string): boolean {
-  return accuracy === "inaccurate" || accuracy === "high";
+export function isPossiblyIncorrect(v: string | undefined): boolean {
+  return v === "inaccurate" || v === "not-sure";
 }
 
-export function hasAccuracyFlag(accuracy: string): boolean {
-  return accuracy === "inaccurate" || accuracy === "high" || accuracy === "not-sure" || accuracy === "medium";
+export function isConfidenceAny(v: string | undefined): boolean {
+  return v === "high" || v === "medium" || v === "not-sure";
+}
+
+export function isConfidenceStrong(v: string | undefined): boolean {
+  return v === "high";
+}
+
+export function getAccuracyFieldForScoring(detail: IssueDetail): string | undefined {
+  switch (detail.issueType) {
+    case "high-utilization": return detail.balanceReportingAccuracy;
+    case "not-mine": return detail.belongsToMeConfidence;
+    case "other-issue": return detail.reportingIncorrectConfidence;
+    default: return detail.reportAccuracy;
+  }
+}
+
+export function getIssueAgeForScoring(detail: IssueDetail): string {
+  switch (detail.issueType) {
+    case "high-utilization": return detail.utilizationDuration ?? "";
+    case "not-mine": return detail.noticedDuration ?? "";
+    case "other-issue": return detail.noticedDuration ?? "";
+    default: return detail.age ?? "";
+  }
 }
 
 export function isRecentAge(age: string): boolean {
-  return ["0-6mo", "0-1mo", "1-3mo", "3-6mo", "6-12mo"].includes(age);
+  return ["0-6mo", "6-12mo"].includes(age);
 }
 
 export function isMidAge(age: string): boolean {
-  return ["1-2yr", "12+mo"].includes(age);
+  return ["1-2yr"].includes(age);
 }
 
-export function buildCollapsedSummary(d: IssueDetail | undefined, issueType: string): string | null {
+export function isRecentDuration(value: string): boolean {
+  return ["0-1mo", "1-3mo", "3-6mo", "6-12mo"].includes(value);
+}
+
+export function isMidDuration(value: string): boolean {
+  return ["12+mo"].includes(value);
+}
+
+export function isRecentAgeOrDuration(value: string): boolean {
+  return isRecentAge(value) || isRecentDuration(value);
+}
+
+export function isMidAgeOrDuration(value: string): boolean {
+  return isMidAge(value) || isMidDuration(value);
+}
+
+export function buildCollapsedSummary(d: IssueDetail | undefined): string | null {
   if (!d) return null;
   const parts: string[] = [];
 
-  if (issueType === "high-utilization") {
-    if (d.age) {
-      const opt = DURATION_OPTIONS.find(o => o.value === d.age);
-      parts.push(`Duration: ${opt?.label ?? d.age}`);
+  switch (d.issueType) {
+    case "high-utilization": {
+      if (d.utilizationDuration) {
+        const opt = DURATION_OPTIONS.find(o => o.value === d.utilizationDuration);
+        parts.push(`Duration: ${opt?.label ?? d.utilizationDuration}`);
+      }
+      if (d.utilizationLevel) {
+        const opt = UTILIZATION_OPTIONS.find(o => o.value === d.utilizationLevel);
+        parts.push(`Utilization: ${opt?.label ?? d.utilizationLevel}`);
+      }
+      if (d.cardScope) {
+        const opt = CARD_SCOPE_OPTIONS.find(o => o.value === d.cardScope);
+        parts.push(`Scope: ${opt?.label ?? d.cardScope}`);
+      }
+      if (d.balanceReportingAccuracy) {
+        const opt = UTILIZATION_ACCURACY_OPTIONS.find(o => o.value === d.balanceReportingAccuracy);
+        parts.push(`Accuracy: ${opt?.label?.toLowerCase() ?? d.balanceReportingAccuracy}`);
+      }
+      break;
     }
-    if (d.utilization) {
-      const opt = UTILIZATION_OPTIONS.find(o => o.value === d.utilization);
-      parts.push(`Utilization: ${opt?.label ?? d.utilization}`);
+    case "not-mine": {
+      if (d.notMineSubtype) {
+        const opt = NOT_MINE_SUBTYPE_OPTIONS.find(o => o.value === d.notMineSubtype);
+        parts.push(`Type: ${opt?.label ?? d.notMineSubtype}`);
+      }
+      if (d.noticedDuration) {
+        const opt = DURATION_OPTIONS.find(o => o.value === d.noticedDuration);
+        parts.push(`Noticed: ${opt?.label ?? d.noticedDuration}`);
+      }
+      if (d.stillShowing) {
+        const opt = STILL_SHOWING_OPTIONS.find(o => o.value === d.stillShowing);
+        parts.push(`Still showing: ${opt?.label?.toLowerCase() ?? d.stillShowing}`);
+      }
+      if (d.belongsToMeConfidence) {
+        const opt = CONFIDENCE_OPTIONS.find(o => o.value === d.belongsToMeConfidence);
+        parts.push(`Confidence: ${opt?.label?.toLowerCase() ?? d.belongsToMeConfidence}`);
+      }
+      break;
     }
-    if (d.status) {
-      const opt = CARD_SCOPE_OPTIONS.find(o => o.value === d.status);
-      parts.push(`Scope: ${opt?.label ?? d.status}`);
+    case "other-issue": {
+      if (d.reportingIssueType) {
+        const opt = REPORTING_ISSUE_TYPE_OPTIONS.find(o => o.value === d.reportingIssueType);
+        parts.push(`Issue: ${opt?.label ?? d.reportingIssueType}`);
+      }
+      if (d.noticedDuration) {
+        const opt = DURATION_OPTIONS.find(o => o.value === d.noticedDuration);
+        parts.push(`Noticed: ${opt?.label ?? d.noticedDuration}`);
+      }
+      if (d.reportingIncorrectConfidence) {
+        const opt = CONFIDENCE_OPTIONS.find(o => o.value === d.reportingIncorrectConfidence);
+        parts.push(`Confidence: ${opt?.label?.toLowerCase() ?? d.reportingIncorrectConfidence}`);
+      }
+      break;
     }
-  } else if (issueType === "not-mine") {
-    if (d.notMineSubtype) {
-      const opt = NOT_MINE_SUBTYPE_OPTIONS.find(o => o.value === d.notMineSubtype);
-      parts.push(`Type: ${opt?.label ?? d.notMineSubtype}`);
-    }
-    if (d.age) {
-      const opt = DURATION_OPTIONS.find(o => o.value === d.age);
-      parts.push(`Noticed: ${opt?.label ?? d.age}`);
-    }
-    if (d.status) {
-      const opt = STILL_SHOWING_OPTIONS.find(o => o.value === d.status);
-      parts.push(`Still showing: ${opt?.label?.toLowerCase() ?? d.status}`);
-    }
-    if (d.accuracy) {
-      const opt = CONFIDENCE_OPTIONS.find(o => o.value === d.accuracy);
-      parts.push(`Confidence: ${opt?.label?.toLowerCase() ?? d.accuracy}`);
-    }
-  } else if (issueType === "other-issue") {
-    if (d.reportingIssueType) {
-      const opt = REPORTING_ISSUE_TYPE_OPTIONS.find(o => o.value === d.reportingIssueType);
-      parts.push(`Issue: ${opt?.label ?? d.reportingIssueType}`);
-    }
-    if (d.age) {
-      const opt = DURATION_OPTIONS.find(o => o.value === d.age);
-      parts.push(`Noticed: ${opt?.label ?? d.age}`);
-    }
-    if (d.accuracy) {
-      const opt = CONFIDENCE_OPTIONS.find(o => o.value === d.accuracy);
-      parts.push(`Confidence: ${opt?.label?.toLowerCase() ?? d.accuracy}`);
-    }
-  } else {
-    if (d.age) {
-      const opt = AGE_OPTIONS.find(o => o.value === d.age);
-      parts.push(`Age: ${opt?.label ?? d.age}`);
-    }
-    if (d.status) {
-      const opt = STATUS_OPTIONS.find(o => o.value === d.status);
-      parts.push(`Status: ${opt?.label?.toLowerCase() ?? d.status}`);
-    }
-    if (d.accuracy) {
-      const opt = ACCURACY_OPTIONS.find(o => o.value === d.accuracy);
-      parts.push(`Accuracy: ${opt?.label?.toLowerCase() ?? d.accuracy}`);
+    default: {
+      if (d.age) {
+        const opt = AGE_OPTIONS.find(o => o.value === d.age);
+        parts.push(`Age: ${opt?.label ?? d.age}`);
+      }
+      if (d.status) {
+        const opt = STATUS_OPTIONS.find(o => o.value === d.status);
+        parts.push(`Status: ${opt?.label?.toLowerCase() ?? d.status}`);
+      }
+      if (d.reportAccuracy) {
+        const opt = ACCURACY_OPTIONS.find(o => o.value === d.reportAccuracy);
+        parts.push(`Accuracy: ${opt?.label?.toLowerCase() ?? d.reportAccuracy}`);
+      }
+      break;
     }
   }
 
@@ -693,22 +774,22 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
           issueType: "collections",
           age: "1-2yr",
           status: "unpaid",
-          accuracy: "inaccurate",
+          reportAccuracy: "inaccurate",
           amount: "2k-10k",
         },
         "high-utilization": {
           issueType: "high-utilization",
-          age: "1-3mo",
-          status: "multiple-cards",
-          accuracy: "accurate",
-          utilization: "75+",
-          minimumOnly: "yes",
+          utilizationDuration: "1-3mo",
+          cardScope: "multiple-cards",
+          balanceReportingAccuracy: "accurate",
+          utilizationLevel: "75+",
+          payingMinimumOnly: "yes",
         },
         "incorrect-info": {
           issueType: "incorrect-info",
           age: "6-12mo",
           status: "open",
-          accuracy: "inaccurate",
+          reportAccuracy: "inaccurate",
         },
       },
       contact: {
@@ -735,13 +816,13 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
           issueType: "late-payments",
           age: "6-12mo",
           status: "open",
-          accuracy: "accurate",
+          reportAccuracy: "accurate",
         },
         "duplicates": {
           issueType: "duplicates",
           age: "1-2yr",
           status: "closed",
-          accuracy: "inaccurate",
+          reportAccuracy: "inaccurate",
         },
       },
       contact: {
@@ -766,11 +847,11 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
       issueDetails: {
         "high-utilization": {
           issueType: "high-utilization",
-          age: "3-6mo",
-          status: "one-card",
-          accuracy: "accurate",
-          utilization: "50-75",
-          minimumOnly: "no",
+          utilizationDuration: "3-6mo",
+          cardScope: "one-card",
+          balanceReportingAccuracy: "accurate",
+          utilizationLevel: "50-75",
+          payingMinimumOnly: "no",
         },
       },
       contact: {

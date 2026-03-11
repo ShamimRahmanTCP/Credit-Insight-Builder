@@ -1,0 +1,180 @@
+Refactor the data model and scoring logic to make the triage tool’s scoring mechanism semantically correct and “credit specialist legit.” This is a front-end-only demo; do not add backend or external APIs.
+
+GOAL
+Stop overloading IssueDetail.accuracy with different meanings. Split fields so:
+- Standard issues store “report accuracy confidence” (accurate / possibly incorrect / not sure)
+- not-mine stores “belongs-to-me confidence” (high / medium / not sure) AND a subtype
+- other-issue stores “reporting issue incorrectness confidence” (high / medium / not sure) AND issue type + optional description
+This refactor must improve scoring correctness and the interpretability of results.
+
+HARD REQUIREMENTS
+- Preserve the 6-step experience and UI flow.
+- Keep all copy in triage-config.ts (COPY object, labels, helper text, tooltips).
+- Keep SCORING numeric weights the same unless changes are strictly required due to semantic correction.
+- Keep compliance posture (no promises, no guaranteed removals/timelines/score increases).
+- Ensure TypeScript types are correct and the app runs without errors.
+
+FILES TO UPDATE
+- client/src/lib/triage-config.ts
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts (only if needed for the new fields)
+- client/src/pages/triage.tsx (or wherever the issue detail form is rendered)
+
+TASK 1 — REFACTOR IssueDetail TYPE (triage-config.ts)
+Replace the current IssueDetail interface with a semantically correct model.
+
+1) Add these enums/types:
+- type StandardReportAccuracy = "accurate" | "inaccurate" | "not-sure"
+- type ConfidenceLevel = "high" | "medium" | "not-sure"
+- type StillShowing = "yes" | "no" | "not-sure"
+
+2) Refactor IssueDetail into a discriminated union by issueType:
+
+- Base shared fields for all issue cards:
+  issueType: IssueValue
+  multipleAccounts?: boolean
+
+- For generic/negative issues (late-payments, collections, charge-offs, repossession, bankruptcy, hard-inquiries, incorrect-info, duplicates, aging-negatives):
+  age: string (AGE_OPTIONS for standard, or keep as existing)
+  status: string (STATUS_OPTIONS)
+  reportAccuracy: StandardReportAccuracy
+  amount?: string (only for ISSUES_WITH_AMOUNTS)
+
+- For high-utilization:
+  utilizationDuration: string (DURATION_OPTIONS)
+  cardScope: string (CARD_SCOPE_OPTIONS)
+  utilizationLevel: string (UTILIZATION_OPTIONS)
+  payingMinimumOnly: string (MINIMUM_PAYMENT_OPTIONS)
+  balanceReportingAccuracy: StandardReportAccuracy   // accuracy of balances/utilization shown
+
+- For not-mine:
+  notMineSubtype: string (NOT_MINE_SUBTYPE_OPTIONS)  // required
+  noticedDuration: string (DURATION_OPTIONS)
+  stillShowing: StillShowing
+  belongsToMeConfidence: ConfidenceLevel             // how confident it does NOT belong to them
+
+- For other-issue:
+  reportingIssueType: string (REPORTING_ISSUE_TYPE_OPTIONS) // required
+  description?: string (max 160 chars)
+  noticedDuration: string (DURATION_OPTIONS)
+  stillShowing: StillShowing
+  reportingIncorrectConfidence: ConfidenceLevel
+
+IMPORTANT: Remove the overloaded `accuracy` field entirely from IssueDetail.
+
+3) Update TriageState.issueDetails type accordingly:
+issueDetails: Record<string, IssueDetail>
+
+TASK 2 — UPDATE FIELD LABELS/HELPERS/TOOLTIPS KEYS (triage-config.ts)
+Because fields changed, update FIELD_LABELS / FIELD_HELPERS / TOOLTIP_TEXT keys to match the new field names.
+
+Examples:
+- high-utilization:
+  utilizationDuration, cardScope, balanceReportingAccuracy, utilizationLevel, payingMinimumOnly
+- not-mine:
+  notMineSubtype, noticedDuration, stillShowing, belongsToMeConfidence
+- other-issue:
+  reportingIssueType, description, noticedDuration, stillShowing, reportingIncorrectConfidence
+- generic:
+  age, status, reportAccuracy
+
+Make sure tooltips attach to the new field keys (e.g., "not-mine-belongsToMeConfidence").
+
+TASK 3 — UPDATE UI FORM BINDINGS (triage.tsx)
+Modify Step 3 issue detail cards so they read/write the new fields.
+
+Rules:
+- Keep the same UX but bind to correct fields.
+- Validation must enforce required fields:
+  - high-utilization: utilizationDuration + utilizationLevel + payingMinimumOnly + cardScope + balanceReportingAccuracy (allow "not-sure")
+  - not-mine: notMineSubtype required; stillShowing required; belongsToMeConfidence required; noticedDuration required (allow "not-sure")
+  - other-issue: reportingIssueType required; stillShowing required; reportingIncorrectConfidence required; noticedDuration required (allow "not-sure"); description optional
+  - generic: age/status/reportAccuracy required
+
+Privacy warning:
+- Show privacy warning ONLY next to the free-text description field (other-issue.description) when that field is visible.
+
+TASK 4 — REFRACTOR SCORING ENGINE TO USE NEW FIELDS (triage-scoring.ts)
+Update scoring logic so it no longer uses detail.accuracy at all.
+
+A) Complexity score per-issue boost
+Currently:
+cfg.perIssueAccuracyBoost[detail.accuracy]
+Refactor to:
+- For generic issues: use detail.reportAccuracy
+- For high-utilization: use detail.balanceReportingAccuracy
+- For not-mine: use detail.belongsToMeConfidence (high/medium/not-sure mapping)
+- For other-issue: use detail.reportingIncorrectConfidence (high/medium/not-sure mapping)
+
+Mapping must use the existing perIssueAccuracyBoost weights (do not change weights):
+- "inaccurate" => 4
+- "not-sure" => 3
+- "high" => 4
+- "medium" => 3
+
+B) Quick win discrepancy indicators
+Keep discrepancyIndicators based on selected issue types as-is.
+
+C) Quick win age-based boosts (fix correctly)
+Age boosts should apply ONLY when:
+- For discrepancy types:
+  - not-mine: belongsToMeConfidence is high/medium/not-sure (any confidence flag) AND noticedDuration is recent/mid
+  - other-issue: reportingIncorrectConfidence is high/medium/not-sure AND noticedDuration is recent/mid
+  - incorrect-info / duplicates: reportAccuracy is inaccurate/not-sure AND age is recent/mid
+- For non-discrepancy types:
+  - apply age boost ONLY if reportAccuracy is inaccurate/not-sure AND age is recent/mid
+Do NOT apply age boosts when reportAccuracy is "accurate."
+
+D) Quick win “recent accuracy issue” in generateQuickWins
+Replace all usage of isLikelyInaccurate(detail.accuracy). Instead:
+- For generic issues: reportAccuracy in {inaccurate, not-sure}
+- For high-utilization: balanceReportingAccuracy in {inaccurate, not-sure}
+- For not-mine: belongsToMeConfidence === "high" (strong mismatch) and noticedDuration is recent
+- For other-issue: reportingIncorrectConfidence === "high" and noticedDuration is recent
+
+E) Remove obsolete helpers from triage-config usage in triage-scoring.ts
+After refactor, stop importing:
+- isLikelyInaccurate
+- hasAccuracyFlag
+Replace with new explicit helpers added in Task 5.
+
+TASK 5 — ADD SEMANTIC HELPERS (triage-config.ts or triage-scoring.ts)
+Add helpers that are semantically correct:
+- isPossiblyIncorrect(v: StandardReportAccuracy): boolean  // inaccurate or not-sure
+- isConfidenceAny(v: ConfidenceLevel): boolean             // high/medium/not-sure (true always except empty)
+- isConfidenceStrong(v: ConfidenceLevel): boolean          // high
+- getIssueAgeForScoring(detail): string                    // returns correct age field depending on issueType (age vs noticedDuration vs utilizationDuration)
+- isRecentDuration(value): boolean / isMidDuration(value): boolean for duration options
+Keep isRecentAge/isMidAge for AGE_OPTIONS if you want, but ensure they’re used only for AGE_OPTIONS.
+
+TASK 6 — UPDATE COLLAPSED SUMMARY BUILDER (triage-config.ts)
+Update buildCollapsedSummary() to use the new fields:
+- high-utilization: utilizationDuration, utilizationLevel, cardScope, balanceReportingAccuracy
+- not-mine: notMineSubtype, noticedDuration, stillShowing, belongsToMeConfidence
+- other-issue: reportingIssueType, noticedDuration, reportingIncorrectConfidence (and optionally stillShowing)
+- generic: age, status, reportAccuracy
+Keep sentence case prefixes.
+
+TASK 7 — UPDATE NARRATIVE BUILDER ONLY IF NEEDED (triage-narrative.ts)
+If narrative logic currently checks detail.accuracy, update it to:
+- use reportAccuracy/balanceReportingAccuracy for “possible inaccuracies”
+- use belongsToMeConfidence/reportingIncorrectConfidence for discrepancy confidence
+Keep compliance-safe language.
+
+TASK 8 — MIGRATION / BACKWARD COMPATIBILITY (IMPORTANT)
+Because existing SAMPLE_PROFILES use the old IssueDetail shape, update SAMPLE_PROFILES to the new fields so demo mode still works. Ensure all sample profiles are valid and step 3 shows as completed correctly.
+
+TASK 9 — VERIFY WITH 3 SPECIALIST-LIKE TEST CASES (MANUAL)
+After refactor, ensure these produce sensible differences in quickWinScore and recommendations:
+1) Mortgage + ASAP + collections + utilization 75%+ + balanceReportingAccuracy=accurate + no discrepancies
+   Expect: high urgency/complexity; quickWin mostly from utilization (not inflated by age boosts).
+2) Not-mine present with belongsToMeConfidence=high and noticedDuration recent
+   Expect: discrepancy quick win and reporting-review priority.
+3) Generic late payments marked reportAccuracy=accurate
+   Expect: no age-based quick win boosts from that item.
+
+DELIVERABLE
+- Make the refactor and ensure the project compiles.
+- Summarize what changed in each file.
+- Point out any removed legacy fields and where.
+- Confirm that quickWinScore is no longer inflated by “accurate” selections and that not-mine confidence no longer masquerades as “inaccurate report data.”

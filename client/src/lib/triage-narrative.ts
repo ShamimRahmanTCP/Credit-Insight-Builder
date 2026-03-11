@@ -6,7 +6,8 @@ import {
   DISCREPANCY_ISSUE_TYPES,
   DEROGATORY_ISSUE_TYPES,
   CTA_CONFIG,
-  isLikelyInaccurate,
+  isPossiblyIncorrect,
+  isConfidenceStrong,
 } from "./triage-config";
 import type { TriageResult } from "./triage-scoring";
 
@@ -137,12 +138,16 @@ function buildDynamicCTA(state: TriageState, result: TriageResult): NarrativeOut
   }
 
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
-  const hasAccuracyFlags = state.selectedIssues.some((i) => {
-    const d = state.issueDetails[i];
-    return d && isLikelyInaccurate(d.accuracy);
+  const hasStrongDiscrepancyFlags = state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    if (issueType === "not-mine") return isConfidenceStrong(d.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceStrong(d.reportingIncorrectConfidence);
+    if (DISCREPANCY_ISSUE_TYPES.includes(issueType)) return isPossiblyIncorrect(d.reportAccuracy);
+    return false;
   });
 
-  if (discrepancyCount >= 2 || (discrepancyCount > 0 && hasAccuracyFlags)) {
+  if (discrepancyCount >= 2 || (discrepancyCount > 0 && hasStrongDiscrepancyFlags)) {
     return { ...CTA_CONFIG.discrepancyFocused };
   }
 
@@ -180,7 +185,7 @@ export function buildInputsRecap(state: TriageState): { label: string; value: st
   const topFlags: string[] = [];
 
   const utilDetail = state.issueDetails["high-utilization"];
-  if (utilDetail?.utilization) {
+  if (utilDetail?.utilizationLevel) {
     const utilMap: Record<string, string> = {
       "under-30": "Under 30%",
       "30-50": "30–50%",
@@ -188,7 +193,7 @@ export function buildInputsRecap(state: TriageState): { label: string; value: st
       "75+": "75%+",
       "not-sure": "Not sure",
     };
-    topFlags.push(`Utilization: ${utilMap[utilDetail.utilization] ?? utilDetail.utilization}`);
+    topFlags.push(`Utilization: ${utilMap[utilDetail.utilizationLevel] ?? utilDetail.utilizationLevel}`);
   }
 
   const notMineDetail = state.issueDetails["not-mine"];
