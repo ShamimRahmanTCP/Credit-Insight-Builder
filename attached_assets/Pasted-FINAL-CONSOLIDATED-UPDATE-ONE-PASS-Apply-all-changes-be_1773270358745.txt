@@ -1,0 +1,77 @@
+FINAL CONSOLIDATED UPDATE (ONE PASS)
+Apply all changes below in one pass. Front-end only. Do not change scoring weights/thresholds in SCORING. Do not change the step flow.
+
+FILES TO EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/pages/triage.tsx (only if needed for consistent rendering of nextSteps and to remove score-card explainer text)
+
+PART 1 — triage-scoring.ts: FINALIZE PRIORITIES (ACTIONABLE + STABLE)
+1) Priority list must return exactly 3 items.
+2) Goal readiness must ALWAYS be included (cannot be dropped by slicing).
+3) Fill the other 2 slots in this priority order if applicable:
+   a) reporting discrepancies (meaningfulDiscrepancy OR possibleIncorrectData OR discrepancyCount > 0)
+   b) utilization (high-utilization selected)
+   c) derogatory planning (any DEROGATORY issue selected)
+   If fewer than 2 apply, add a monitoring/staging fallback item with concrete next steps.
+4) Remove all em dashes from user-facing strings. Replace “ — ” with a period.
+5) Align wording in nextSteps with TCP-led posture:
+   - Use “review your credit report details” (not “get a report from bureaus” and not third-party sites).
+   - Do not mention bureaus or third-party tools.
+
+PART 2 — triage-narrative.ts: FIX QUICK WINS CONTRADICTIONS + MAKE SUMMARY SIGNAL-BASED
+A) Quick wins language rules:
+- Only say “quick wins identified” if result.quickWins.length > 0.
+- If result.quickWins.length === 0:
+  - If quickWinScore > 0, say:
+    “No clear near-term quick wins were identified from the inputs provided. Your quick win potential appears low, so this plan focuses on the priorities below.”
+  - If quickWinScore === 0, say:
+    “No specific quick wins were identified from the inputs provided. The plan focuses on the priorities below.”
+- Ensure “above/below” wording matches layout (if quick wins render below, say below; if none, do not reference quick wins at all).
+
+B) Summary paragraph must use SIGNALS, not just category counts:
+Define helper booleans in triage-narrative.ts:
+- meaningfulDiscrepancy:
+  not-mine belongsToMeConfidence is high/medium OR other-issue reportingIncorrectConfidence is high/medium
+- possibleIncorrectData:
+  any reportAccuracy or balanceReportingAccuracy is inaccurate/not-sure
+- derogatorySelected:
+  any DEROGATORY issue selected
+- utilizationHigh:
+  utilizationLevel is 50–75 or 75+ (if selected)
+
+Then add 1–2 short sentences based on these signals (no em dashes):
+- meaningfulDiscrepancy → unfamiliar/inconsistent; document + verify
+- possibleIncorrectData → may be inaccurate/incomplete; closer review
+- derogatorySelected → staged plan by age/status
+- utilizationHigh → balances vs limits may be practical
+
+Also append one concrete “Next step:” sentence tailored to the top signal:
+- utilizationHigh → note which cards are highest utilization and whether balances are rising/falling
+- derogatorySelected → list each item with creditor/amount/status/date last reported
+- meaningfulDiscrepancy → write down what looks unfamiliar and when first noticed
+- otherwise → pick one item and write what’s accurate vs uncertain
+
+C) Fix narrative guardrail bug:
+- The guardrail that checks “no quick wins” must warn when quickWins.length === 0 (not > 0).
+- Remove any unused imports in triage-narrative.ts.
+- Maintain banned term guardrail: annualcreditreport, credit karma, bureaus, etc.
+
+D) Your next 15 minutes section:
+- Must not mention third parties or bureaus.
+- Must use TCP-led phrasing:
+  “Schedule a review with The Credit Pros so we can review your credit report with you…”
+- Keep 3 bullets, short sentences, human tone, no em dashes.
+
+PART 3 — triage.tsx (UI CONSISTENCY CHECKS)
+1) Score cards: show ONLY the number + label. No explainer text inside score cards.
+2) Quick wins section: render only when quickWins.length > 0.
+3) Priority items: render nextSteps (if present) as bullets with consistent typography (no smaller font, no unexpected bolding).
+4) Remove any third-party/site mentions from UI strings.
+
+DELIVERABLE
+- Exactly 3 priorities, always including goal readiness.
+- Narrative never contradicts quickWinScore vs quickWins list.
+- No em dashes anywhere in user-facing text.
+- No third-party products/sites or bureau instructions anywhere.
+- Final page styling consistent (score cards, longer-term section, nextSteps bullets).

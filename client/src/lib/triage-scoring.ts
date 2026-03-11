@@ -203,7 +203,7 @@ function computeResultBucket(urgency: number, complexity: number, quickWin: numb
   const cfg = SCORING.buckets;
 
   if (urgency >= cfg.highUrgencyThreshold && complexity >= cfg.highComplexityThreshold) {
-    return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High priority — complex situation" };
+    return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High priority, complex situation" };
   }
   if (urgency >= cfg.highUrgencyThreshold && complexity < cfg.highComplexityThreshold) {
     return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High priority — more straightforward" };
@@ -411,71 +411,99 @@ function getDerogatoryNextSteps(state: TriageState): string[] {
   return steps;
 }
 
-function generatePriorityList(state: TriageState, scores: TriageScores): PriorityItem[] {
-  const items: PriorityItem[] = [];
+function getDiscrepancyPriorityItem(state: TriageState): PriorityItem {
+  const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
+  const possibleIncorrectData = hasPossibleIncorrectReportData(state);
+  const hasStrongSignal = meaningfulDiscrepancy || possibleIncorrectData;
+  const nextSteps: string[] = [];
+  if (hasIssue(state.selectedIssues, "not-mine")) {
+    nextSteps.push("Document what you see (reporting source, item name, dates) for each unfamiliar account.");
+    nextSteps.push("Verify details before taking formal follow-up actions.");
+  }
+  if (hasIssue(state.selectedIssues, "other-issue")) {
+    nextSteps.push("Note which items appear to be reported incorrectly and what the discrepancy is.");
+    nextSteps.push("Gather supporting documentation before contacting the creditor or reporting agency.");
+  }
+  if (hasIssue(state.selectedIssues, "incorrect-info") || hasIssue(state.selectedIssues, "duplicates")) {
+    nextSteps.push("Compare the item details across all reports to identify inconsistencies.");
+  }
+  if (nextSteps.length === 0) {
+    nextSteps.push("Review the items you flagged and document any details that appear inconsistent.");
+    nextSteps.push("Verify accuracy before deciding on next steps.");
+  }
+  return {
+    label: "Review potential reporting discrepancies",
+    reason: hasStrongSignal
+      ? "Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps."
+      : "You selected issue types that may involve reporting discrepancies. Reviewing the details more closely can help determine if follow-up is warranted.",
+    nextSteps,
+  };
+}
 
+function getUtilizationPriorityItem(state: TriageState): PriorityItem {
+  const detail = state.issueDetails["high-utilization"];
+  const nextSteps: string[] = [
+    "Identify which cards carry the highest utilization relative to their limits.",
+  ];
+  if (detail?.utilizationLevel === "75+" || detail?.utilizationLevel === "50-75") {
+    nextSteps.push("Consider options to reduce balances on high-utilization cards if feasible.");
+  }
+  if (state.timeline === "asap" || state.timeline === "3-6mo") {
+    nextSteps.push("Avoid large balance swings month-to-month if your goal is time-sensitive.");
+  }
+  nextSteps.push("Monitor statement closing dates, as reported balances may differ from current balances.");
+  return {
+    label: "Prioritize utilization and balance strategy",
+    reason: "Credit utilization is a significant scoring factor and may be one of the more actionable areas to address.",
+    nextSteps,
+  };
+}
+
+function getMonitoringFallbackItem(): PriorityItem {
+  return {
+    label: "Build a staged monitoring and follow-up plan",
+    reason: "Tracking changes to your credit report over time may help you measure progress and identify new issues.",
+    nextSteps: [
+      "Review your credit report details and note items you want to track.",
+      "Set a monitoring cadence (monthly or quarterly) to check for changes.",
+      "Document any items that shift in status and compare over time.",
+    ],
+  };
+}
+
+function generatePriorityList(state: TriageState, _scores: TriageScores): PriorityItem[] {
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
   const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
   const possibleIncorrectData = hasPossibleIncorrectReportData(state);
+  const hasDiscrepancy = meaningfulDiscrepancy || possibleIncorrectData || discrepancyCount > 0;
+  const hasUtil = hasIssue(state.selectedIssues, "high-utilization");
+  const hasDerogatory = state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i));
 
-  if (meaningfulDiscrepancy || possibleIncorrectData || discrepancyCount > 0) {
-    const hasStrongSignal = meaningfulDiscrepancy || possibleIncorrectData;
-    const nextSteps: string[] = [];
-    if (hasIssue(state.selectedIssues, "not-mine")) {
-      nextSteps.push("Document what you see (reporting source, item name, dates) for each unfamiliar account.");
-      nextSteps.push("Verify details before taking formal follow-up actions.");
-    }
-    if (hasIssue(state.selectedIssues, "other-issue")) {
-      nextSteps.push("Note which items appear to be reported incorrectly and what the discrepancy is.");
-      nextSteps.push("Gather supporting documentation before contacting the creditor or reporting agency.");
-    }
-    if (hasIssue(state.selectedIssues, "incorrect-info") || hasIssue(state.selectedIssues, "duplicates")) {
-      nextSteps.push("Compare the item details across all reports to identify inconsistencies.");
-    }
-    if (nextSteps.length === 0) {
-      nextSteps.push("Review the items you flagged and document any details that appear inconsistent.");
-      nextSteps.push("Verify accuracy before deciding on next steps.");
-    }
-    items.push({
-      label: "Review potential reporting discrepancies",
-      reason: hasStrongSignal
-        ? "Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps."
-        : "You selected issue types that may involve reporting discrepancies — reviewing the details more closely can help determine if follow-up is warranted.",
-      nextSteps,
-    });
+  const slots: PriorityItem[] = [];
+
+  if (hasDiscrepancy) {
+    slots.push(getDiscrepancyPriorityItem(state));
   }
-
-  if (hasIssue(state.selectedIssues, "high-utilization")) {
-    const detail = state.issueDetails["high-utilization"];
-    const nextSteps: string[] = [
-      "Identify which cards carry the highest utilization relative to their limits.",
-    ];
-    if (detail?.utilizationLevel === "75+" || detail?.utilizationLevel === "50-75") {
-      nextSteps.push("Consider options to reduce balances on high-utilization cards if feasible.");
-    }
-    if (state.timeline === "asap" || state.timeline === "3-6mo") {
-      nextSteps.push("Avoid large balance swings month-to-month if your goal is time-sensitive.");
-    }
-    nextSteps.push("Monitor statement closing dates, as reported balances may differ from current balances.");
-    items.push({
-      label: "Prioritize utilization and balance strategy",
-      reason: "Credit utilization is a significant scoring factor and may be one of the more actionable areas to address.",
-      nextSteps,
-    });
+  if (hasUtil && slots.length < 2) {
+    slots.push(getUtilizationPriorityItem(state));
   }
-
-  if (state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i))) {
-    items.push({
+  if (hasDerogatory && slots.length < 2) {
+    slots.push({
       label: "Organize derogatory account details for timeline planning",
       reason: "Understanding the age, status, and accuracy of derogatory items may help you develop an informed strategy.",
       nextSteps: getDerogatoryNextSteps(state),
     });
   }
 
-  const goalItem = getGoalReadinessItem(state);
-  items.push(goalItem);
+  while (slots.length < 2) {
+    slots.push(getMonitoringFallbackItem());
+    break;
+  }
 
-  return items.slice(0, 4);
+  const goalItem = getGoalReadinessItem(state);
+  slots.push(goalItem);
+
+  return slots.slice(0, 3);
 }
 
 function generateQuickWins(state: TriageState, quickWinScore: number): PriorityItem[] {
