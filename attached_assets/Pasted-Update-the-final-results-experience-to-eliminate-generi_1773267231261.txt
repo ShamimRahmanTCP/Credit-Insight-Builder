@@ -1,0 +1,83 @@
+Update the final results experience to eliminate generic/bait-and-switch output and ensure all copy is consistent with what is displayed (especially quick wins). Do not change scoring weights/thresholds. Do not change the step flow. Front-end only.
+
+FILES TO EDIT
+- client/src/lib/triage-narrative.ts (primary)
+- client/src/pages/triage.tsx (or the results component)
+- client/src/lib/triage-config.ts (copy strings/templates as needed)
+Optionally: client/src/lib/triage-scoring.ts only if needed for better classification flags, but avoid changing scoring.
+
+PART A — FIX “QUICK WINS ABOVE” BUG (CONSISTENCY)
+1) Locate the sentence on the final page that says something like:
+   “Get started with the quick wins above…” / “identified above…”
+2) Make it conditional on the actual rendered data:
+   - If quickWins.length > 0:
+     use: “Start with the quick wins identified below, then move to the priorities that follow.”
+   - If quickWins.length === 0:
+     use: “No quick wins were identified from the inputs provided. Start with the priorities below.”
+3) Ensure directional wording matches layout:
+   - If quick wins are rendered BELOW the summary card, use “below,” not “above.”
+
+4) On the UI:
+   - Hide the “Potential quick wins” section entirely when quickWins.length === 0.
+   - If you show a “Quick win potential: 0” badge, add a small helper line:
+     “Quick wins are shown only when the inputs suggest a near-term, actionable step.”
+
+PART B — MAKE PRIORITIES ACTIONABLE (NOT GENERIC) WITHOUT MAKING PROMISES
+Refactor the priority item generator so each priority includes:
+- a specific title (still sentence case)
+- a 1-sentence why (keep it cautious)
+- 2–4 concrete “next steps” bullets derived from the user inputs
+
+Implementation requirements:
+1) Keep compliance-safe language: no guarantees, no promises of removal, no specific score lift, no timeline commitments.
+2) Output must be meaningfully different based on:
+   - goal (mortgage/auto/rent/credit-card/general)
+   - timeline (asap/3-6mo/6-12mo/exploring)
+   - issue types selected (collections/charge-offs/late payments/utilization/not-mine/other-issue/etc.)
+   - key detail fields (paid/unpaid, utilization bucket, confidence flags)
+
+3) Replace generic items like:
+   “Focus on time-sensitive goal readiness”
+   with specific goal-based action checklists.
+   Examples to implement as templates:
+   - Mortgage readiness (asap or 3–6 months): pull 3-bureau, avoid new inquiries, stabilize utilization, document derogatory items.
+   - Rent readiness: focus on recent delinquencies/utilization stability, compile explanations/docs, avoid new credit.
+   - Auto: similar but slightly less strict on underwriting language.
+   - General: staged plan + monitoring cadence.
+
+4) For derogatory items (collections/charge-offs):
+   add steps like:
+   - “List each item with creditor, amount, status, and date last reported.”
+   - “Confirm whether the status is accurate (paid/unpaid/closed) before deciding next steps.”
+   - “If any details look inconsistent, document and verify.”
+
+5) For utilization:
+   add steps like:
+   - “Identify which cards are highest utilization; consider options to reduce balances if feasible.”
+   - “Avoid large swings month-to-month if your goal is time-sensitive.”
+   - “Do not promise outcomes.”
+
+6) For not-mine / other-issue:
+   add steps like:
+   - “Document what you see (bureau, item, dates).”
+   - “Verify details before taking formal follow-up actions.”
+   Avoid “dispute” as the default.
+
+PART C — IMPROVE “HOW TO USE THIS PLAN” PLACEMENT / REFERENTS
+Ensure any copy that references “above/below” is correct.
+If “How to use this plan” appears below priorities, it must not reference items above unless they truly are.
+
+PART D — KEEP THE OUTPUT NON-BAIT-AND-SWITCH
+Add one more section on the final page (short) titled:
+“Your next 15 minutes”
+This should contain 3 bullets tailored to inputs (goal + top category), e.g.:
+- “Pull your reports and list the exact items you selected.”
+- “Confirm what appears accurate vs unfamiliar.”
+- “Choose one near-term action (utilization review or documentation/verification) based on your goal.”
+Keep it compliant.
+
+DELIVERABLE
+- Implement these changes.
+- Confirm that when quickWins.length === 0, the page never references “quick wins above/below.”
+- Confirm each priority item contains concrete next steps tied to user inputs (not generic statements).
+- Confirm no language promises outcomes or implies default disputing.

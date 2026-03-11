@@ -56,7 +56,8 @@ export const COPY = {
   howToUseThisPlan: {
     title: "How to use this plan",
     bullets: [
-      "Start with the priorities above and focus on the items most relevant to your goal and timeline.",
+      "Review the priorities and quick wins below, focusing on the items most relevant to your goal and timeline.",
+      "Each priority includes specific next steps — work through them in order of relevance to your situation.",
       "If something looks unfamiliar or inconsistent, document what you see and verify details before taking action.",
       "When needed, professional guidance can help you choose the most appropriate next steps.",
     ],

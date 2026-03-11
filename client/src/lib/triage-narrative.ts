@@ -20,6 +20,7 @@ export interface NarrativeOutput {
     secondaryText: string;
     helperText: string;
   };
+  next15Minutes: string[];
 }
 
 function goalLabel(goal: string): string {
@@ -100,6 +101,8 @@ function buildSummaryParagraph(state: TriageState, result: TriageResult): string
 }
 
 function buildNextStepParagraph(state: TriageState, result: TriageResult): string {
+  const hasQuickWins = result.quickWins.length > 0;
+
   if (result.recommendationType === "Professional Review") {
     if (state.goal === "mortgage" && state.timeline === "asap") {
       return "Given your time-sensitive mortgage goal, a professional review may help you prioritize the most impactful steps and develop a targeted strategy.";
@@ -108,14 +111,20 @@ function buildNextStepParagraph(state: TriageState, result: TriageResult): strin
   }
 
   if (result.recommendationType === "Mixed") {
-    return "Consider starting with the quick wins identified above while exploring whether professional guidance could strengthen your overall plan.";
+    return hasQuickWins
+      ? "Start with the quick wins identified below, then move to the priorities that follow. Professional guidance may strengthen your overall plan."
+      : "No quick wins were identified from the inputs provided. Start with the priorities below, and consider whether professional guidance could help.";
   }
 
   if (state.timeline === "exploring") {
-    return "When you're ready to take action, the priorities above can serve as a starting point for your credit improvement journey.";
+    return hasQuickWins
+      ? "When you're ready to take action, the quick wins and priorities below can serve as a starting point for your credit improvement journey."
+      : "When you're ready to take action, the priorities below can serve as a starting point for your credit improvement journey.";
   }
 
-  return "The quick wins and priorities above may be a good starting point for self-directed action, with professional support available if needed.";
+  return hasQuickWins
+    ? "Start with the quick wins identified below, then move to the priorities that follow."
+    : "No quick wins were identified from the inputs provided. Start with the priorities below.";
 }
 
 function buildCautionNote(state: TriageState, result: TriageResult): string | null {
@@ -166,12 +175,42 @@ function buildDynamicCTA(state: TriageState, result: TriageResult): NarrativeOut
   return { ...CTA_CONFIG.diy };
 }
 
+function buildNext15Minutes(state: TriageState, result: TriageResult): string[] {
+  const bullets: string[] = [];
+  const hasUtil = hasIssue(state.selectedIssues, "high-utilization");
+  const hasDiscrepancy = state.selectedIssues.some((i) => DISCREPANCY_ISSUE_TYPES.includes(i));
+  const hasDerogatory = state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i));
+
+  bullets.push("Pull your reports from annualcreditreport.com and list the exact items you selected in this tool.");
+
+  if (hasDiscrepancy && hasDerogatory) {
+    bullets.push("Separate your items into two groups: those that look unfamiliar or inconsistent, and those that are derogatory but appear accurate.");
+  } else if (hasDiscrepancy) {
+    bullets.push("Confirm what appears accurate versus what looks unfamiliar or inconsistent on each report.");
+  } else if (hasDerogatory) {
+    bullets.push("For each derogatory item, note the creditor, status, and date last reported so you can plan next steps.");
+  } else {
+    bullets.push("Review each item you flagged and note which details look consistent versus which may need a closer look.");
+  }
+
+  if (hasUtil) {
+    bullets.push("Choose one near-term action: review your highest-utilization card and identify whether a balance reduction is feasible before your next statement closing date.");
+  } else if (state.timeline === "asap" || state.timeline === "3-6mo") {
+    bullets.push("Choose one near-term action from the priorities below that aligns with your timeline and start gathering documentation today.");
+  } else {
+    bullets.push("Pick one priority from the plan below and take the first step — even a small action builds momentum.");
+  }
+
+  return bullets;
+}
+
 export function buildNarrativeAndPlan(state: TriageState, result: TriageResult): NarrativeOutput {
   return {
     summaryParagraph: buildSummaryParagraph(state, result),
     nextStepParagraph: buildNextStepParagraph(state, result),
     cautionNote: buildCautionNote(state, result),
     dynamicCTA: buildDynamicCTA(state, result),
+    next15Minutes: buildNext15Minutes(state, result),
   };
 }
 

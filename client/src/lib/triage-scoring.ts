@@ -25,6 +25,7 @@ export interface TriageScores {
 export interface PriorityItem {
   label: string;
   reason: string;
+  nextSteps?: string[];
 }
 
 export interface TriageResult {
@@ -333,6 +334,83 @@ function generateReasoningSnippets(state: TriageState, scores: TriageScores): st
   return snippets.slice(0, 6);
 }
 
+function getGoalReadinessItem(state: TriageState): PriorityItem {
+  const isTimeSensitive = state.timeline === "asap" || state.timeline === "3-6mo";
+  if (state.goal === "mortgage") {
+    return {
+      label: isTimeSensitive ? "Prepare for mortgage readiness" : "Build toward mortgage qualification",
+      reason: "Mortgage underwriting reviews credit closely; addressing key items ahead of time may help.",
+      nextSteps: [
+        "Pull your reports from all three bureaus and note any derogatory or unfamiliar items.",
+        "Avoid opening new accounts or generating new inquiries until after your application.",
+        "Stabilize credit card utilization below 30% if possible.",
+        "Document any items that appear inaccurate and verify details before taking action.",
+      ],
+    };
+  }
+  if (state.goal === "auto") {
+    return {
+      label: isTimeSensitive ? "Prepare for auto loan readiness" : "Strengthen your profile for auto financing",
+      reason: "Auto lenders consider recent delinquencies and utilization; targeted steps may help.",
+      nextSteps: [
+        "Review your reports for recent delinquencies and high-balance accounts.",
+        "Reduce utilization on revolving accounts if feasible before applying.",
+        "Avoid new inquiries close to your planned application date.",
+        "Note any items that look inconsistent and verify with the reporting bureau.",
+      ],
+    };
+  }
+  if (state.goal === "rent") {
+    return {
+      label: isTimeSensitive ? "Prepare for rental application readiness" : "Strengthen your rental application profile",
+      reason: "Landlords often focus on recent delinquencies and overall stability.",
+      nextSteps: [
+        "Focus on any recent delinquencies or collection accounts that may appear on a screening report.",
+        "Compile documentation or explanations for items that may need context.",
+        "Stabilize credit card utilization and avoid new credit applications before your search.",
+        "Review your reports for any unfamiliar items and verify details.",
+      ],
+    };
+  }
+  if (state.goal === "credit-card") {
+    return {
+      label: isTimeSensitive ? "Prepare for credit card application" : "Improve your credit card approval profile",
+      reason: "Card issuers weigh utilization, recent history, and overall credit mix.",
+      nextSteps: [
+        "Review current utilization across all cards; aim to reduce high balances where feasible.",
+        "Check for any recent derogatory marks that may impact approval decisions.",
+        "Avoid multiple applications in a short window to minimize inquiry impact.",
+        "Verify your report details are accurate and consistent across bureaus.",
+      ],
+    };
+  }
+  return {
+    label: isTimeSensitive ? "Take action on the items most relevant to your timeline" : "Build a staged credit improvement plan",
+    reason: "A structured, step-by-step approach may help you make steady progress.",
+    nextSteps: [
+      "Pull your reports and list the specific items you want to address.",
+      "Prioritize items by recency and potential impact on your goals.",
+      "Set a monitoring cadence (monthly or quarterly) to track changes.",
+      "Consider professional guidance if your situation involves multiple complex issues.",
+    ],
+  };
+}
+
+function getDerogatoryNextSteps(state: TriageState): string[] {
+  const steps: string[] = [
+    "List each derogatory item with creditor name, amount, status, and date last reported.",
+    "Confirm whether the status is accurate (paid/unpaid/closed) before deciding next steps.",
+  ];
+  if (hasIssue(state.selectedIssues, "collections")) {
+    steps.push("For collections, note whether the original creditor is different from the collecting agency.");
+  }
+  if (hasIssue(state.selectedIssues, "charge-offs")) {
+    steps.push("For charge-offs, verify the balance and whether any subsequent activity has been reported.");
+  }
+  steps.push("If any details look inconsistent, document and verify before taking formal follow-up actions.");
+  return steps;
+}
+
 function generatePriorityList(state: TriageState, scores: TriageScores): PriorityItem[] {
   const items: PriorityItem[] = [];
 
@@ -342,18 +420,47 @@ function generatePriorityList(state: TriageState, scores: TriageScores): Priorit
 
   if (meaningfulDiscrepancy || possibleIncorrectData || discrepancyCount > 0) {
     const hasStrongSignal = meaningfulDiscrepancy || possibleIncorrectData;
+    const nextSteps: string[] = [];
+    if (hasIssue(state.selectedIssues, "not-mine")) {
+      nextSteps.push("Document what you see (bureau, item name, dates) for each unfamiliar account.");
+      nextSteps.push("Verify details before taking formal follow-up actions.");
+    }
+    if (hasIssue(state.selectedIssues, "other-issue")) {
+      nextSteps.push("Note which items appear to be reported incorrectly and what the discrepancy is.");
+      nextSteps.push("Gather supporting documentation before contacting the bureau or creditor.");
+    }
+    if (hasIssue(state.selectedIssues, "incorrect-info") || hasIssue(state.selectedIssues, "duplicates")) {
+      nextSteps.push("Compare the item details across all three bureaus to identify inconsistencies.");
+    }
+    if (nextSteps.length === 0) {
+      nextSteps.push("Review the items you flagged and document any details that appear inconsistent.");
+      nextSteps.push("Verify accuracy before deciding on next steps.");
+    }
     items.push({
       label: "Review potential reporting discrepancies",
       reason: hasStrongSignal
         ? "Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps."
         : "You selected issue types that may involve reporting discrepancies — reviewing the details more closely can help determine if follow-up is warranted.",
+      nextSteps,
     });
   }
 
   if (hasIssue(state.selectedIssues, "high-utilization")) {
+    const detail = state.issueDetails["high-utilization"];
+    const nextSteps: string[] = [
+      "Identify which cards carry the highest utilization relative to their limits.",
+    ];
+    if (detail?.utilizationLevel === "75+" || detail?.utilizationLevel === "50-75") {
+      nextSteps.push("Consider options to reduce balances on high-utilization cards if feasible.");
+    }
+    if (state.timeline === "asap" || state.timeline === "3-6mo") {
+      nextSteps.push("Avoid large balance swings month-to-month if your goal is time-sensitive.");
+    }
+    nextSteps.push("Monitor statement closing dates, as reported balances may differ from current balances.");
     items.push({
       label: "Prioritize utilization and balance strategy",
       reason: "Credit utilization is a significant scoring factor and may be one of the more actionable areas to address.",
+      nextSteps,
     });
   }
 
@@ -361,22 +468,14 @@ function generatePriorityList(state: TriageState, scores: TriageScores): Priorit
     items.push({
       label: "Organize derogatory account details for timeline planning",
       reason: "Understanding the age, status, and accuracy of derogatory items may help you develop an informed strategy.",
+      nextSteps: getDerogatoryNextSteps(state),
     });
   }
 
-  if (state.timeline === "asap" || state.timeline === "3-6mo") {
-    items.push({
-      label: "Focus on time-sensitive goal readiness",
-      reason: "Your stated timeline suggests prioritizing actions that may have the most near-term relevance.",
-    });
-  }
+  const goalItem = getGoalReadinessItem(state);
+  items.push(goalItem);
 
-  items.push({
-    label: "Build a staged monitoring and follow-up plan",
-    reason: "Tracking changes to your credit report over time may help you measure progress and identify new issues.",
-  });
-
-  return items.slice(0, 3);
+  return items.slice(0, 4);
 }
 
 function generateQuickWins(state: TriageState, quickWinScore: number): PriorityItem[] {

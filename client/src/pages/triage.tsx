@@ -1260,6 +1260,9 @@ function Step6Results({
               <Zap className="h-4 w-4 text-green-600 mx-auto mb-1" />
               <div className="text-xl font-bold text-foreground">{result.scores.quickWinScore}</div>
               <div className="text-[10px] text-muted-foreground">{COPY.labels.quickWinPotential}</div>
+              {result.quickWins.length === 0 && (
+                <div className="text-[9px] text-muted-foreground/70 mt-1">Quick wins are shown only when the inputs suggest a near-term, actionable step.</div>
+              )}
             </div>
           </div>
         </CardContent>
@@ -1303,29 +1306,6 @@ function Step6Results({
         </Card>
       )}
 
-      {result.priorityList.length > 0 && (
-        <Card className="border border-border mb-6" data-testid="section-priorities">
-          <CardContent className="p-6">
-            <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <Target className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.prioritizeFirst}
-            </h3>
-            <div className="space-y-4">
-              {result.priorityList.map((p, i) => (
-                <div key={i} className="flex items-start gap-3 p-4 bg-muted/30 rounded-lg">
-                  <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center flex-shrink-0 text-sm font-bold">
-                    {i + 1}
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">{p.label}</p>
-                    <p className="text-sm text-muted-foreground mt-1">{p.reason}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <Card className="border border-blue-200 bg-blue-50/30 mb-6" data-testid="section-how-to-use">
         <CardContent className="p-6">
           <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
@@ -1341,6 +1321,57 @@ function Step6Results({
           </ul>
         </CardContent>
       </Card>
+
+      <Card className="border border-orange-200 bg-orange-50/30 mb-6" data-testid="section-next-15">
+        <CardContent className="p-6">
+          <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
+            <Clock className="h-5 w-5 text-primary" /> Your next 15 minutes
+          </h3>
+          <ul className="space-y-2">
+            {narrative.next15Minutes.map((bullet, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+                <span className="text-primary mt-0.5 flex-shrink-0 font-bold">{i + 1}.</span>
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+
+      {result.priorityList.length > 0 && (
+        <Card className="border border-border mb-6" data-testid="section-priorities">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+              <Target className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.prioritizeFirst}
+            </h3>
+            <div className="space-y-4">
+              {result.priorityList.map((p, i) => (
+                <div key={i} className="p-4 bg-muted/30 rounded-lg" data-testid={`priority-item-${i}`}>
+                  <div className="flex items-start gap-3">
+                    <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center flex-shrink-0 text-sm font-bold">
+                      {i + 1}
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-foreground">{p.label}</p>
+                      <p className="text-sm text-muted-foreground mt-1">{p.reason}</p>
+                    </div>
+                  </div>
+                  {p.nextSteps && p.nextSteps.length > 0 && (
+                    <div className="mt-3 ml-10 space-y-1.5">
+                      {p.nextSteps.map((step, j) => (
+                        <div key={j} className="flex items-start gap-2 text-sm text-foreground/70">
+                          <Check className="h-3.5 w-3.5 text-primary flex-shrink-0 mt-0.5" />
+                          <span>{step}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {result.quickWins.length > 0 && (
         <Card className="border border-green-200 bg-green-50/50 mb-6" data-testid="section-quick-wins">

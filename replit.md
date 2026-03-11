@@ -111,9 +111,31 @@ Reasoning snippets split three ways:
 ## Narrative Builder (triage-narrative.ts)
 buildNarrativeAndPlan(state, result) returns:
 - summaryParagraph: varies by goal+timeline+issue mix
-- nextStepParagraph: varies by recommendation type + goal
+- nextStepParagraph: conditional on quickWins.length — uses "below" not "above"; shows "No quick wins identified" when empty
 - cautionNote: shown for mortgage+ASAP+complex or bankruptcy/repo
 - dynamicCTA: { primaryText, secondaryText, helperText } — varies by situation
+- next15Minutes: string[] — 3 tailored bullets based on goal + top category + issue types
+
+## Priority Items (PriorityItem)
+Each priority includes `nextSteps?: string[]` with 2–4 concrete action bullets:
+- Discrepancy items: document what you see, verify details, compare across bureaus
+- Utilization: identify highest cards, reduce if feasible, monitor statement dates
+- Derogatory: list creditor/amount/status/date, confirm accuracy, document inconsistencies
+- Goal readiness: goal-specific checklists (mortgage/auto/rent/credit-card/general) vary by timeline
+
+## Results Page Layout (Step 6, top to bottom)
+1. Summary card (bucket, urgency, quick win scores)
+2. Personalized summary (narrative + next steps)
+3. Key observations (reasoning snippets)
+4. How to use this plan (references "below")
+5. Your next 15 minutes (3 tailored action bullets)
+6. Priorities (with sub-step checklists)
+7. Quick wins (hidden when empty; helper text shown when score=0)
+8. Longer-term items
+9. DIY vs professional guidance
+10. Inputs recap
+11. CTA
+12. Can/can't do panel + disclaimers
 
 ## Compliance
 - No score increase promises
@@ -126,7 +148,8 @@ buildNarrativeAndPlan(state, result) returns:
 - **No default "dispute" language** — actions framed as review → document → verify → decide next steps
 - "Dispute" only appears in neutral educational context (education page formal process section)
 - Developer comment in triage-config.ts lists terms to avoid (guarantee, remove, delete, fix fast, instant, dispute everything)
-- "How to use this plan" educational panel on results page (between priorities and quick wins)
+- "How to use this plan" educational panel on results page (above priorities, references "below")
+- "Your next 15 minutes" actionable section with 3 tailored bullets
 
 ## Demo Mode
 - Toggle in navbar enables sample profile prefill on landing page (3 profiles: Mortgage urgency, Rental urgency, General improvement)
