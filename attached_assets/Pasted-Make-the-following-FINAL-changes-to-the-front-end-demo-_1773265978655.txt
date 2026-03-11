@@ -1,0 +1,86 @@
+Make the following FINAL changes to the front-end demo. Do not change scoring weights/thresholds in SCORING. Do not change the step flow. This is a small “legitimacy + drift-proofing” patch.
+
+GOALS
+1) Remove dead code / unused imports to prevent regression.
+2) Tighten top priority category selection so “maybe errors” doesn’t over-trigger reporting-review priority unless the user’s inputs support it.
+3) Make not-mine quick win copy precise (avoid “inaccuracies” language for not-mine).
+
+FILES TO EDIT
+- client/src/lib/triage-scoring.ts
+
+PART A — REMOVE DEAD CODE / UNUSED IMPORTS
+1) At the top of triage-scoring.ts, remove unused imports:
+- Remove `type IssueDetail` (not used in this file)
+- Remove `isConfidenceAny` (not used in this file)
+Keep the rest as-is.
+
+2) Delete the unused function:
+- Remove `hasAnyAccuracyFlags(state: TriageState)` entirely (it is redundant and not referenced).
+
+Ensure TypeScript compiles cleanly with no unused import warnings.
+
+PART B — TIGHTEN deriveTopPriorityCategory() (PREVENT OVER-TRIGGER)
+Current logic:
+if (discrepancyCount > 0 && (hasHighUncertainty || possibleIncorrectData || meaningfulDiscrepancy)) return "Potential reporting review priorities";
+
+Problem:
+User-level “maybe errors” can force reporting-review priority even when the discrepancy types selected are weak or marked accurate.
+
+Replace the conditional with this logic:
+
+- Always trigger reporting-review priorities if:
+  (meaningfulDiscrepancy === true) OR (possibleIncorrectData === true)
+
+- Otherwise, if hasHighUncertainty is true, only trigger reporting-review priorities when the user selected one of the stronger discrepancy categories:
+  - not-mine OR other-issue
+  (i.e., selectedIssues includes "not-mine" or "other-issue")
+
+- Otherwise do not trigger reporting-review priorities just because discrepancyCount > 0.
+
+Implement deterministically:
+
+const hasStrongDiscrepancyCategorySelected =
+  state.selectedIssues.includes("not-mine") || state.selectedIssues.includes("other-issue");
+
+Then:
+
+if (meaningfulDiscrepancy || possibleIncorrectData || (hasHighUncertainty && hasStrongDiscrepancyCategorySelected)) {
+  return "Potential reporting review priorities";
+}
+
+Do NOT use discrepancyCount in this condition anymore.
+
+Keep the remaining priority logic unchanged:
+- utilization priorities if high-utilization and quickWinScore >= 30
+- derogatory account priorities if any DEROGATORY_ISSUE_TYPES selected
+- fallback cleanup priorities
+
+PART C — FIX not-mine QUICK WIN REASON COPY (PRECISION)
+In generateQuickWins(), inside the discrepancy quick win item block:
+
+Currently for not-mine you add:
+label: "Review accounts you don't recognize for potential follow-up"
+reason: "Items that may contain inaccuracies ..."
+
+Update the reason text for not-mine only to avoid “inaccuracies” framing:
+
+Use:
+reason: "Items that appear unfamiliar may be appropriate to document and follow up on after a closer review of the details."
+
+For other-issue, keep “reported incorrectly” framing (not “inaccuracies”):
+If issueType === "other-issue", set reason to:
+"Items that may be reported incorrectly may be appropriate to document and follow up on after a closer review of the details."
+
+For incorrect-info and duplicates (and other discrepancy types using reportAccuracy), the existing “inaccuracies” reason is acceptable—keep it.
+
+So implement a small branch:
+
+if (issueType === "not-mine") reason = unfamiliar wording
+else if (issueType === "other-issue") reason = reported incorrectly wording
+else reason = current inaccuracies wording
+
+DELIVERABLE
+- Implement these minimal changes.
+- Confirm app compiles with no TypeScript errors.
+- Confirm deriveTopPriorityCategory no longer over-triggers “reporting review priorities” solely from “maybe errors” unless not-mine/other-issue is selected.
+- Confirm not-mine quick win reason no longer says “inaccuracies.”

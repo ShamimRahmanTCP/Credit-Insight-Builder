@@ -1,12 +1,10 @@
 import {
   type TriageState,
-  type IssueDetail,
   ISSUE_TYPES,
   SCORING,
   DISCREPANCY_ISSUE_TYPES,
   DEROGATORY_ISSUE_TYPES,
   isPossiblyIncorrect,
-  isConfidenceAny,
   isConfidenceStrong,
   isConfidenceMeaningful,
   getAccuracyFieldForScoring,
@@ -243,24 +241,14 @@ function hasMeaningfulDiscrepancySignal(state: TriageState): boolean {
   });
 }
 
-function hasAnyAccuracyFlags(state: TriageState): boolean {
-  return state.selectedIssues.some((issueType) => {
-    const d = state.issueDetails[issueType];
-    if (!d) return false;
-    if (issueType === "not-mine") return isConfidenceMeaningful(d.belongsToMeConfidence);
-    if (issueType === "other-issue") return isConfidenceMeaningful(d.reportingIncorrectConfidence);
-    if (issueType === "high-utilization") return isPossiblyIncorrect(d.balanceReportingAccuracy);
-    return isPossiblyIncorrect(d.reportAccuracy);
-  });
-}
-
 function deriveTopPriorityCategory(state: TriageState, quickWinScore: number): string {
-  const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
   const hasHighUncertainty = state.errorConfidence === "very-likely" || state.errorConfidence === "maybe";
   const possibleIncorrectData = hasPossibleIncorrectReportData(state);
   const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
+  const hasStrongDiscrepancyCategorySelected =
+    state.selectedIssues.includes("not-mine") || state.selectedIssues.includes("other-issue");
 
-  if (discrepancyCount > 0 && (hasHighUncertainty || possibleIncorrectData || meaningfulDiscrepancy)) {
+  if (meaningfulDiscrepancy || possibleIncorrectData || (hasHighUncertainty && hasStrongDiscrepancyCategorySelected)) {
     return "Potential reporting review priorities";
   }
 
@@ -421,15 +409,24 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
     }
 
     if (hasFlag) {
+      let reason: string;
+      if (issueType === "not-mine") {
+        reason = "Items that appear unfamiliar may be appropriate to document and follow up on after a closer review of the details.";
+      } else if (issueType === "other-issue") {
+        reason = "Items that may be reported incorrectly may be appropriate to document and follow up on after a closer review of the details.";
+      } else {
+        reason = "Items that may contain inaccuracies may be appropriate to document and follow up on after a closer review of the details.";
+      }
+
       if (issueType === "not-mine") {
         items.push({
           label: "Review accounts you don't recognize for potential follow-up",
-          reason: "Items that may contain inaccuracies may be appropriate to document and follow up on after a closer review of the details.",
+          reason,
         });
       } else {
         items.push({
           label: `Review ${getIssueLabel(issueType).toLowerCase()} for potential follow-up`,
-          reason: "Items that may contain inaccuracies may be appropriate to document and follow up on after a closer review of the details.",
+          reason,
         });
       }
       break;

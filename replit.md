@@ -92,7 +92,16 @@ Confidence gating: `isConfidenceMeaningful` ("high"/"medium") gates quick win ag
 Split signal functions:
 - `hasPossibleIncorrectReportData(state)` — generic/high-util issues with reportAccuracy/balanceReportingAccuracy in {inaccurate, not-sure}
 - `hasMeaningfulDiscrepancySignal(state)` — not-mine/other-issue with high/medium confidence
-- `hasAnyAccuracyFlags(state)` — union of both (uses isConfidenceMeaningful for not-mine/other-issue)
+- `hasAnyAccuracyFlags` — REMOVED (dead code)
+
+`deriveTopPriorityCategory` triggers "Potential reporting review priorities" only when:
+- meaningfulDiscrepancy OR possibleIncorrectData OR (hasHighUncertainty AND (not-mine or other-issue selected))
+- Does NOT use discrepancyCount — "maybe errors" alone with incorrect-info/duplicates won't over-trigger
+
+Quick win reason copy per issue type:
+- not-mine → "Items that appear unfamiliar…" (no "inaccuracies" language)
+- other-issue → "Items that may be reported incorrectly…"
+- all others → "Items that may contain inaccuracies…"
 
 Reasoning snippets split three ways:
 1. meaningfulDiscrepancy → "unfamiliar or inconsistent… document and verify"
