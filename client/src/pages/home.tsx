@@ -27,12 +27,12 @@ const features = [
   {
     icon: FileText,
     title: "Credit Report Analysis",
-    description: "We analyze all three credit reports to identify errors, inaccuracies, and items eligible for dispute.",
+    description: "We analyze all three credit reports to identify errors, inaccuracies, and items that may warrant closer review.",
   },
   {
     icon: Shield,
-    title: "Expert Disputes",
-    description: "Our team files disputes with credit bureaus and creditors on your behalf using proven strategies.",
+    title: "Expert review & follow-up",
+    description: "Our team reviews your reports and follows up with credit bureaus and creditors on your behalf using proven strategies.",
   },
   {
     icon: TrendingUp,

@@ -1,0 +1,71 @@
+Update the tool’s language and recommendation framing to soften the “dispute-first” posture. Keep everything compliance-first, honest, and educational. Front-end only. Do not add backend code.
+
+GOALS
+- Reduce “dispute” language and remove any default assumption that the user should dispute items.
+- Frame actions as: review → document → verify → decide next steps → (if warranted) follow formal processes.
+- Keep the tool consultative and non-pushy while still being useful and specific.
+
+HARD REQUIREMENTS
+- Do not change the scoring weights/thresholds.
+- Do not change the step flow.
+- Keep all text centralized in client/src/lib/triage-config.ts (COPY + templates).
+- Ensure sentence case everywhere (only proper nouns capitalized).
+- Preserve compliance disclaimers (no guarantees, not legal advice, etc.).
+
+TASK 1 — REPLACE “DISPUTE” LANGUAGE WITH SOFTER, ACCURATE FRAMING
+Search across the client for these words/phrases and replace them per guidance:
+- “dispute” (as a verb) → replace with “follow-up” or “formal follow-up process” depending on context
+- “dispute-oriented approach” → “review-oriented approach” or “verification-focused approach”
+- “candidates for dispute” → “candidates for closer review” or “items to verify”
+- “could be addressed through the formal dispute process” → “may be appropriate for documentation and follow-up, depending on the details”
+
+Allowed usage:
+- You may mention “dispute process” ONLY in a neutral educational context (e.g., “there is a formal dispute process”), not as a default recommendation.
+
+TASK 2 — UPDATE SPECIFIC STRINGS IN triage-scoring.ts (OUTPUT LABELS/REASONS)
+In client/src/lib/triage-scoring.ts, update these areas:
+
+A) generatePriorityList()
+Current reason includes: “review and, if warranted, dispute.”
+Change to something like:
+- “Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps.”
+
+B) generateQuickWins()
+Update reasons that currently say:
+- “could potentially be addressed through the formal dispute process.”
+Change to something like:
+- “may be appropriate to document and follow up on after a closer review of the details.”
+
+C) generateReasoningSnippets()
+If any snippet implies disputing, rewrite to:
+- “closer review,” “verification,” “documentation,” “follow-up,” “accuracy check.”
+
+D) COPY.labels.errorConfidenceHelper in triage-config.ts
+Currently: “This helps us gauge whether a dispute-oriented approach may be relevant.”
+Change to:
+- “This helps us gauge whether a verification-focused review may be relevant.”
+
+TASK 3 — ADD AN “EDUCATIONAL TONE” MICROCOPY MODULE (RESULTS PAGE)
+On the final results page, add a small info panel (sentence case) titled:
+- “How to use this plan”
+With 3 bullets:
+- “Start with the priorities above and focus on the items most relevant to your goal and timeline.”
+- “If something looks unfamiliar or inconsistent, document what you see and verify details before taking action.”
+- “When needed, professional guidance can help you choose the most appropriate next steps.”
+
+Keep it calm and not salesy. Put it below “what to prioritize first” and above CTAs.
+
+TASK 4 — CTA HELPER TEXT MUST NOT IMPLY DISPUTE
+In triage-config.ts CTA_CONFIG helperText strings:
+- remove any implied “we will dispute everything”
+- replace with “help you prioritize,” “help you verify accuracy,” “help you build a structured plan,” “help you understand options.”
+
+TASK 5 — OPTIONAL: ADD A “TERMS WE AVOID” COMMENT FOR FUTURE EDITS
+In triage-config.ts near COPY.disclaimers, add a developer comment:
+- Avoid using “guarantee,” “remove,” “delete,” “fix fast,” “instant,” “dispute everything,” etc.
+
+DELIVERABLE
+- Implement these copy changes.
+- Confirm that “dispute” appears only in neutral educational context (if at all).
+- Confirm no output text implies default disputing or promises.
+- Summarize what files were changed and which key phrases were replaced.

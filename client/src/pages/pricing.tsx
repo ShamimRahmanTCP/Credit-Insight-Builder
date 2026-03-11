@@ -12,7 +12,7 @@ const plans = [
     description: "Essential credit repair for those just getting started.",
     features: [
       "Credit report analysis (all 3 bureaus)",
-      "Up to 5 disputes per month",
+      "Up to 5 follow-ups per month",
       "Monthly credit score updates",
       "Email support",
       "Basic credit education resources",
@@ -26,7 +26,7 @@ const plans = [
     description: "Our most popular plan for comprehensive credit repair.",
     features: [
       "Everything in Basic, plus:",
-      "Unlimited disputes per month",
+      "Unlimited follow-ups per month",
       "Bi-weekly credit score updates",
       "Priority phone & email support",
       "Creditor intervention letters",
@@ -45,7 +45,7 @@ const plans = [
       "Everything in Professional, plus:",
       "Dedicated credit specialist",
       "Weekly score updates",
-      "Expedited dispute processing",
+      "Expedited follow-up processing",
       "Goodwill letter campaigns",
       "Debt validation services",
       "Real-time progress dashboard",
@@ -141,8 +141,8 @@ export default function Pricing() {
           <div className="grid md:grid-cols-2 gap-6">
             {[
               { q: "How long does credit repair take?", a: "Most clients see improvements within 45-90 days. Full results typically take 3-6 months depending on your situation." },
-              { q: "Will this hurt my credit score?", a: "No. Disputing items on your credit report does not negatively affect your score. Successful removals will improve it." },
-              { q: "What if items aren't removed?", a: "Our Premium plan includes a money-back guarantee. We work continuously until we've exhausted all dispute options." },
+              { q: "Will this hurt my credit score?", a: "No. Following up on items on your credit report does not negatively affect your score. Successful corrections will improve it." },
+              { q: "What if items aren't removed?", a: "Our Premium plan includes a money-back guarantee. We work continuously until we've exhausted all available follow-up options." },
               { q: "Can I cancel anytime?", a: "Yes. All plans are month-to-month with no long-term contracts or cancellation fees." },
             ].map((faq, i) => (
               <Card key={i} className="border border-border" data-testid={`card-faq-${i}`}>

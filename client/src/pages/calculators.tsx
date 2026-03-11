@@ -218,7 +218,7 @@ const reportSections = [
     impact: "No direct impact on score",
     tips: [
       "Review for accuracy — wrong info can indicate identity theft",
-      "Dispute any incorrect addresses or name variations",
+      "Follow up on any incorrect addresses or name variations",
       "Check employer information for accuracy",
     ],
   },
@@ -231,7 +231,7 @@ const reportSections = [
       "Verify all accounts belong to you",
       "Check that payment history is accurately reported",
       "Look for accounts showing incorrect balances or limits",
-      "Dispute any accounts you don't recognize",
+      "Follow up on any accounts you don't recognize",
     ],
   },
   {
@@ -253,7 +253,7 @@ const reportSections = [
     tips: [
       "Hard inquiries stay for 2 years but only affect score for 1 year",
       "Multiple inquiries for same loan type within 14-45 days count as one",
-      "Dispute any unauthorized hard inquiries",
+      "Follow up on any unauthorized hard inquiries",
     ],
   },
   {

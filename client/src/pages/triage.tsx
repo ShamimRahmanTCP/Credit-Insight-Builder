@@ -31,6 +31,7 @@ import {
   XCircle,
   FileText,
   Check,
+  BookOpen,
 } from "lucide-react";
 import {
   COPY,
@@ -1324,6 +1325,22 @@ function Step6Results({
           </CardContent>
         </Card>
       )}
+
+      <Card className="border border-blue-200 bg-blue-50/30 mb-6" data-testid="section-how-to-use">
+        <CardContent className="p-6">
+          <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-blue-600" /> {COPY.howToUseThisPlan.title}
+          </h3>
+          <ul className="space-y-2">
+            {COPY.howToUseThisPlan.bullets.map((bullet, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+                <span className="text-blue-600 mt-0.5 flex-shrink-0">•</span>
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
 
       {result.quickWins.length > 0 && (
         <Card className="border border-green-200 bg-green-50/50 mb-6" data-testid="section-quick-wins">

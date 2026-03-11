@@ -326,7 +326,7 @@ function generatePriorityList(state: TriageState, scores: TriageScores): Priorit
   if (discrepancyCount > 0 || accuracyFlags) {
     items.push({
       label: "Review potential reporting discrepancies",
-      reason: "Items you flagged as potentially inaccurate or unrecognized may be appropriate to review and, if warranted, dispute.",
+      reason: "Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps.",
     });
   }
 
@@ -392,12 +392,12 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
       if (issueType === "not-mine") {
         items.push({
           label: "Review accounts you don't recognize for potential follow-up",
-          reason: "Items that may contain inaccuracies could potentially be addressed through the formal dispute process.",
+          reason: "Items that may contain inaccuracies may be appropriate to document and follow up on after a closer review of the details.",
         });
       } else {
         items.push({
           label: `Review ${getIssueLabel(issueType).toLowerCase()} for potential follow-up`,
-          reason: "Items that may contain inaccuracies could potentially be addressed through the formal dispute process.",
+          reason: "Items that may contain inaccuracies may be appropriate to document and follow up on after a closer review of the details.",
         });
       }
       break;

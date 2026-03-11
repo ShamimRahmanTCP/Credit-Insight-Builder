@@ -100,6 +100,10 @@ buildNarrativeAndPlan(state, result) returns:
 - "What this tool can and can't do" panel
 - Privacy note only near free-text inputs
 - Educational/not-legal-advice disclaimers throughout
+- **No default "dispute" language** — actions framed as review → document → verify → decide next steps
+- "Dispute" only appears in neutral educational context (education page formal process section)
+- Developer comment in triage-config.ts lists terms to avoid (guarantee, remove, delete, fix fast, instant, dispute everything)
+- "How to use this plan" educational panel on results page (between priorities and quick wins)
 
 ## Demo Mode
 - Toggle in navbar enables sample profile prefill on landing page (3 profiles: Mortgage urgency, Rental urgency, General improvement)

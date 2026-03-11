@@ -29,7 +29,7 @@ export default function Footer() {
             <h4 className="font-semibold mb-3 text-primary">Resources</h4>
             <ul className="space-y-2 text-sm text-white/70">
               <li><Link href="/education" className="hover:text-white transition-colors">Credit Report Guide</Link></li>
-              <li><Link href="/education" className="hover:text-white transition-colors">Dispute Process</Link></li>
+              <li><Link href="/education" className="hover:text-white transition-colors">Follow-up process</Link></li>
               <li><Link href="/education" className="hover:text-white transition-colors">Credit Building Tips</Link></li>
             </ul>
           </div>

@@ -53,6 +53,19 @@ export const COPY = {
       "Based on the information you provided, here is your personalized priority plan.",
   },
 
+  howToUseThisPlan: {
+    title: "How to use this plan",
+    bullets: [
+      "Start with the priorities above and focus on the items most relevant to your goal and timeline.",
+      "If something looks unfamiliar or inconsistent, document what you see and verify details before taking action.",
+      "When needed, professional guidance can help you choose the most appropriate next steps.",
+    ],
+  },
+
+  // TERMS TO AVOID in all user-facing copy:
+  // Do not use: "guarantee," "remove," "delete," "fix fast," "instant,"
+  // "dispute everything," or any language implying default disputing or promises.
+  // "Dispute" may only appear in neutral educational context (e.g., "there is a formal dispute process").
   disclaimers: {
     educational:
       "This tool is for educational and informational purposes only. It is not legal advice, financial advice, or a guarantee of any outcome. Results are based solely on the information you entered and use general prioritization logic.",
@@ -116,7 +129,7 @@ export const COPY = {
     primaryGoal: "What is your primary goal?",
     timeline: "What is your timeline?",
     errorConfidenceQuestion: "How confident are you that there may be errors on your report?",
-    errorConfidenceHelper: "This helps us gauge whether a dispute-oriented approach may be relevant.",
+    errorConfidenceHelper: "This helps us gauge whether a verification-focused review may be relevant.",
     preferredContact: "Preferred contact method *",
     bestTime: "Best time to contact *",
     firstName: "First name *",
