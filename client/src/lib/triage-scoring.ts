@@ -8,6 +8,7 @@ import {
   isPossiblyIncorrect,
   isConfidenceAny,
   isConfidenceStrong,
+  isConfidenceMeaningful,
   getAccuracyFieldForScoring,
   getIssueAgeForScoring,
   isRecentAgeOrDuration,
@@ -136,9 +137,9 @@ function computeQuickWinScore(state: TriageState): number {
     let hasFlag = false;
     if (DISCREPANCY_ISSUE_TYPES.includes(issueType)) {
       if (issueType === "not-mine") {
-        hasFlag = isConfidenceAny(detail.belongsToMeConfidence);
+        hasFlag = isConfidenceMeaningful(detail.belongsToMeConfidence);
       } else if (issueType === "other-issue") {
-        hasFlag = isConfidenceAny(detail.reportingIncorrectConfidence);
+        hasFlag = isConfidenceMeaningful(detail.reportingIncorrectConfidence);
       } else {
         hasFlag = isPossiblyIncorrect(detail.reportAccuracy);
       }
@@ -222,12 +223,32 @@ function computeRecommendationType(proScore: number, quickWin: number): "DIY" | 
   return "Mixed";
 }
 
+function hasPossibleIncorrectReportData(state: TriageState): boolean {
+  return state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    if (issueType === "not-mine" || issueType === "other-issue") return false;
+    if (issueType === "high-utilization") return isPossiblyIncorrect(d.balanceReportingAccuracy);
+    return isPossiblyIncorrect(d.reportAccuracy);
+  });
+}
+
+function hasMeaningfulDiscrepancySignal(state: TriageState): boolean {
+  return state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    if (issueType === "not-mine") return isConfidenceMeaningful(d.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceMeaningful(d.reportingIncorrectConfidence);
+    return false;
+  });
+}
+
 function hasAnyAccuracyFlags(state: TriageState): boolean {
   return state.selectedIssues.some((issueType) => {
     const d = state.issueDetails[issueType];
     if (!d) return false;
-    if (issueType === "not-mine") return isConfidenceAny(d.belongsToMeConfidence);
-    if (issueType === "other-issue") return isConfidenceAny(d.reportingIncorrectConfidence);
+    if (issueType === "not-mine") return isConfidenceMeaningful(d.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceMeaningful(d.reportingIncorrectConfidence);
     if (issueType === "high-utilization") return isPossiblyIncorrect(d.balanceReportingAccuracy);
     return isPossiblyIncorrect(d.reportAccuracy);
   });
@@ -236,9 +257,10 @@ function hasAnyAccuracyFlags(state: TriageState): boolean {
 function deriveTopPriorityCategory(state: TriageState, quickWinScore: number): string {
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
   const hasHighUncertainty = state.errorConfidence === "very-likely" || state.errorConfidence === "maybe";
-  const accuracyFlags = hasAnyAccuracyFlags(state);
+  const possibleIncorrectData = hasPossibleIncorrectReportData(state);
+  const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
 
-  if (discrepancyCount > 0 && (hasHighUncertainty || accuracyFlags)) {
+  if (discrepancyCount > 0 && (hasHighUncertainty || possibleIncorrectData || meaningfulDiscrepancy)) {
     return "Potential reporting review priorities";
   }
 
@@ -283,9 +305,15 @@ function generateReasoningSnippets(state: TriageState, scores: TriageScores): st
     snippets.push("You indicated a time-sensitive goal, which may make prioritization more important.");
   }
 
-  const accuracyFlags = hasAnyAccuracyFlags(state);
-  if (accuracyFlags || state.errorConfidence === "very-likely" || state.errorConfidence === "maybe") {
-    snippets.push("You flagged possible reporting inaccuracies, which may be appropriate for closer review.");
+  const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
+  const possibleIncorrectData = hasPossibleIncorrectReportData(state);
+
+  if (meaningfulDiscrepancy) {
+    snippets.push("You flagged items that look unfamiliar or inconsistent — documenting and verifying these details may be a productive next step.");
+  } else if (possibleIncorrectData) {
+    snippets.push("Some items may be inaccurate or incomplete based on the details you provided — a closer review may help clarify.");
+  } else if (state.errorConfidence === "very-likely" || state.errorConfidence === "maybe") {
+    snippets.push("You indicated there may be errors on your report — a review can help clarify what may need attention.");
   }
 
   if (hasIssue(state.selectedIssues, "high-utilization")) {
@@ -321,12 +349,16 @@ function generatePriorityList(state: TriageState, scores: TriageScores): Priorit
   const items: PriorityItem[] = [];
 
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
-  const accuracyFlags = hasAnyAccuracyFlags(state);
+  const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
+  const possibleIncorrectData = hasPossibleIncorrectReportData(state);
 
-  if (discrepancyCount > 0 || accuracyFlags) {
+  if (meaningfulDiscrepancy || possibleIncorrectData || discrepancyCount > 0) {
+    const hasStrongSignal = meaningfulDiscrepancy || possibleIncorrectData;
     items.push({
       label: "Review potential reporting discrepancies",
-      reason: "Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps.",
+      reason: hasStrongSignal
+        ? "Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps."
+        : "You selected issue types that may involve reporting discrepancies — reviewing the details more closely can help determine if follow-up is warranted.",
     });
   }
 
@@ -381,9 +413,9 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
 
     let hasFlag = false;
     if (issueType === "not-mine") {
-      hasFlag = isConfidenceAny(detail.belongsToMeConfidence);
+      hasFlag = isConfidenceMeaningful(detail.belongsToMeConfidence);
     } else if (issueType === "other-issue") {
-      hasFlag = isConfidenceAny(detail.reportingIncorrectConfidence);
+      hasFlag = isConfidenceMeaningful(detail.reportingIncorrectConfidence);
     } else {
       hasFlag = isPossiblyIncorrect(detail.reportAccuracy);
     }

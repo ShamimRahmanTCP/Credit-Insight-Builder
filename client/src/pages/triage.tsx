@@ -1009,7 +1009,7 @@ function Step5Gate({
   };
 
   const canProceed =
-    c.firstName.trim() &&
+    c.fullName.trim() &&
     c.email.trim() &&
     c.preferredContact &&
     c.bestTime &&
@@ -1026,13 +1026,13 @@ function Step5Gate({
       <Card className="border border-border">
         <CardContent className="p-6 space-y-5">
           <div>
-            <Label htmlFor="firstName">{COPY.labels.firstName}</Label>
+            <Label htmlFor="fullName">{COPY.labels.fullName}</Label>
             <Input
-              id="firstName"
-              value={c.firstName}
-              onChange={(e) => updateContact("firstName", e.target.value)}
-              placeholder="Your first name"
-              data-testid="input-gate-first-name"
+              id="fullName"
+              value={c.fullName}
+              onChange={(e) => updateContact("fullName", e.target.value)}
+              placeholder="Your full name"
+              data-testid="input-gate-full-name"
             />
           </div>
 
@@ -1239,7 +1239,7 @@ function Step6Results({
           </div>
         )}
         <h2 className="text-3xl font-bold text-foreground mb-2">
-          {COPY.summaryTitle(state.contact.firstName)}
+          {COPY.summaryTitle(state.contact.fullName.split(" ")[0])}
         </h2>
         <p className="text-muted-foreground">{COPY.step6.subtitle}</p>
       </div>

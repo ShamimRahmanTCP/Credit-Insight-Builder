@@ -1,0 +1,97 @@
+Make the scoring + messaging more “credit specialist legit” by (1) preventing “not sure” from inflating discrepancy/quick-win signals and (2) splitting “possible inaccuracies” vs “unfamiliar/inconsistent” signals in copy. ALSO update step 5 to collect full name (not first name). Front-end only.
+
+HARD REQUIREMENTS
+- Do NOT change scoring weights/thresholds in SCORING.
+- Do NOT change step flow or UI structure.
+- Keep compliance posture and sentence case.
+- Keep all user-facing copy centralized in triage-config.ts.
+- Only adjust gating logic and reasoning/copy selection plus the step 5 full name field.
+
+FILES TO EDIT
+- client/src/lib/triage-config.ts
+- client/src/lib/triage-scoring.ts
+- client/src/pages/triage.tsx (or wherever step 5 is implemented)
+- Update any types as needed (TriageState contact)
+
+PART 1 — ADD “MEANINGFUL CONFIDENCE” HELPER (triage-config.ts)
+In client/src/lib/triage-config.ts, add:
+
+export function isConfidenceMeaningful(v: string | undefined): boolean {
+  return v === "high" || v === "medium";
+}
+
+Keep existing helpers:
+- isConfidenceAny
+- isConfidenceStrong
+
+PART 2 — UPDATE QUICK WIN AGE BOOST GATING (triage-scoring.ts)
+In computeQuickWinScore(), replace isConfidenceAny() usage for:
+- not-mine.belongsToMeConfidence
+- other-issue.reportingIncorrectConfidence
+with isConfidenceMeaningful().
+
+Keep isPossiblyIncorrect() for reportAccuracy and balanceReportingAccuracy.
+
+PART 3 — UPDATE DISCREPANCY QUICK WIN ITEM GATING (triage-scoring.ts)
+In generateQuickWins(), replace isConfidenceAny() gating for:
+- not-mine
+- other-issue
+with isConfidenceMeaningful().
+
+PART 4 — SPLIT SIGNALS: “POSSIBLE INCORRECT DATA” VS “DISCREPANCY SIGNAL” (triage-scoring.ts)
+Replace hasAnyAccuracyFlags() with two explicit functions:
+
+1) hasPossibleIncorrectReportData(state)
+True if ANY:
+- generic issues: reportAccuracy in {inaccurate, not-sure}
+- high-utilization: balanceReportingAccuracy in {inaccurate, not-sure}
+- incorrect-info: reportAccuracy in {inaccurate, not-sure}
+- duplicates: reportAccuracy in {inaccurate, not-sure}
+
+2) hasMeaningfulDiscrepancySignal(state)
+True if ANY:
+- not-mine: isConfidenceMeaningful(belongsToMeConfidence)
+- other-issue: isConfidenceMeaningful(reportingIncorrectConfidence)
+
+Update call sites:
+- deriveTopPriorityCategory(): use (possibleIncorrectData || meaningfulDiscrepancy) instead of old accuracyFlags
+- generateReasoningSnippets(): choose one of three snippets:
+  a) meaningfulDiscrepancy → “unfamiliar/inconsistent… document and verify…”
+  b) possibleIncorrectData → “may be inaccurate/incomplete… closer review…”
+  c) only user-level errorConfidence very-likely/maybe → softer “you indicated there may be errors… review can clarify…”
+- generatePriorityList():
+  - include “Review potential reporting discrepancies” only when meaningfulDiscrepancy OR possibleIncorrectData OR discrepancyCount>0
+  - if discrepancyCount>0 but signals are weak (e.g., not-mine selected but confidence is not sure), soften the reason text (no strong claims)
+
+PART 5 — KEEP “RECENTLY REPORTED ITEMS” QUICK WIN STRICT (triage-scoring.ts)
+Do not broaden it. Keep:
+- not-mine / other-issue require isConfidenceStrong() for “recently reported items” quick win.
+- others require isPossiblyIncorrect().
+
+PART 6 — STEP 5: COLLECT FULL NAME (NOT FIRST NAME)
+Update step 5 form to ask for “Full name *” (required), not “First name *”.
+
+Implementation requirements:
+- In triage-config.ts:
+  - Replace COPY.labels.firstName with COPY.labels.fullName = "Full name *"
+  - Update any other COPY references (validation messages if they mention first name)
+- In TriageState contact shape:
+  - Replace contact.firstName with contact.fullName
+  - Update INITIAL_STATE accordingly
+- In triage.tsx (step 5 UI):
+  - Change the field label to full name
+  - Bind input to contact.fullName
+  - Require it for “Continue to my plan” validation
+- Anywhere else the name is used (e.g., COPY.summaryTitle(name)):
+  - Pass full name, but if the UI uses first name for friendliness, derive it locally:
+    - displayName = fullName.split(" ")[0] (optional)
+  - Do not lose the full name value.
+
+MIGRATION / DEMO MODE
+- Update SAMPLE_PROFILES contact objects to use fullName instead of firstName.
+
+DELIVERABLE
+- Implement changes with no TypeScript errors.
+- Summarize edits to triage-config.ts, triage-scoring.ts, and triage.tsx.
+- Confirm that “not sure” no longer inflates quick wins or “inaccuracies” messaging for not-mine/other-issue.
+- Confirm step 5 now collects full name and validation requires it.

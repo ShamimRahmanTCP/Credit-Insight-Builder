@@ -132,7 +132,7 @@ export const COPY = {
     errorConfidenceHelper: "This helps us gauge whether a verification-focused review may be relevant.",
     preferredContact: "Preferred contact method *",
     bestTime: "Best time to contact *",
-    firstName: "First name *",
+    fullName: "Full name *",
     emailAddress: "Email address *",
     phoneOptional: "Phone (optional)",
     approximateAmount: "Approximate amount",
@@ -488,7 +488,7 @@ export interface TriageState {
   selectedIssues: IssueValue[];
   issueDetails: Record<string, IssueDetail>;
   contact: {
-    firstName: string;
+    fullName: string;
     email: string;
     phone: string;
     preferredContact: string;
@@ -505,7 +505,7 @@ export const INITIAL_STATE: TriageState = {
   selectedIssues: [],
   issueDetails: {},
   contact: {
-    firstName: "",
+    fullName: "",
     email: "",
     phone: "",
     preferredContact: "",
@@ -645,6 +645,10 @@ export function isConfidenceAny(v: string | undefined): boolean {
 
 export function isConfidenceStrong(v: string | undefined): boolean {
   return v === "high";
+}
+
+export function isConfidenceMeaningful(v: string | undefined): boolean {
+  return v === "high" || v === "medium";
 }
 
 export function getAccuracyFieldForScoring(detail: IssueDetail): string | undefined {
@@ -806,7 +810,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
       },
       contact: {
-        firstName: "Alex",
+        fullName: "Alex Johnson",
         email: "alex.demo@example.com",
         phone: "(555) 100-2000",
         preferredContact: "email",
@@ -839,7 +843,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
       },
       contact: {
-        firstName: "Jordan",
+        fullName: "Jordan Rivera",
         email: "jordan.demo@example.com",
         phone: "",
         preferredContact: "text",
@@ -868,7 +872,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
       },
       contact: {
-        firstName: "Taylor",
+        fullName: "Taylor Chen",
         email: "taylor.demo@example.com",
         phone: "(555) 300-4000",
         preferredContact: "phone",

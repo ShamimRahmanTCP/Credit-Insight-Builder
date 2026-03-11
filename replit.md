@@ -76,7 +76,9 @@ Discriminated on `issueType`. Type aliases: `StandardReportAccuracy` ("accurate"
 - **NotMineIssueDetail**: `notMineSubtype`, `noticedDuration`, `stillShowing: StillShowing`, `belongsToMeConfidence: ConfidenceLevel`
 - **OtherIssueIssueDetail**: `reportingIssueType`, `description?` (160 chars), `noticedDuration`, `stillShowing: StillShowing`, `reportingIncorrectConfidence: ConfidenceLevel`
 
-Semantic helpers: `isPossiblyIncorrect(v)`, `isConfidenceAny(v)`, `isConfidenceStrong(v)`, `getAccuracyFieldForScoring(detail)`, `getIssueAgeForScoring(detail)`, `isRecentAgeOrDuration(v)`, `isMidAgeOrDuration(v)`
+Semantic helpers: `isPossiblyIncorrect(v)`, `isConfidenceAny(v)`, `isConfidenceStrong(v)`, `isConfidenceMeaningful(v)`, `getAccuracyFieldForScoring(detail)`, `getIssueAgeForScoring(detail)`, `isRecentAgeOrDuration(v)`, `isMidAgeOrDuration(v)`
+
+Step 5 contact: `contact.fullName` (not firstName). `summaryTitle` derives display name via `fullName.split(" ")[0]`.
 
 ## Scoring Engine (triage-scoring.ts)
 Computes 4 scores (0–100) using weights from SCORING config:
@@ -84,6 +86,18 @@ Computes 4 scores (0–100) using weights from SCORING config:
 - **complexityScore** — issue count weight + per-issue type complexity + error confidence boost + per-issue accuracy boost
 - **quickWinScore** — utilization base/buckets + discrepancy indicators + age discrepancy boost + severe penalties
 - **professionalReviewFitScore** — blended (0.35 urgency + 0.35 complexity + 0.20 quickWin + 0.10 issueCount) + situational boosts
+
+Confidence gating: `isConfidenceMeaningful` ("high"/"medium") gates quick win age boosts and quick win items for not-mine/other-issue. `isConfidenceStrong` ("high" only) gates "recently reported items" quick win for not-mine/other-issue. "Not sure" does NOT inflate discrepancy or quick win signals.
+
+Split signal functions:
+- `hasPossibleIncorrectReportData(state)` — generic/high-util issues with reportAccuracy/balanceReportingAccuracy in {inaccurate, not-sure}
+- `hasMeaningfulDiscrepancySignal(state)` — not-mine/other-issue with high/medium confidence
+- `hasAnyAccuracyFlags(state)` — union of both (uses isConfidenceMeaningful for not-mine/other-issue)
+
+Reasoning snippets split three ways:
+1. meaningfulDiscrepancy → "unfamiliar or inconsistent… document and verify"
+2. possibleIncorrectData → "may be inaccurate or incomplete… closer review"
+3. errorConfidence only → "you indicated there may be errors… review can help clarify"
 
 ## Narrative Builder (triage-narrative.ts)
 buildNarrativeAndPlan(state, result) returns:
