@@ -1,0 +1,127 @@
+Fix final results page UI/copy drift and enforce consistent styling. Front-end only. Do not change scoring weights/thresholds. Do not change step flow.
+
+Context (current issues observed):
+- “Quick win potential” card includes explainer text inside the card, shrinking fonts and harming styling.
+- Summary says “No quick wins were identified” even when quick win potential score is non-zero.
+- Summary line “we’ve organized 1 flagged issue for you” is contextless and reads robotic.
+- “Your next 15 minutes” mentions third-party sites/products or suggests getting reports from bureaus. This must never happen.
+- “Likely longer-term items” section styling is inconsistent (unexpected bolding, smaller text, margins/icons inconsistent).
+
+FILES LIKELY TO EDIT
+- client/src/pages/triage.tsx (final results UI components)
+- client/src/lib/triage-narrative.ts (summary + “your next 15 minutes” logic)
+- client/src/lib/triage-config.ts (copy strings/templates)
+- client/src/index.css and/or shared component classes (styling consistency)
+
+PART A — SCORE CARDS: REMOVE EXPLAINER TEXT INSIDE THE SCORE BOXES
+1) In the score display area at the top of the final page:
+   - Show ONLY the numeric value and the label beneath it (e.g., “Urgency”, “Quick win potential”).
+   - Remove any explanatory sentence/paragraph inside the score cards.
+   - Restore larger typography for score numbers (consistent across all score cards).
+2) If you want explanatory text, place it OUTSIDE the cards as a small muted line below the score row, not inside any score card.
+3) Quick win potential: keep it as a score. If it is 0, that implies no quick wins.
+
+PART B — QUICK WINS LOGIC: ALIGN SUMMARY TEXT WITH ACTUAL OUTPUT
+The tool has two concepts:
+- quickWinScore (0–100)
+- quickWins list (0–N items)
+These do not always match. Fix narrative so it never contradicts what is displayed.
+
+Rules:
+1) Never say “No quick wins were identified” if quickWinScore > 0.
+2) Only claim “quick wins were identified” if quickWins.length > 0.
+3) If quickWins.length === 0:
+   - Say: “No specific quick wins were identified from the inputs provided.”
+   - If quickWinScore > 0, add: “Your quick win potential is low, so the plan focuses on the priorities below.”
+   - If quickWinScore === 0, add: “The plan focuses on the priorities below.”
+4) Ensure directional wording matches layout:
+   - If quick wins render below the summary, use “below,” not “above.”
+   - If there are no quick wins, do not reference quick wins at all.
+
+UI rules:
+- Hide the “Potential quick wins” section entirely when quickWins.length === 0.
+- If quickWinScore is displayed as 0, optionally show a small helper line under the score row (not in the card):
+  “Quick wins are shown only when the inputs suggest a near-term, actionable step.”
+
+PART C — PERSONALIZED SUMMARY: REWRITE THE CONTEXTLESS “FLAGGED ISSUE” LINE
+Replace robotic wording like:
+“Based on your goal of rent an apartment within a 3–6 months timeframe, we’ve organized 1 flagged issue for you.”
+with a natural, contextual summary.
+
+Required pattern:
+- Mention the goal + timeline in plain language.
+- Mention what issue(s) the user selected using real labels.
+- Explain what the plan is about (prioritization + next steps), without hype.
+
+Implementation:
+- Use state.selectedIssues and ISSUE_TYPES labels to generate a short list:
+  - If 1–3 issues: list them.
+  - If more than 3: show first 3 + “and X more.”
+Examples (do not copy verbatim, adapt):
+- “You’re preparing to rent an apartment in the next 3–6 months. You flagged: duplicate accounts. Below is a plan for what to review first.”
+- “You flagged 3 items: collections, high utilization, and incorrect balances/status. Below is a prioritized plan based on your goal and timeline.”
+
+Keep sentence case and avoid em dashes.
+
+PART D — HARD BAN: NO THIRD-PARTY PRODUCTS/SITES AND NO “GET REPORT FROM BUREAUS”
+Hard rules:
+- Do not mention any third-party sites or products (no annualcreditreport.com, Credit Karma, etc.).
+- Do not instruct the user to “get a report from the bureaus” or similar.
+- The only allowed positioning is TCP-led: “The Credit Pros can review your credit report with you.”
+
+1) Search the repo for external site/product names and remove them.
+2) Update “Your next 15 minutes” section to use TCP-led, compliant language.
+
+Required “Your next 15 minutes” content (3 bullets, tailored to goal/timeline):
+- “Schedule a review with The Credit Pros so we can review your credit report with you and walk through the items you selected here.”
+- “Before the review, write down the goal and timeline you chose so the plan stays focused on what matters most.”
+- “If you remember any specifics (creditor name, approximate amount, or when you first noticed it), note them. It helps the review move faster.”
+
+If timeline = “just exploring”, soften:
+- “If you want a deeper review, The Credit Pros can review your credit report with you and walk through the items you selected.”
+
+Do not mention “pull,” “bureaus,” or any third-party.
+
+PART E — FIX STYLING CONSISTENCY ON FINAL PAGE (ICONS, MARGINS, FONT SIZE/WEIGHT)
+Goal: all final-page sections must share consistent typography, spacing, and icon styling.
+
+1) Define a single reusable class set or wrapper component for final-page sections:
+- section container (card)
+- header row (icon + title)
+- body text size/line-height
+- list item spacing
+- label/value text styles
+
+2) Apply it to ALL final-page sections:
+- personalized summary
+- key observations
+- what to prioritize first
+- potential quick wins
+- likely longer-term items
+- DIY vs professional review guidance
+- your inputs
+- recommended next step
+- what this tool can and can't do
+- disclaimers
+
+3) Specifically fix “Likely longer-term items”:
+- Remove unintended bolding on the item titles if other sections are not bolded.
+- Restore normal body font size (must match other sections).
+- Ensure spacing/margins match other list sections.
+
+4) Ensure score cards also use consistent sizing and do not shrink when content changes.
+
+PART F — PREVENT FUTURE DRIFT (GUARDRAILS)
+1) Keep all summary/narrative strings generated in triage-narrative.ts and/or stored in triage-config.ts. Do not hardcode narrative strings in JSX.
+2) Add dev-only checks (console warnings only):
+- If quickWins.length === 0 AND summary contains the phrase “quick wins”, warn.
+- If summary contains “no quick wins” AND quickWinScore > 0, warn.
+- If any narrative contains “annualcreditreport” or “bureaus” or “Credit Karma”, warn.
+
+DELIVERABLE
+- Implement all changes.
+- Confirm: score cards show only number + label (no explainer text inside).
+- Confirm: summary never contradicts quickWinScore or quickWins list.
+- Confirm: no third-party sites/products are mentioned and no “get report from bureaus” language exists.
+- Confirm: “Likely longer-term items” styling matches the rest of the page.
+- Summarize which files were changed.

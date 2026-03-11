@@ -341,7 +341,7 @@ function getGoalReadinessItem(state: TriageState): PriorityItem {
       label: isTimeSensitive ? "Prepare for mortgage readiness" : "Build toward mortgage qualification",
       reason: "Mortgage underwriting reviews credit closely; addressing key items ahead of time may help.",
       nextSteps: [
-        "Pull your reports from all three bureaus and note any derogatory or unfamiliar items.",
+        "Review your reports and note any derogatory or unfamiliar items.",
         "Avoid opening new accounts or generating new inquiries until after your application.",
         "Stabilize credit card utilization below 30% if possible.",
         "Document any items that appear inaccurate and verify details before taking action.",
@@ -356,7 +356,7 @@ function getGoalReadinessItem(state: TriageState): PriorityItem {
         "Review your reports for recent delinquencies and high-balance accounts.",
         "Reduce utilization on revolving accounts if feasible before applying.",
         "Avoid new inquiries close to your planned application date.",
-        "Note any items that look inconsistent and verify with the reporting bureau.",
+        "Note any items that look inconsistent and verify the details.",
       ],
     };
   }
@@ -380,7 +380,7 @@ function getGoalReadinessItem(state: TriageState): PriorityItem {
         "Review current utilization across all cards; aim to reduce high balances where feasible.",
         "Check for any recent derogatory marks that may impact approval decisions.",
         "Avoid multiple applications in a short window to minimize inquiry impact.",
-        "Verify your report details are accurate and consistent across bureaus.",
+        "Verify your report details are accurate and consistent across all reports.",
       ],
     };
   }
@@ -388,7 +388,7 @@ function getGoalReadinessItem(state: TriageState): PriorityItem {
     label: isTimeSensitive ? "Take action on the items most relevant to your timeline" : "Build a staged credit improvement plan",
     reason: "A structured, step-by-step approach may help you make steady progress.",
     nextSteps: [
-      "Pull your reports and list the specific items you want to address.",
+      "List the specific items on your report that you want to address.",
       "Prioritize items by recency and potential impact on your goals.",
       "Set a monitoring cadence (monthly or quarterly) to track changes.",
       "Consider professional guidance if your situation involves multiple complex issues.",
@@ -422,15 +422,15 @@ function generatePriorityList(state: TriageState, scores: TriageScores): Priorit
     const hasStrongSignal = meaningfulDiscrepancy || possibleIncorrectData;
     const nextSteps: string[] = [];
     if (hasIssue(state.selectedIssues, "not-mine")) {
-      nextSteps.push("Document what you see (bureau, item name, dates) for each unfamiliar account.");
+      nextSteps.push("Document what you see (reporting source, item name, dates) for each unfamiliar account.");
       nextSteps.push("Verify details before taking formal follow-up actions.");
     }
     if (hasIssue(state.selectedIssues, "other-issue")) {
       nextSteps.push("Note which items appear to be reported incorrectly and what the discrepancy is.");
-      nextSteps.push("Gather supporting documentation before contacting the bureau or creditor.");
+      nextSteps.push("Gather supporting documentation before contacting the creditor or reporting agency.");
     }
     if (hasIssue(state.selectedIssues, "incorrect-info") || hasIssue(state.selectedIssues, "duplicates")) {
-      nextSteps.push("Compare the item details across all three bureaus to identify inconsistencies.");
+      nextSteps.push("Compare the item details across all reports to identify inconsistencies.");
     }
     if (nextSteps.length === 0) {
       nextSteps.push("Review the items you flagged and document any details that appear inconsistent.");

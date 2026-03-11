@@ -43,31 +43,41 @@ function countInSet(selected: string[], types: string[]): number {
   return selected.filter((s) => types.includes(s)).length;
 }
 
+function formatIssueList(selectedIssues: string[]): string {
+  const labels = selectedIssues.map((v) => issueLabel(v).toLowerCase());
+  if (labels.length <= 3) {
+    if (labels.length === 1) return labels[0];
+    if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+    return `${labels[0]}, ${labels[1]}, and ${labels[2]}`;
+  }
+  return `${labels[0]}, ${labels[1]}, ${labels[2]}, and ${labels.length - 3} more`;
+}
+
 function buildSummaryParagraph(state: TriageState, result: TriageResult): string {
   const parts: string[] = [];
   const gLabel = goalLabel(state.goal);
   const tLabel = timelineLabel(state.timeline);
-  const issueCount = state.selectedIssues.length;
+  const issueList = formatIssueList(state.selectedIssues);
 
   if (state.goal === "mortgage" && state.timeline === "asap") {
     parts.push(
-      `You indicated a time-sensitive mortgage goal (${tLabel}) with ${issueCount} issue${issueCount !== 1 ? "s" : ""} flagged on your report.`
+      `You indicated a time-sensitive mortgage goal (${tLabel}). You flagged: ${issueList}. Below is a prioritized plan based on your inputs.`
     );
   } else if (state.goal === "mortgage") {
     parts.push(
-      `You're working toward a mortgage goal with a ${tLabel.toLowerCase()} timeline and ${issueCount} issue${issueCount !== 1 ? "s" : ""} to consider.`
+      `You're working toward a mortgage goal with a ${tLabel.toLowerCase()} timeline. You flagged: ${issueList}. Below is a plan for what to review first.`
     );
   } else if (state.timeline === "asap") {
     parts.push(
-      `You have a time-sensitive goal — ${gLabel.toLowerCase()} — with ${issueCount} issue${issueCount !== 1 ? "s" : ""} that may need attention soon.`
+      `You have a time-sensitive goal, ${gLabel.toLowerCase()}, and flagged: ${issueList}. Below is a prioritized plan focused on near-term steps.`
     );
   } else if (state.timeline === "exploring") {
     parts.push(
-      `You're exploring general credit improvement options and have identified ${issueCount} area${issueCount !== 1 ? "s" : ""} to review.`
+      `You're exploring credit improvement options. You flagged: ${issueList}. Below is a plan to help you decide what to review first.`
     );
   } else {
     parts.push(
-      `Based on your goal of ${gLabel.toLowerCase()} within a ${tLabel.toLowerCase()} timeframe, we've organized ${issueCount} flagged issue${issueCount !== 1 ? "s" : ""} for you.`
+      `You're working toward ${gLabel.toLowerCase()} within a ${tLabel.toLowerCase()} timeframe. You flagged: ${issueList}. Below is a prioritized plan based on your goal and timeline.`
     );
   }
 
@@ -102,6 +112,7 @@ function buildSummaryParagraph(state: TriageState, result: TriageResult): string
 
 function buildNextStepParagraph(state: TriageState, result: TriageResult): string {
   const hasQuickWins = result.quickWins.length > 0;
+  const qwScore = result.scores.quickWinScore;
 
   if (result.recommendationType === "Professional Review") {
     if (state.goal === "mortgage" && state.timeline === "asap") {
@@ -110,21 +121,26 @@ function buildNextStepParagraph(state: TriageState, result: TriageResult): strin
     return "Based on the complexity of your situation, a professional review may help you develop a comprehensive and prioritized approach.";
   }
 
+  if (hasQuickWins) {
+    const suffix = result.recommendationType === "Mixed"
+      ? " Professional guidance may strengthen your overall plan."
+      : "";
+    return `Start with the quick wins identified below, then move to the priorities that follow.${suffix}`;
+  }
+
+  const noQwLine = qwScore > 0
+    ? "No specific quick wins were identified from the inputs provided. Your quick win potential is low, so the plan focuses on the priorities below."
+    : "No specific quick wins were identified from the inputs provided. The plan focuses on the priorities below.";
+
   if (result.recommendationType === "Mixed") {
-    return hasQuickWins
-      ? "Start with the quick wins identified below, then move to the priorities that follow. Professional guidance may strengthen your overall plan."
-      : "No quick wins were identified from the inputs provided. Start with the priorities below, and consider whether professional guidance could help.";
+    return `${noQwLine} Consider whether professional guidance could help.`;
   }
 
   if (state.timeline === "exploring") {
-    return hasQuickWins
-      ? "When you're ready to take action, the quick wins and priorities below can serve as a starting point for your credit improvement journey."
-      : "When you're ready to take action, the priorities below can serve as a starting point for your credit improvement journey.";
+    return "When you're ready to take action, the priorities below can serve as a starting point for your credit improvement journey.";
   }
 
-  return hasQuickWins
-    ? "Start with the quick wins identified below, then move to the priorities that follow."
-    : "No quick wins were identified from the inputs provided. Start with the priorities below.";
+  return noQwLine;
 }
 
 function buildCautionNote(state: TriageState, result: TriageResult): string | null {
@@ -175,43 +191,45 @@ function buildDynamicCTA(state: TriageState, result: TriageResult): NarrativeOut
   return { ...CTA_CONFIG.diy };
 }
 
-function buildNext15Minutes(state: TriageState, result: TriageResult): string[] {
-  const bullets: string[] = [];
-  const hasUtil = hasIssue(state.selectedIssues, "high-utilization");
-  const hasDiscrepancy = state.selectedIssues.some((i) => DISCREPANCY_ISSUE_TYPES.includes(i));
-  const hasDerogatory = state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i));
+function buildNext15Minutes(state: TriageState, _result: TriageResult): string[] {
+  const isExploring = state.timeline === "exploring";
 
-  bullets.push("Pull your reports from annualcreditreport.com and list the exact items you selected in this tool.");
+  const bullet1 = isExploring
+    ? "If you want a deeper review, The Credit Pros can review your credit report with you and walk through the items you selected."
+    : "Schedule a review with The Credit Pros so we can review your credit report with you and walk through the items you selected here.";
 
-  if (hasDiscrepancy && hasDerogatory) {
-    bullets.push("Separate your items into two groups: those that look unfamiliar or inconsistent, and those that are derogatory but appear accurate.");
-  } else if (hasDiscrepancy) {
-    bullets.push("Confirm what appears accurate versus what looks unfamiliar or inconsistent on each report.");
-  } else if (hasDerogatory) {
-    bullets.push("For each derogatory item, note the creditor, status, and date last reported so you can plan next steps.");
-  } else {
-    bullets.push("Review each item you flagged and note which details look consistent versus which may need a closer look.");
+  const bullet2 = "Before the review, write down the goal and timeline you chose so the plan stays focused on what matters most.";
+
+  const bullet3 = "If you remember any specifics (creditor name, approximate amount, or when you first noticed it), note them. It helps the review move faster.";
+
+  return [bullet1, bullet2, bullet3];
+}
+
+function runNarrativeGuardrails(output: NarrativeOutput, result: TriageResult): void {
+  if (import.meta.env.DEV) {
+    const allText = [output.summaryParagraph, output.nextStepParagraph, ...output.next15Minutes].join(" ");
+    if (result.quickWins.length === 0 && /quick wins/i.test(allText) && !/no specific quick wins/i.test(allText)) {
+      console.warn("[Narrative Guardrail] Summary references 'quick wins' but quickWins.length === 0");
+    }
+    if (/no.*quick wins/i.test(allText) && result.scores.quickWinScore > 0 && result.quickWins.length > 0) {
+      console.warn("[Narrative Guardrail] Summary says 'no quick wins' but quickWinScore > 0 and quickWins exist");
+    }
+    if (/annualcreditreport|credit\s*karma|bureaus?\b/i.test(allText)) {
+      console.warn("[Narrative Guardrail] Narrative contains banned term (third-party site or 'bureau')");
+    }
   }
-
-  if (hasUtil) {
-    bullets.push("Choose one near-term action: review your highest-utilization card and identify whether a balance reduction is feasible before your next statement closing date.");
-  } else if (state.timeline === "asap" || state.timeline === "3-6mo") {
-    bullets.push("Choose one near-term action from the priorities below that aligns with your timeline and start gathering documentation today.");
-  } else {
-    bullets.push("Pick one priority from the plan below and take the first step — even a small action builds momentum.");
-  }
-
-  return bullets;
 }
 
 export function buildNarrativeAndPlan(state: TriageState, result: TriageResult): NarrativeOutput {
-  return {
+  const output: NarrativeOutput = {
     summaryParagraph: buildSummaryParagraph(state, result),
     nextStepParagraph: buildNextStepParagraph(state, result),
     cautionNote: buildCautionNote(state, result),
     dynamicCTA: buildDynamicCTA(state, result),
     next15Minutes: buildNext15Minutes(state, result),
   };
+  runNarrativeGuardrails(output, result);
+  return output;
 }
 
 export function buildInputsRecap(state: TriageState): { label: string; value: string }[] {

@@ -1253,18 +1253,18 @@ function Step6Results({
           <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto">
             <div className="p-3 bg-white rounded-lg">
               <Target className="h-4 w-4 text-primary mx-auto mb-1" />
-              <div className="text-xl font-bold text-foreground">{result.scores.urgencyScore}</div>
-              <div className="text-[10px] text-muted-foreground">Urgency</div>
+              <div className="text-2xl font-bold text-foreground">{result.scores.urgencyScore}</div>
+              <div className="text-xs text-muted-foreground">Urgency</div>
             </div>
             <div className="p-3 bg-white rounded-lg">
               <Zap className="h-4 w-4 text-green-600 mx-auto mb-1" />
-              <div className="text-xl font-bold text-foreground">{result.scores.quickWinScore}</div>
-              <div className="text-[10px] text-muted-foreground">{COPY.labels.quickWinPotential}</div>
-              {result.quickWins.length === 0 && (
-                <div className="text-[9px] text-muted-foreground/70 mt-1">Quick wins are shown only when the inputs suggest a near-term, actionable step.</div>
-              )}
+              <div className="text-2xl font-bold text-foreground">{result.scores.quickWinScore}</div>
+              <div className="text-xs text-muted-foreground">{COPY.labels.quickWinPotential}</div>
             </div>
           </div>
+          {result.quickWins.length === 0 && (
+            <p className="text-xs text-muted-foreground/70 mt-3">Quick wins are shown only when the inputs suggest a near-term, actionable step.</p>
+          )}
         </CardContent>
       </Card>
 
@@ -1400,17 +1400,19 @@ function Step6Results({
       {result.longerTermItems.length > 0 && (
         <Card className="border border-border mb-6" data-testid="section-longer-term">
           <CardContent className="p-6">
-            <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
+            <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
               <Clock className="h-5 w-5 text-secondary" /> {COPY.sectionHeadings.longerTermItems}
             </h3>
-            <p className="text-xs text-muted-foreground mb-4">{result.likelyLongerTermCategory}</p>
+            {result.likelyLongerTermCategory && (
+              <p className="text-sm text-muted-foreground mb-4">{result.likelyLongerTermCategory}</p>
+            )}
             <div className="space-y-3">
               {result.longerTermItems.map((p, i) => (
-                <div key={i} className="flex items-start gap-3">
+                <div key={i} className="flex items-start gap-3 p-4 bg-muted/30 rounded-lg">
                   <Clock className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-medium text-foreground">{p.label}</p>
-                    <p className="text-sm text-muted-foreground">{p.reason}</p>
+                    <p className="text-sm font-medium text-foreground">{p.label}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{p.reason}</p>
                   </div>
                 </div>
               ))}

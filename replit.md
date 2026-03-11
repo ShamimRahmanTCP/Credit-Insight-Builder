@@ -111,27 +111,29 @@ Reasoning snippets split three ways:
 ## Narrative Builder (triage-narrative.ts)
 buildNarrativeAndPlan(state, result) returns:
 - summaryParagraph: varies by goal+timeline+issue mix
-- nextStepParagraph: conditional on quickWins.length — uses "below" not "above"; shows "No quick wins identified" when empty
+- nextStepParagraph: conditional on quickWins.length AND quickWinScore — uses "below" not "above"; uses "No specific quick wins" (not "No quick wins") when empty; adds "potential is low" qualifier when score > 0 but no items
 - cautionNote: shown for mortgage+ASAP+complex or bankruptcy/repo
 - dynamicCTA: { primaryText, secondaryText, helperText } — varies by situation
-- next15Minutes: string[] — 3 tailored bullets based on goal + top category + issue types
+- next15Minutes: string[] — 3 TCP-led bullets (schedule review, write down goal/timeline, note specifics); softened for "exploring" timeline
+- summaryParagraph: lists actual issue labels via formatIssueList() (not generic "N flagged issues")
+- Dev-only guardrails: console.warn if quickWins/narrative are inconsistent or if banned terms appear
 
 ## Priority Items (PriorityItem)
 Each priority includes `nextSteps?: string[]` with 2–4 concrete action bullets:
-- Discrepancy items: document what you see, verify details, compare across bureaus
+- Discrepancy items: document what you see, verify details, compare across reports
 - Utilization: identify highest cards, reduce if feasible, monitor statement dates
 - Derogatory: list creditor/amount/status/date, confirm accuracy, document inconsistencies
 - Goal readiness: goal-specific checklists (mortgage/auto/rent/credit-card/general) vary by timeline
 
 ## Results Page Layout (Step 6, top to bottom)
-1. Summary card (bucket, urgency, quick win scores)
+1. Summary card (bucket label, urgency/quick win scores — number+label only, no explainer text inside cards; helper text outside cards when no quick wins)
 2. Personalized summary (narrative + next steps)
 3. Key observations (reasoning snippets)
 4. How to use this plan (references "below")
-5. Your next 15 minutes (3 tailored action bullets)
+5. Your next 15 minutes (3 TCP-led action bullets)
 6. Priorities (with sub-step checklists)
-7. Quick wins (hidden when empty; helper text shown when score=0)
-8. Longer-term items
+7. Quick wins (hidden when empty)
+8. Longer-term items (matching styling: p-4 bg-muted/30 rounded-lg)
 9. DIY vs professional guidance
 10. Inputs recap
 11. CTA
@@ -148,8 +150,9 @@ Each priority includes `nextSteps?: string[]` with 2–4 concrete action bullets
 - **No default "dispute" language** — actions framed as review → document → verify → decide next steps
 - "Dispute" only appears in neutral educational context (education page formal process section)
 - Developer comment in triage-config.ts lists terms to avoid (guarantee, remove, delete, fix fast, instant, dispute everything)
+- **No third-party sites/products** — no annualcreditreport.com, Credit Karma, or "bureau" references in triage tool
 - "How to use this plan" educational panel on results page (above priorities, references "below")
-- "Your next 15 minutes" actionable section with 3 tailored bullets
+- "Your next 15 minutes" TCP-led section with 3 compliant bullets
 
 ## Demo Mode
 - Toggle in navbar enables sample profile prefill on landing page (3 profiles: Mortgage urgency, Rental urgency, General improvement)
