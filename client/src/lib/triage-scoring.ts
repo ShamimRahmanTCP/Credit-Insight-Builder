@@ -521,6 +521,49 @@ function generatePriorityList(state: TriageState, _scores: TriageScores): Priori
   return slots.slice(0, 3);
 }
 
+function getFallbackQuickWin(state: TriageState): PriorityItem | null {
+  const meaningfulDiscrepancy = state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    if (issueType === "not-mine") return isConfidenceMeaningful(d.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceMeaningful(d.reportingIncorrectConfidence);
+    if (issueType === "incorrect-info" || issueType === "duplicates") return isPossiblyIncorrect(d.reportAccuracy);
+    return false;
+  });
+
+  if (meaningfulDiscrepancy) {
+    return {
+      label: "Document one specific inconsistency for follow-up",
+      reason: "When you can point to a specific, documented inconsistency, it is easier to decide an appropriate next step.",
+    };
+  }
+
+  const possibleIncorrectData = state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    return isPossiblyIncorrect(d.reportAccuracy) || isPossiblyIncorrect(d.balanceReportingAccuracy);
+  });
+
+  if (possibleIncorrectData) {
+    return {
+      label: "Pick one item marked uncertain and verify the details",
+      reason: "Focusing on one uncertain item can help you clarify what is accurate before deciding next steps.",
+    };
+  }
+
+  if (hasIssue(state.selectedIssues, "high-utilization")) {
+    return {
+      label: "Identify the card with the highest utilization",
+      reason: "Knowing which card is driving utilization can help you choose practical next steps.",
+    };
+  }
+
+  return {
+    label: "Write down the most recent item you flagged and confirm status",
+    reason: "A single confirmed detail can help you prioritize what to do next.",
+  };
+}
+
 function generateQuickWins(state: TriageState, quickWinScore: number): PriorityItem[] {
   if (quickWinScore < 20) return [];
   const items: PriorityItem[] = [];
@@ -592,6 +635,11 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
       label: "Prioritize recently reported items flagged as potentially inaccurate",
       reason: "More recent items that may be inaccurate could be higher-impact candidates for review.",
     });
+  }
+
+  if (quickWinScore >= 20 && items.length === 0) {
+    const fallback = getFallbackQuickWin(state);
+    if (fallback) items.push(fallback);
   }
 
   return items.slice(0, 3);

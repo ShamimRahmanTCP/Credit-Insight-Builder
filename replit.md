@@ -113,11 +113,12 @@ NarrativeOutput now contains:
 - scoreExplanation: { urgencyTitle, urgencyBullets[], quickWinTitle, quickWinBullets[] } - deterministic, template-driven from COPY.results
   - urgencyBullets: always goal+timeline, issue count (singular/plural grammar), optional severe items with formatListWithAnd
   - quickWinBullets: always exactly 3 (utilization, discrepancy, possible-incorrect), each with positive/negative variant
-  - Titles: "Why urgency is high/low" and "Why quick win potential is high/low" based on score thresholds (50, 20)
-- nextStepParagraph: deterministic, no creative writing
-  - quickWins.length > 0: "Start with the quick wins identified below..."
-  - quickWinScore > 0, no items: "No clear near-term quick wins were surfaced. Your quick win potential appears low..."
-  - quickWinScore === 0: "No clear near-term quick wins were surfaced. The plan focuses on the priorities below."
+  - Titles: "Why urgency is high/low" and "Why quick win potential is high/moderate/low"
+  - Quick win title derived from quickWinLevel(result): high (quickWins.length > 0), medium (score >= 20, no items), low (score < 20)
+- nextStepParagraph: deterministic, no creative writing, uses quickWinLevel:
+  - high: "Start with the quick wins identified below..."
+  - medium: "Your quick win potential is moderate, but no clear near-term quick wins were surfaced..."
+  - low: "Your quick win potential appears low, so the plan focuses on the priorities below."
 - cautionNote: shown for mortgage+ASAP+complex or bankruptcy/repo
 - dynamicCTA: { primaryText, secondaryText, helperText } varies by situation
 - nextStepsTitle: "Your next steps" (from COPY.results)
@@ -126,8 +127,14 @@ NarrativeOutput now contains:
 - Dev-only guardrails: warn if "quick wins identified below" but quickWins.length === 0; warn if banned terms appear
 
 Helper functions:
+- quickWinLevel(result): "high" (items > 0), "medium" (score >= 20, no items), "low" (score < 20)
 - formatListWithAnd(items): 1="x", 2="x and y", 3+="x, y, and z"
 - replaceTokens(template, tokens): deterministic {TOKEN} replacement
+
+## Quick Win Fallback (triage-scoring.ts)
+When quickWinScore >= 20 but existing logic produces 0 quick wins, getFallbackQuickWin() adds ONE safe item:
+Priority order: (A) meaningful discrepancy → document inconsistency, (B) possible incorrect data → verify uncertain item, (C) high-utilization selected → identify highest card, (D) generic → write down most recent flagged item.
+Result: quickWinScore >= 20 always yields at least 1 quick win item.
 
 ## Priority Items (PriorityItem)
 Exactly 3 priorities always returned. Goal readiness is always the 3rd item.

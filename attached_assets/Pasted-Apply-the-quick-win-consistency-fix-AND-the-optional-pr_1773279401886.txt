@@ -1,0 +1,91 @@
+Apply the quick-win consistency fix AND the optional product improvement so “moderate” quick-win signals surface at least one actionable item when appropriate. Do not change SCORING weights/thresholds. Front-end only.
+
+FILES TO EDIT
+- client/src/lib/triage-config.ts
+- client/src/lib/triage-narrative.ts
+- client/src/lib/triage-scoring.ts
+
+PART A — triage-config.ts: ADD A MEDIUM QUICK WIN TITLE
+In COPY.results, add:
+- quickWinWhyTitleMedium: "Why quick win potential is moderate"
+
+Keep existing:
+- quickWinWhyTitleHigh
+- quickWinWhyTitleLow
+
+PART B — triage-narrative.ts: SINGLE DERIVED quickWinLevel USED CONSISTENTLY
+1) Add:
+function quickWinLevel(result: TriageResult): "high" | "medium" | "low"
+
+Rules:
+- if result.quickWins.length > 0 => "high"
+- else if result.scores.quickWinScore >= 20 => "medium"
+- else => "low"
+
+2) Use it for quick win title:
+- high => quickWinWhyTitleHigh
+- medium => quickWinWhyTitleMedium
+- low => quickWinWhyTitleLow
+
+3) Update nextStepParagraph:
+- If quickWins.length > 0:
+  "Start with the quick wins identified below, then move to the priorities that follow."
+- Else if result.scores.quickWinScore >= 20:
+  "Your quick win potential is moderate, but no clear near-term quick wins were surfaced from the inputs provided. The plan focuses on the priorities below."
+- Else:
+  "Your quick win potential appears low, so the plan focuses on the priorities below."
+
+No “high vs low” contradictions allowed.
+
+PART C — triage-scoring.ts: OPTIONAL PRODUCT IMPROVEMENT (SURFACE 1 QUICK WIN FOR MODERATE)
+Problem:
+quickWinScore can be >= 20 while quickWins[] is empty (so the UI feels unhelpful).
+
+Goal:
+If quickWinScore >= 20 and quickWins[] would otherwise be empty, surface ONE safe, compliant, input-driven “quick win” item.
+
+Rules:
+- Do NOT add quick wins when quickWinScore < 20.
+- Do NOT invent actions unrelated to selected issues.
+- Keep compliance-safe language (no promises, no default disputing).
+- Prefer documentation/verification and utilization review steps.
+- Never mention third parties or bureaus.
+
+Implementation:
+1) Keep existing generateQuickWins() logic first.
+2) After existing logic computes `items`, add a fallback block:
+
+If (quickWinScore >= 20 && items.length === 0):
+  choose ONE fallback quick win based on strongest signal present:
+
+Fallback selection priority:
+A) If meaningful discrepancy signal exists:
+   (not-mine confidence high/medium OR other-issue confidence high/medium OR incorrect-info/duplicates reportAccuracy inaccurate/not-sure)
+   Add:
+   label: "Document one specific inconsistency for follow-up"
+   reason: "When you can point to a specific, documented inconsistency, it is easier to decide an appropriate next step."
+
+B) Else if possible incorrect data exists (any reportAccuracy/balanceReportingAccuracy inaccurate/not-sure):
+   Add:
+   label: "Pick one item marked uncertain and verify the details"
+   reason: "Focusing on one uncertain item can help you clarify what is accurate before deciding next steps."
+
+C) Else if high-utilization selected (even if not ‘high’ bucket):
+   Add:
+   label: "Identify the card with the highest utilization"
+   reason: "Knowing which card is driving utilization can help you choose practical next steps."
+
+D) Else:
+   Add:
+   label: "Write down the most recent item you flagged and confirm status"
+   reason: "A single confirmed detail can help you prioritize what to do next."
+
+Only add one item. Do not add more.
+
+3) Ensure the fallback quick win uses sentence case, short sentences, no em dashes.
+
+DELIVERABLE / ACCEPTANCE
+- If quickWinScore >= 20, quickWins.length should be at least 1 (unless there is truly no signal; in that case the fallback provides 1 generic-but-relevant item).
+- Title/paragraph for quick wins must be consistent (high/medium/low).
+- No third-party/bureau language introduced.
+- No promises or default disputing language introduced.

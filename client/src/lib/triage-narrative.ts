@@ -70,12 +70,20 @@ function replaceTokens(template: string, tokens: Record<string, string>): string
 
 const SEVERE_ISSUE_TYPES = ["collections", "charge-offs", "repossession", "bankruptcy"];
 
+function quickWinLevel(result: TriageResult): "high" | "medium" | "low" {
+  if (result.quickWins.length > 0) return "high";
+  if (result.scores.quickWinScore >= 20) return "medium";
+  return "low";
+}
+
 function buildScoreExplanation(state: TriageState, result: TriageResult): ScoreExplanation {
   const r = COPY.results;
 
   const urgencyTitle = result.scores.urgencyScore >= 50 ? r.urgencyWhyTitleHigh : r.urgencyWhyTitleLow;
-  const quickWinHigh = result.scores.quickWinScore >= 20 && result.quickWins.length > 0;
-  const quickWinTitle = quickWinHigh ? r.quickWinWhyTitleHigh : r.quickWinWhyTitleLow;
+  const qwLevel = quickWinLevel(result);
+  const quickWinTitle = qwLevel === "high" ? r.quickWinWhyTitleHigh
+    : qwLevel === "medium" ? r.quickWinWhyTitleMedium
+    : r.quickWinWhyTitleLow;
 
   const urgencyBullets: string[] = [];
 
@@ -143,18 +151,17 @@ function buildScoreExplanation(state: TriageState, result: TriageResult): ScoreE
 }
 
 function buildNextStepParagraph(_state: TriageState, result: TriageResult): string {
-  const hasQuickWins = result.quickWins.length > 0;
-  const qwScore = result.scores.quickWinScore;
+  const level = quickWinLevel(result);
 
-  if (hasQuickWins) {
+  if (level === "high") {
     return "Start with the quick wins identified below, then move to the priorities that follow.";
   }
 
-  if (qwScore > 0) {
-    return "No clear near-term quick wins were surfaced. Your quick win potential appears low, so the plan focuses on the priorities below.";
+  if (level === "medium") {
+    return "Your quick win potential is moderate, but no clear near-term quick wins were surfaced from the inputs provided. The plan focuses on the priorities below.";
   }
 
-  return "No clear near-term quick wins were surfaced. The plan focuses on the priorities below.";
+  return "Your quick win potential appears low, so the plan focuses on the priorities below.";
 }
 
 function buildCautionNote(state: TriageState, result: TriageResult): string | null {
@@ -211,7 +218,7 @@ function runNarrativeGuardrails(output: NarrativeOutput, result: TriageResult): 
       console.warn("[Narrative Guardrail] nextStepParagraph says 'quick wins identified below' but quickWins.length === 0");
     }
     if (result.scores.quickWinScore >= 20 && result.quickWins.length === 0) {
-      console.warn("[Narrative Guardrail] quickWinScore >= 20 but quickWins.length === 0. Title will show 'low' to avoid contradiction.");
+      console.warn("[Narrative Guardrail] quickWinScore >= 20 but quickWins.length === 0. Title will show 'moderate'.");
     }
     const allText = [output.nextStepParagraph, ...output.nextStepsBullets, output.optionalHelpLine].join(" ");
     if (/annualcreditreport|credit\s*karma|bureaus?\b/i.test(allText)) {

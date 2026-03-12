@@ -60,6 +60,7 @@ export const COPY = {
     urgencyWhyTitleLow: "Why urgency is low",
 
     quickWinWhyTitleHigh: "Why quick win potential is high",
+    quickWinWhyTitleMedium: "Why quick win potential is moderate",
     quickWinWhyTitleLow: "Why quick win potential is low",
 
     urgencyBullets: {
