@@ -431,6 +431,7 @@ function getDiscrepancyPriorityItem(state: TriageState): PriorityItem {
     nextSteps.push("Review the items you flagged and document any details that appear inconsistent.");
     nextSteps.push("Verify accuracy before deciding on next steps.");
   }
+  nextSteps.push("If you confirm a specific, documented inconsistency, you can consider the formal dispute process as one option for follow-up.");
   return {
     label: "Review potential reporting discrepancies",
     reason: hasStrongSignal

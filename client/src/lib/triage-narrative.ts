@@ -6,14 +6,22 @@ import {
   DISCREPANCY_ISSUE_TYPES,
   DEROGATORY_ISSUE_TYPES,
   CTA_CONFIG,
+  COPY,
   isPossiblyIncorrect,
   isConfidenceStrong,
   isConfidenceMeaningful,
 } from "./triage-config";
 import type { TriageResult } from "./triage-scoring";
 
+export interface ScoreExplanation {
+  urgencyTitle: string;
+  urgencyBullets: string[];
+  quickWinTitle: string;
+  quickWinBullets: string[];
+}
+
 export interface NarrativeOutput {
-  summaryParagraph: string;
+  scoreExplanation: ScoreExplanation;
   nextStepParagraph: string;
   cautionNote: string | null;
   dynamicCTA: {
@@ -21,7 +29,9 @@ export interface NarrativeOutput {
     secondaryText: string;
     helperText: string;
   };
-  next15Minutes: string[];
+  nextStepsTitle: string;
+  nextStepsBullets: string[];
+  optionalHelpLine: string;
 }
 
 function goalLabel(goal: string): string {
@@ -44,17 +54,65 @@ function countInSet(selected: string[], types: string[]): number {
   return selected.filter((s) => types.includes(s)).length;
 }
 
-function formatIssueList(selectedIssues: string[]): string {
-  const labels = selectedIssues.map((v) => issueLabel(v).toLowerCase());
-  if (labels.length <= 3) {
-    if (labels.length === 1) return labels[0];
-    if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
-    return `${labels[0]}, ${labels[1]}, and ${labels[2]}`;
-  }
-  return `${labels[0]}, ${labels[1]}, ${labels[2]}, and ${labels.length - 3} more`;
+function formatListWithAnd(items: string[]): string {
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
-function detectSignals(state: TriageState) {
+function replaceTokens(template: string, tokens: Record<string, string>): string {
+  let result = template;
+  for (const [key, value] of Object.entries(tokens)) {
+    result = result.replace(`{${key}}`, value);
+  }
+  return result;
+}
+
+const SEVERE_ISSUE_TYPES = ["collections", "charge-offs", "repossession", "bankruptcy"];
+
+function buildScoreExplanation(state: TriageState, result: TriageResult): ScoreExplanation {
+  const r = COPY.results;
+
+  const urgencyTitle = result.scores.urgencyScore >= 50 ? r.urgencyWhyTitleHigh : r.urgencyWhyTitleLow;
+  const quickWinHigh = result.scores.quickWinScore >= 20 && result.quickWins.length > 0;
+  const quickWinTitle = quickWinHigh ? r.quickWinWhyTitleHigh : r.quickWinWhyTitleLow;
+
+  const urgencyBullets: string[] = [];
+
+  urgencyBullets.push(replaceTokens(r.urgencyBullets.goalTimeline, {
+    GOAL: goalLabel(state.goal).toLowerCase(),
+    TIMELINE: timelineLabel(state.timeline).toLowerCase(),
+  }));
+
+  if (state.selectedIssues.length === 1) {
+    urgencyBullets.push(r.urgencyBullets.issueCountOne);
+  } else {
+    urgencyBullets.push(replaceTokens(r.urgencyBullets.issueCountMany, {
+      ISSUE_COUNT: String(state.selectedIssues.length),
+    }));
+  }
+
+  const severeItems = state.selectedIssues.filter((i) => SEVERE_ISSUE_TYPES.includes(i));
+  if (severeItems.length > 0) {
+    const severeList = formatListWithAnd(severeItems.map((i) => issueLabel(i).toLowerCase()));
+    const template = severeItems.length === 1 ? r.urgencyBullets.severeItemsOne : r.urgencyBullets.severeItemsMany;
+    urgencyBullets.push(replaceTokens(template, { SEVERE_LIST: severeList }));
+  }
+
+  const quickWinBullets: string[] = [];
+
+  const utilDetail = state.issueDetails["high-utilization"];
+  const utilizationHigh = hasIssue(state.selectedIssues, "high-utilization") &&
+    (utilDetail?.utilizationLevel === "50-75" || utilDetail?.utilizationLevel === "75+");
+
+  if (utilizationHigh) {
+    const utilLevelMap: Record<string, string> = { "50-75": "50-75%", "75+": "75%+" };
+    const utilLevel = utilLevelMap[utilDetail?.utilizationLevel ?? ""] ?? utilDetail?.utilizationLevel ?? "";
+    quickWinBullets.push(replaceTokens(r.quickWinBullets.utilHigh, { UTIL_LEVEL: utilLevel }));
+  } else {
+    quickWinBullets.push(r.quickWinBullets.utilNotHigh);
+  }
+
   const meaningfulDiscrepancy = state.selectedIssues.some((issueType) => {
     const d = state.issueDetails[issueType];
     if (!d) return false;
@@ -63,123 +121,40 @@ function detectSignals(state: TriageState) {
     return false;
   });
 
+  if (meaningfulDiscrepancy) {
+    quickWinBullets.push(r.quickWinBullets.discrepancyStrong);
+  } else {
+    quickWinBullets.push(r.quickWinBullets.discrepancyWeak);
+  }
+
   const possibleIncorrectData = state.selectedIssues.some((issueType) => {
     const d = state.issueDetails[issueType];
     if (!d) return false;
     return isPossiblyIncorrect(d.reportAccuracy) || isPossiblyIncorrect(d.balanceReportingAccuracy);
   });
 
-  const derogatorySelected = state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i));
-
-  const utilDetail = state.issueDetails["high-utilization"];
-  const utilizationHigh = hasIssue(state.selectedIssues, "high-utilization") &&
-    (utilDetail?.utilizationLevel === "50-75" || utilDetail?.utilizationLevel === "75+");
-
-  return { meaningfulDiscrepancy, possibleIncorrectData, derogatorySelected, utilizationHigh };
-}
-
-function buildSignalSentences(signals: ReturnType<typeof detectSignals>): string[] {
-  const sentences: string[] = [];
-  if (signals.meaningfulDiscrepancy) {
-    sentences.push("Some items on your report may be unfamiliar or inconsistent. Documenting and verifying these details can help clarify what may need follow-up.");
-  }
-  if (signals.possibleIncorrectData) {
-    sentences.push("Based on your inputs, some reported information may be inaccurate or incomplete. A closer review may help determine what steps to take.");
-  }
-  if (signals.derogatorySelected) {
-    sentences.push("Derogatory items benefit from a staged plan organized by age, status, and potential impact.");
-  }
-  if (signals.utilizationHigh) {
-    sentences.push("Your balances relative to your credit limits may be a practical area to address, depending on account details.");
-  }
-  return sentences;
-}
-
-function buildTopSignalNextStep(signals: ReturnType<typeof detectSignals>): string {
-  if (signals.utilizationHigh) {
-    return "Next step: note which cards carry the highest utilization and whether balances have been rising or falling.";
-  }
-  if (signals.derogatorySelected) {
-    return "Next step: list each derogatory item with creditor name, amount, status, and date last reported.";
-  }
-  if (signals.meaningfulDiscrepancy) {
-    return "Next step: write down what looks unfamiliar and when you first noticed it.";
-  }
-  if (signals.possibleIncorrectData) {
-    return "Next step: pick one item and note what looks accurate versus what seems uncertain.";
-  }
-  return "Next step: pick one item and note what looks accurate versus what seems uncertain.";
-}
-
-function buildSummaryParagraph(state: TriageState, _result: TriageResult): string {
-  const parts: string[] = [];
-  const gLabel = goalLabel(state.goal);
-  const tLabel = timelineLabel(state.timeline);
-  const issueList = formatIssueList(state.selectedIssues);
-
-  if (state.goal === "mortgage" && state.timeline === "asap") {
-    parts.push(
-      `You indicated a time-sensitive mortgage goal (${tLabel}). You flagged: ${issueList}. Below is a prioritized plan based on your inputs.`
-    );
-  } else if (state.goal === "mortgage") {
-    parts.push(
-      `You're working toward a mortgage goal with a ${tLabel.toLowerCase()} timeline. You flagged: ${issueList}. Below is a plan for what to review first.`
-    );
-  } else if (state.timeline === "asap") {
-    parts.push(
-      `You have a time-sensitive goal, ${gLabel.toLowerCase()}, and flagged: ${issueList}. Below is a prioritized plan focused on near-term steps.`
-    );
-  } else if (state.timeline === "exploring") {
-    parts.push(
-      `You're exploring credit improvement options. You flagged: ${issueList}. Below is a plan to help you decide what to review first.`
-    );
+  if (possibleIncorrectData) {
+    quickWinBullets.push(r.quickWinBullets.possibleIncorrect);
   } else {
-    parts.push(
-      `You're working toward ${gLabel.toLowerCase()} within a ${tLabel.toLowerCase()} timeframe. You flagged: ${issueList}. Below is a prioritized plan based on your goal and timeline.`
-    );
+    quickWinBullets.push(r.quickWinBullets.noPossibleIncorrect);
   }
 
-  const signals = detectSignals(state);
-  const signalSentences = buildSignalSentences(signals);
-  if (signalSentences.length > 0) {
-    parts.push(...signalSentences.slice(0, 2));
-    parts.push(buildTopSignalNextStep(signals));
-  }
-
-  return parts.join(" ");
+  return { urgencyTitle, urgencyBullets, quickWinTitle, quickWinBullets };
 }
 
-function buildNextStepParagraph(state: TriageState, result: TriageResult): string {
+function buildNextStepParagraph(_state: TriageState, result: TriageResult): string {
   const hasQuickWins = result.quickWins.length > 0;
   const qwScore = result.scores.quickWinScore;
 
-  if (result.recommendationType === "Professional Review") {
-    if (state.goal === "mortgage" && state.timeline === "asap") {
-      return "Given your time-sensitive mortgage goal, a professional review may help you prioritize the most impactful steps and develop a targeted strategy.";
-    }
-    return "Based on the complexity of your situation, a professional review may help you develop a comprehensive and prioritized approach.";
-  }
-
   if (hasQuickWins) {
-    const suffix = result.recommendationType === "Mixed"
-      ? " Professional guidance may strengthen your overall plan."
-      : "";
-    return `Start with the quick wins identified below, then move to the priorities that follow.${suffix}`;
+    return "Start with the quick wins identified below, then move to the priorities that follow.";
   }
 
-  const noQwLine = qwScore > 0
-    ? "No clear near-term quick wins were identified from the inputs provided. Your quick win potential appears low, so this plan focuses on the priorities below."
-    : "No specific quick wins were identified from the inputs provided. The plan focuses on the priorities below.";
-
-  if (result.recommendationType === "Mixed") {
-    return `${noQwLine} Consider whether professional guidance could help.`;
+  if (qwScore > 0) {
+    return "No clear near-term quick wins were surfaced. Your quick win potential appears low, so the plan focuses on the priorities below.";
   }
 
-  if (state.timeline === "exploring") {
-    return "When you're ready to take action, the priorities below can serve as a starting point for your credit improvement journey.";
-  }
-
-  return noQwLine;
+  return "No clear near-term quick wins were surfaced. The plan focuses on the priorities below.";
 }
 
 function buildCautionNote(state: TriageState, result: TriageResult): string | null {
@@ -230,29 +205,15 @@ function buildDynamicCTA(state: TriageState, result: TriageResult): NarrativeOut
   return { ...CTA_CONFIG.diy };
 }
 
-function buildNext15Minutes(state: TriageState, _result: TriageResult): string[] {
-  const isExploring = state.timeline === "exploring";
-
-  const bullet1 = isExploring
-    ? "If you want a deeper review, The Credit Pros can review your credit report with you and walk through the items you selected."
-    : "Schedule a review with The Credit Pros so we can review your credit report with you and walk through the items you selected here.";
-
-  const bullet2 = "Before the review, write down the goal and timeline you chose so the plan stays focused on what matters most.";
-
-  const bullet3 = "If you remember any specifics (creditor name, approximate amount, or when you first noticed it), note them. It helps the review move faster.";
-
-  return [bullet1, bullet2, bullet3];
-}
-
 function runNarrativeGuardrails(output: NarrativeOutput, result: TriageResult): void {
   if (import.meta.env.DEV) {
-    const allText = [output.summaryParagraph, output.nextStepParagraph, ...output.next15Minutes].join(" ");
-    if (result.quickWins.length === 0 && /quick wins/i.test(allText) && !/no (specific|clear near-term) quick wins/i.test(allText)) {
-      console.warn("[Narrative Guardrail] Summary references 'quick wins' but quickWins.length === 0");
+    if (result.quickWins.length === 0 && /quick wins identified below/i.test(output.nextStepParagraph)) {
+      console.warn("[Narrative Guardrail] nextStepParagraph says 'quick wins identified below' but quickWins.length === 0");
     }
-    if (/no.*quick wins/i.test(allText) && result.scores.quickWinScore > 0 && result.quickWins.length > 0) {
-      console.warn("[Narrative Guardrail] Summary says 'no quick wins' but quickWinScore > 0 and quickWins exist");
+    if (result.scores.quickWinScore >= 20 && result.quickWins.length === 0) {
+      console.warn("[Narrative Guardrail] quickWinScore >= 20 but quickWins.length === 0. Title will show 'low' to avoid contradiction.");
     }
+    const allText = [output.nextStepParagraph, ...output.nextStepsBullets, output.optionalHelpLine].join(" ");
     if (/annualcreditreport|credit\s*karma|bureaus?\b/i.test(allText)) {
       console.warn("[Narrative Guardrail] Narrative contains banned term (third-party site or 'bureau')");
     }
@@ -260,12 +221,15 @@ function runNarrativeGuardrails(output: NarrativeOutput, result: TriageResult): 
 }
 
 export function buildNarrativeAndPlan(state: TriageState, result: TriageResult): NarrativeOutput {
+  const r = COPY.results;
   const output: NarrativeOutput = {
-    summaryParagraph: buildSummaryParagraph(state, result),
+    scoreExplanation: buildScoreExplanation(state, result),
     nextStepParagraph: buildNextStepParagraph(state, result),
     cautionNote: buildCautionNote(state, result),
     dynamicCTA: buildDynamicCTA(state, result),
-    next15Minutes: buildNext15Minutes(state, result),
+    nextStepsTitle: r.nextStepsTitle,
+    nextStepsBullets: [r.nextStepsBullets.b1, r.nextStepsBullets.b2, r.nextStepsBullets.b3],
+    optionalHelpLine: r.optionalHelpLine,
   };
   runNarrativeGuardrails(output, result);
   return output;
@@ -284,8 +248,8 @@ export function buildInputsRecap(state: TriageState): { label: string; value: st
   if (utilDetail?.utilizationLevel) {
     const utilMap: Record<string, string> = {
       "under-30": "Under 30%",
-      "30-50": "30–50%",
-      "50-75": "50–75%",
+      "30-50": "30-50%",
+      "50-75": "50-75%",
       "75+": "75%+",
       "not-sure": "Not sure",
     };

@@ -109,20 +109,32 @@ Reasoning snippets split three ways:
 3. errorConfidence only → "you indicated there may be errors… review can help clarify"
 
 ## Narrative Builder (triage-narrative.ts)
-buildNarrativeAndPlan(state, result) returns:
-- summaryParagraph: lists actual issue labels via formatIssueList(); appends signal-based sentences (detectSignals: meaningfulDiscrepancy, possibleIncorrectData, derogatorySelected, utilizationHigh) plus a "Next step:" sentence tailored to top signal
-- nextStepParagraph: conditional on quickWins.length AND quickWinScore; "No clear near-term quick wins" when score > 0 but no items; "No specific quick wins" when score = 0
+NarrativeOutput now contains:
+- scoreExplanation: { urgencyTitle, urgencyBullets[], quickWinTitle, quickWinBullets[] } - deterministic, template-driven from COPY.results
+  - urgencyBullets: always goal+timeline, issue count (singular/plural grammar), optional severe items with formatListWithAnd
+  - quickWinBullets: always exactly 3 (utilization, discrepancy, possible-incorrect), each with positive/negative variant
+  - Titles: "Why urgency is high/low" and "Why quick win potential is high/low" based on score thresholds (50, 20)
+- nextStepParagraph: deterministic, no creative writing
+  - quickWins.length > 0: "Start with the quick wins identified below..."
+  - quickWinScore > 0, no items: "No clear near-term quick wins were surfaced. Your quick win potential appears low..."
+  - quickWinScore === 0: "No clear near-term quick wins were surfaced. The plan focuses on the priorities below."
 - cautionNote: shown for mortgage+ASAP+complex or bankruptcy/repo
 - dynamicCTA: { primaryText, secondaryText, helperText } varies by situation
-- next15Minutes: string[] 3 TCP-led bullets (schedule review, write down goal/timeline, note specifics); softened for "exploring" timeline
-- Dev-only guardrails: console.warn if quickWins/narrative are inconsistent or if banned terms appear
+- nextStepsTitle: "Your next steps" (from COPY.results)
+- nextStepsBullets: 3 fixed bullets (write down items, note reporter/status, compare across reports)
+- optionalHelpLine: TCP mention (from COPY.results)
+- Dev-only guardrails: warn if "quick wins identified below" but quickWins.length === 0; warn if banned terms appear
+
+Helper functions:
+- formatListWithAnd(items): 1="x", 2="x and y", 3+="x, y, and z"
+- replaceTokens(template, tokens): deterministic {TOKEN} replacement
 
 ## Priority Items (PriorityItem)
 Exactly 3 priorities always returned. Goal readiness is always the 3rd item.
 Slots 1-2 filled in priority order: discrepancy > utilization > derogatory.
 If fewer than 2 issue-driven items apply, monitoring/documentation fallback items fill remaining slots.
 Each priority includes `nextSteps?: string[]` with 2-4 concrete action bullets:
-- Discrepancy items: document what you see, verify details, compare across reports
+- Discrepancy items: document, verify, compare, plus formal dispute option as final bullet
 - Utilization: identify highest cards, reduce if feasible, monitor statement dates
 - Derogatory: list creditor/amount/status/date, confirm accuracy, document inconsistencies
 - Goal readiness: goal-specific checklists (mortgage/auto/rent/credit-card/general) vary by timeline
@@ -130,18 +142,23 @@ Each priority includes `nextSteps?: string[]` with 2-4 concrete action bullets:
 - Documentation fallback: list accounts, note relevance to goal, gather supporting docs
 
 ## Results Page Layout (Step 6, top to bottom)
-1. Summary card (bucket label with commas not em dashes, urgency/quick win scores as number+label only, helper text outside cards when no quick wins)
-2. Personalized summary (signal-based narrative + next steps)
-3. Key observations (reasoning snippets)
-4. How to use this plan (references "below")
-5. Your next 15 minutes (3 TCP-led action bullets)
-6. Priorities (exactly 3, with sub-step checklists)
-7. Quick wins (hidden when empty)
-8. Longer-term items (matching styling: p-4 bg-muted/30 rounded-lg)
-9. DIY vs professional guidance
-10. Inputs recap
-11. CTA
-12. Can/can't do panel + disclaimers
+1. Summary card (bucket label with commas, urgency/quick win scores as number+label only, helper text when no quick wins)
+2. Score explanation (urgency bullets + quick win bullets + nextStepParagraph)
+3. Your next steps (3 fixed bullets + optional help line mentioning TCP)
+4. Priorities (exactly 3, with sub-step checklists)
+5. Quick wins (hidden when empty)
+6. Longer-term items (matching styling: p-4 bg-muted/30 rounded-lg)
+7. DIY vs professional guidance
+8. Inputs recap
+9. CTA
+10. Can/can't do panel + disclaimers
+
+REMOVED from results page:
+- "How to use this plan" section (deleted)
+- "Personalized summary" narrative card (replaced by score explanation)
+- "Key observations" reasoning snippets section (removed)
+- "Your next 15 minutes" (replaced by "Your next steps")
+- "Below is a plan" text (removed from all copy)
 
 ## Copy Rules
 - **No em dashes** anywhere in user-facing text (use periods or commas instead)
@@ -152,10 +169,10 @@ Each priority includes `nextSteps?: string[]` with 2-4 concrete action bullets:
 - Privacy note only near free-text inputs
 - Educational/not-legal-advice disclaimers throughout
 - No default "dispute" language. Actions framed as review, document, verify, decide next steps
-- "Dispute" only appears in neutral educational context (education page formal process section)
+- "Dispute" appears only: (1) in neutral educational context on education page, (2) as "formal dispute process as one option" in discrepancy priority nextSteps
 - Developer comment in triage-config.ts lists terms to avoid (guarantee, remove, delete, fix fast, instant, dispute everything)
-- "How to use this plan" educational panel on results page (above priorities, references "below")
-- "Your next 15 minutes" TCP-led section with 3 compliant bullets
+- COPY.results contains all deterministic template strings (no creative generation)
+- Grammar-safe: singular/plural for issue counts and severe items handled by template selection
 
 ## Demo Mode
 - Toggle in navbar enables sample profile prefill on landing page (3 profiles: Mortgage urgency, Rental urgency, General improvement)

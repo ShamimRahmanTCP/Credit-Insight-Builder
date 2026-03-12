@@ -53,14 +53,39 @@ export const COPY = {
       "Based on the information you provided, here is your personalized priority plan.",
   },
 
-  howToUseThisPlan: {
-    title: "How to use this plan",
-    bullets: [
-      "Review the priorities and quick wins below, focusing on the items most relevant to your goal and timeline.",
-      "Each priority includes specific next steps. Work through them in order of relevance to your situation.",
-      "If something looks unfamiliar or inconsistent, document what you see and verify details before taking action.",
-      "When needed, professional guidance can help you choose the most appropriate next steps.",
-    ],
+  results: {
+    scoreExplanationTitle: "Score explanation",
+
+    urgencyWhyTitleHigh: "Why urgency is high",
+    urgencyWhyTitleLow: "Why urgency is low",
+
+    quickWinWhyTitleHigh: "Why quick win potential is high",
+    quickWinWhyTitleLow: "Why quick win potential is low",
+
+    urgencyBullets: {
+      goalTimeline: "Your goal is {GOAL} and your timeline is {TIMELINE}. That increases urgency.",
+      issueCountOne: "You flagged 1 issue type. More issues can increase urgency.",
+      issueCountMany: "You flagged {ISSUE_COUNT} issue types. More issues can increase urgency.",
+      severeItemsOne: "You flagged {SEVERE_LIST}. This item often requires staged review.",
+      severeItemsMany: "You flagged {SEVERE_LIST}. These items often require staged review.",
+    },
+
+    quickWinBullets: {
+      utilHigh: "You flagged high utilization ({UTIL_LEVEL}). That can create near-term actions.",
+      utilNotHigh: "Utilization was not flagged as high. That reduces near-term quick wins.",
+      discrepancyStrong: "You flagged an unfamiliar or inconsistent item with meaningful confidence. That can create follow-up actions.",
+      discrepancyWeak: "No high-confidence unfamiliar or inconsistent items were flagged. That reduces near-term quick wins.",
+      possibleIncorrect: "You marked at least one item as possibly inaccurate or not sure. That can create follow-up actions.",
+      noPossibleIncorrect: "You did not flag any items as possibly inaccurate. That reduces near-term quick wins.",
+    },
+
+    nextStepsTitle: "Your next steps",
+    nextStepsBullets: {
+      b1: "Write down the exact item or items you flagged and what you believe is accurate versus uncertain.",
+      b2: "For each flagged item, note who is reporting it, the status, and when you first noticed it.",
+      b3: "Compare the details across your reports and save notes of anything inconsistent.",
+    },
+    optionalHelpLine: "If you want help, The Credit Pros can review your credit report with you and walk through what you are seeing.",
   },
 
   // TERMS TO AVOID in all user-facing copy:

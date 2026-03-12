@@ -31,7 +31,6 @@ import {
   XCircle,
   FileText,
   Check,
-  BookOpen,
 } from "lucide-react";
 import {
   COPY,
@@ -1268,12 +1267,29 @@ function Step6Results({
         </CardContent>
       </Card>
 
-      <Card className="border border-border mb-6" data-testid="section-narrative">
+      <Card className="border border-border mb-6" data-testid="section-score-explanation">
         <CardContent className="p-6">
-          <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
-            <Info className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.personalizedSummary}
+          <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
+            <Info className="h-5 w-5 text-primary" /> {COPY.results.scoreExplanationTitle}
           </h3>
-          <p className="text-sm text-foreground/80 mb-3" data-testid="text-summary-paragraph">{narrative.summaryParagraph}</p>
+          <h4 className="text-sm font-semibold text-foreground mb-2">{narrative.scoreExplanation.urgencyTitle}</h4>
+          <ul className="space-y-1.5 mb-4">
+            {narrative.scoreExplanation.urgencyBullets.map((bullet, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+                <span className="text-primary mt-0.5 flex-shrink-0">•</span>
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
+          <h4 className="text-sm font-semibold text-foreground mb-2">{narrative.scoreExplanation.quickWinTitle}</h4>
+          <ul className="space-y-1.5 mb-4">
+            {narrative.scoreExplanation.quickWinBullets.map((bullet, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
+                <span className="text-green-600 mt-0.5 flex-shrink-0">•</span>
+                <span>{bullet}</span>
+              </li>
+            ))}
+          </ul>
           <p className="text-sm text-foreground/80" data-testid="text-next-step">{narrative.nextStepParagraph}</p>
           {narrative.cautionNote && (
             <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
@@ -1286,55 +1302,20 @@ function Step6Results({
         </CardContent>
       </Card>
 
-      {result.reasoningSnippets.length > 0 && (
-        <Card className="border border-border mb-6" data-testid="section-reasoning">
-          <CardContent className="p-6">
-            <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <Info className="h-5 w-5 text-primary" /> {COPY.sectionHeadings.keyObservations}
-            </h3>
-            <div className="space-y-3">
-              {result.reasoningSnippets.map((snippet, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <span className="text-[10px] font-bold text-primary">{i + 1}</span>
-                  </div>
-                  <p className="text-sm text-foreground/80">{snippet}</p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card className="border border-blue-200 bg-blue-50/30 mb-6" data-testid="section-how-to-use">
+      <Card className="border border-orange-200 bg-orange-50/30 mb-6" data-testid="section-next-steps">
         <CardContent className="p-6">
           <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-blue-600" /> {COPY.howToUseThisPlan.title}
+            <Clock className="h-5 w-5 text-primary" /> {narrative.nextStepsTitle}
           </h3>
           <ul className="space-y-2">
-            {COPY.howToUseThisPlan.bullets.map((bullet, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
-                <span className="text-blue-600 mt-0.5 flex-shrink-0">•</span>
-                <span>{bullet}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-
-      <Card className="border border-orange-200 bg-orange-50/30 mb-6" data-testid="section-next-15">
-        <CardContent className="p-6">
-          <h3 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
-            <Clock className="h-5 w-5 text-primary" /> Your next 15 minutes
-          </h3>
-          <ul className="space-y-2">
-            {narrative.next15Minutes.map((bullet, i) => (
+            {narrative.nextStepsBullets.map((bullet, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-foreground/80">
                 <span className="text-primary mt-0.5 flex-shrink-0 font-bold">{i + 1}.</span>
                 <span>{bullet}</span>
               </li>
             ))}
           </ul>
+          <p className="text-xs text-muted-foreground mt-4">{narrative.optionalHelpLine}</p>
         </CardContent>
       </Card>
 

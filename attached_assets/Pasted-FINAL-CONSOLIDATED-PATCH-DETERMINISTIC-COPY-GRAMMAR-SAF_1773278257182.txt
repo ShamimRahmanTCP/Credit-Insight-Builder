@@ -1,0 +1,184 @@
+FINAL CONSOLIDATED PATCH (DETERMINISTIC COPY + GRAMMAR-SAFE + NO DRIFT)
+Front-end only. Do not change scoring weights/thresholds in SCORING. Do not change the step flow.
+
+OBJECTIVE
+Fix the final results page so it is:
+- genuinely useful (score explanation + actionable priorities)
+- consistent (no contradictions between score vs lists)
+- compliant (no promises)
+- human-written (no em dashes, no robotic fluff)
+- deterministic (no “creative writing” by the system)
+
+FILES TO EDIT
+- client/src/lib/triage-config.ts
+- client/src/lib/triage-narrative.ts
+- client/src/pages/triage.tsx
+- client/src/lib/triage-scoring.ts (copy tweak only; no scoring math changes)
+
+========================================================
+PART 1 — triage-config.ts: ADD FIXED, GRAMMAR-SAFE COPY STRINGS
+========================================================
+1) Add/extend COPY.results with the exact structure below. Use these strings verbatim.
+2) Ensure sentence case; do not use em dashes anywhere.
+3) Remove or stop using “How to use this plan” copy (the UI will not render it).
+
+Add this:
+
+COPY.results = {
+  scoreExplanationTitle: "Score explanation",
+
+  urgencyWhyTitleHigh: "Why urgency is high",
+  urgencyWhyTitleLow: "Why urgency is low",
+
+  quickWinWhyTitleHigh: "Why quick win potential is high",
+  quickWinWhyTitleLow: "Why quick win potential is low",
+
+  urgencyBullets: {
+    goalTimeline: "Your goal is {GOAL} and your timeline is {TIMELINE}. That increases urgency.",
+    issueCountOne: "You flagged 1 issue type. More issues can increase urgency.",
+    issueCountMany: "You flagged {ISSUE_COUNT} issue types. More issues can increase urgency.",
+    severeItemsOne: "You flagged {SEVERE_LIST}. This item often requires staged review.",
+    severeItemsMany: "You flagged {SEVERE_LIST}. These items often require staged review.",
+  },
+
+  quickWinBullets: {
+    utilHigh: "You flagged high utilization ({UTIL_LEVEL}). That can create near-term actions.",
+    utilNotHigh: "Utilization was not flagged as high. That reduces near-term quick wins.",
+    discrepancyStrong: "You flagged an unfamiliar or inconsistent item with meaningful confidence. That can create follow-up actions.",
+    discrepancyWeak: "No high-confidence unfamiliar or inconsistent items were flagged. That reduces near-term quick wins.",
+    possibleIncorrect: "You marked at least one item as possibly inaccurate or not sure. That can create follow-up actions.",
+    noPossibleIncorrect: "You did not flag any items as possibly inaccurate. That reduces near-term quick wins.",
+  },
+
+  nextStepsTitle: "Your next steps",
+  nextStepsBullets: {
+    b1: "Write down the exact item or items you flagged and what you believe is accurate versus uncertain.",
+    b2: "For each flagged item, note who is reporting it, the status, and when you first noticed it.",
+    b3: "Compare the details across your reports and save notes of anything inconsistent.",
+  },
+  optionalHelpLine: "If you want help, The Credit Pros can review your credit report with you and walk through what you are seeing.",
+};
+
+Also ensure any remaining “How to use this plan” section strings are not used anywhere after UI changes.
+
+========================================================
+PART 2 — triage-narrative.ts: REMOVE FLUFF; OUTPUT ONLY SCORE EXPLANATION + NEXT STEPS
+========================================================
+Goal: The “personalized summary” should NOT be a narrative. It must only explain urgency and quick win potential. No “Below is a plan” text.
+
+1) Update NarrativeOutput to include:
+- scoreExplanation: { urgencyBullets: string[]; quickWinBullets: string[]; urgencyTitle: string; quickWinTitle: string }
+- nextStepsTitle: string
+- nextStepsBullets: string[]
+- optionalHelpLine: string
+Keep dynamicCTA, cautionNote, and nextStepParagraph if the UI uses them, but do not reintroduce fluff.
+
+2) Add helper functions in triage-narrative.ts (deterministic, no creative language):
+- formatListWithAnd(items: string[]): string
+  - 1 item: "collections"
+  - 2 items: "collections and charge-offs"
+  - 3+: "collections, charge-offs, and repossession"
+- replaceTokens(template: string, tokens: Record<string,string>): string
+
+3) Build urgency bullets deterministically:
+- Always include COPY.results.urgencyBullets.goalTimeline with {GOAL} = goalLabel(state.goal), {TIMELINE} = timelineLabel(state.timeline)
+- Add issue count bullet:
+  - if state.selectedIssues.length === 1 use issueCountOne
+  - else use issueCountMany and replace {ISSUE_COUNT}
+- Add severe items bullet only if any severe items exist:
+  severe items = intersection of selectedIssues with ["collections","charge-offs","repossession","bankruptcy"]
+  - build SEVERE_LIST using issue labels lowercased and formatListWithAnd()
+  - if count === 1 use severeItemsOne else severeItemsMany
+
+4) Build quick win bullets deterministically:
+Define:
+- utilizationHigh: selectedIssues includes "high-utilization" AND utilizationLevel is "50-75" or "75+"
+- meaningfulDiscrepancy: any not-mine belongsToMeConfidence in {"high","medium"} OR other-issue reportingIncorrectConfidence in {"high","medium"}
+- possibleIncorrectData: any reportAccuracy or balanceReportingAccuracy is "inaccurate" or "not-sure"
+
+Then add exactly 3 bullets in this order:
+- utilization bullet:
+  - if utilizationHigh use utilHigh with {UTIL_LEVEL} filled from the utilization label text (e.g., "50–75%" or "75%+")
+  - else use utilNotHigh
+- discrepancy bullet:
+  - if meaningfulDiscrepancy use discrepancyStrong
+  - else use discrepancyWeak
+- possible incorrect bullet:
+  - if possibleIncorrectData use possibleIncorrect
+  - else use noPossibleIncorrect
+
+5) Titles in the score explanation block:
+- urgencyTitle = urgencyWhyTitleHigh if result.scores.urgencyScore >= 50 else urgencyWhyTitleLow
+- quickWinTitle = quickWinWhyTitleHigh if result.scores.quickWinScore >= 20 else quickWinWhyTitleLow
+
+6) Next step paragraph (the short line below score explanation, if you show one):
+Make it deterministic and non-contradictory:
+- If result.quickWins.length > 0:
+  "Start with the quick wins identified below, then move to the priorities that follow."
+- Else if result.scores.quickWinScore > 0:
+  "No clear near-term quick wins were surfaced. Your quick win potential appears low, so the plan focuses on the priorities below."
+- Else:
+  "No clear near-term quick wins were surfaced. The plan focuses on the priorities below."
+
+7) Next steps section:
+- nextStepsTitle = COPY.results.nextStepsTitle
+- nextStepsBullets = [b1, b2, b3] from COPY.results.nextStepsBullets
+- optionalHelpLine = COPY.results.optionalHelpLine
+Do not mention bureaus or third-party sites.
+
+8) Guardrails (dev-only) must be correct:
+- Warn if quickWins.length === 0 and nextStepParagraph contains “quick wins identified below”
+- Warn if narrative contains banned terms: annualcreditreport, credit karma, bureaus
+- Fix any previous bug where the quick wins guardrail checked length > 0 incorrectly.
+
+========================================================
+PART 3 — triage.tsx: FINAL RESULTS UI CHANGES (EXPLICIT AND NON-NEGOTIABLE)
+========================================================
+1) Remove the entire “How to use this plan” section from the final results page. Delete the render block, do not just hide with CSS.
+2) Replace the “Personalized summary” card with a new card titled COPY.results.scoreExplanationTitle.
+Inside this card render:
+- urgencyTitle as a subheading
+- urgencyBullets as bullet list
+- quickWinTitle as a subheading
+- quickWinBullets as bullet list
+Then render nextStepParagraph beneath (one line).
+3) Rename “Your next 15 minutes” to “Your next steps” using COPY.results.nextStepsTitle.
+Render:
+- 3 bullets (nextStepsBullets)
+- optionalHelpLine as a single muted line beneath the bullets (not a bullet)
+Do not lead with TCP; it appears only in optionalHelpLine.
+4) Score cards at the top:
+- Show only the number and the label (no explainer text inside the card).
+- Keep typography consistent across score cards.
+5) Quick wins section:
+- Render only if result.quickWins.length > 0.
+- If not rendered, do not show any placeholder text.
+6) Priority items:
+- If priorityList items have nextSteps[], render them as bullets with consistent body text size (no shrinking), consistent margins and icon alignment.
+7) Remove any remaining user-facing em dashes from the page.
+
+========================================================
+PART 4 — triage-scoring.ts: ONE-LINE CONDITIONAL DISPUTE OPTION (JUDICIOUS)
+========================================================
+In the “Review potential reporting discrepancies” priority item nextSteps only (and only there), add one final bullet:
+"If you confirm a specific, documented inconsistency, you can consider the formal dispute process as one option for follow-up."
+Do not add this to other priorities. Do not promise outcomes.
+
+========================================================
+DELIVERABLE / ACCEPTANCE TESTS (MUST PASS)
+========================================================
+A) The final page contains:
+- Score explanation (urgency bullets + quick win bullets)
+- A one-line nextStepParagraph
+- Your next steps (3 bullets + optional help line)
+B) No “Below is a plan…” text exists anywhere.
+C) “How to use this plan” is removed from UI.
+D) No third-party site names and no bureau language appear.
+E) No em dashes appear in user-facing copy.
+F) Grammar checks:
+- “1 issue type” vs “X issue types” is correct
+- “This item” vs “These items” for severe list is correct
+- Severe list uses “and” correctly for 2+ items
+G) No contradictions:
+- If quickWins.length === 0, nextStepParagraph must not say “quick wins identified below”
+- If quickWinScore > 0 and quickWins.length === 0, nextStepParagraph must say “low quick win potential,” not “none”
