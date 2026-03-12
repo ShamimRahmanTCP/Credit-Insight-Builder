@@ -3,12 +3,12 @@ export const COPY = {
   toolName: "Credit report triage & recovery planner",
 
   landing: {
-    headline: "See what's hurting your credit most — and what to fix first",
+    headline: "See what's hurting your credit most, and what to fix first",
     subhead:
       "Our free educational triage tool helps you understand your credit report, identify potential issues, and prioritize what to address first. No hard pull. No obligation.",
     cta: "Start my free triage",
     bullets: [
-      "No credit pull required — completely safe to use",
+      "No credit pull required. Completely safe to use",
       "Takes about 3–5 minutes to complete",
       "Get a personalized priority plan based on your inputs",
     ],
@@ -22,7 +22,7 @@ export const COPY = {
   step2: {
     title: "What issues are on your report?",
     subtitle:
-      "Select all that apply. Don't worry if you're not sure — you can mark items as uncertain in the next step.",
+      "Select all that apply. Don't worry if you're not sure. You can mark items as uncertain in the next step.",
     microcopy: "Select only what applies. You can skip anything you're not sure about.",
   },
 
@@ -57,7 +57,7 @@ export const COPY = {
     title: "How to use this plan",
     bullets: [
       "Review the priorities and quick wins below, focusing on the items most relevant to your goal and timeline.",
-      "Each priority includes specific next steps — work through them in order of relevance to your situation.",
+      "Each priority includes specific next steps. Work through them in order of relevance to your situation.",
       "If something looks unfamiliar or inconsistent, document what you see and verify details before taking action.",
       "When needed, professional guidance can help you choose the most appropriate next steps.",
     ],
@@ -113,7 +113,7 @@ export const COPY = {
   progressLabels: ["Goal", "Issues", "Details", "Preview", "Info", "Plan"],
   badges: {
     freeEducational: "Free educational tool",
-    demoMode: "Demo mode — sample profiles",
+    demoMode: "Demo mode, sample profiles",
     planReady: "Your plan is ready",
   },
   buttons: {
@@ -781,7 +781,7 @@ export interface SampleProfile {
 export const SAMPLE_PROFILES: SampleProfile[] = [
   {
     name: "Mortgage urgency",
-    description: "Collections + high utilization + possible inaccuracies — wants to buy a home ASAP",
+    description: "Collections + high utilization + possible inaccuracies. Wants to buy a home ASAP",
     state: {
       goal: "mortgage",
       timeline: "asap",
@@ -823,7 +823,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
   },
   {
     name: "Rental urgency",
-    description: "Late payments + duplicate account — needs to rent an apartment in 3–6 months",
+    description: "Late payments + duplicate account. Needs to rent an apartment in 3-6 months",
     state: {
       goal: "rent",
       timeline: "3-6mo",
@@ -856,7 +856,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
   },
   {
     name: "General improvement",
-    description: "High utilization only — exploring general credit improvement",
+    description: "High utilization only. Exploring general credit improvement",
     state: {
       goal: "general",
       timeline: "6-12mo",

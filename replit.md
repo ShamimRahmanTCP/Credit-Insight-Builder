@@ -110,28 +110,32 @@ Reasoning snippets split three ways:
 
 ## Narrative Builder (triage-narrative.ts)
 buildNarrativeAndPlan(state, result) returns:
-- summaryParagraph: varies by goal+timeline+issue mix
-- nextStepParagraph: conditional on quickWins.length AND quickWinScore — uses "below" not "above"; uses "No specific quick wins" (not "No quick wins") when empty; adds "potential is low" qualifier when score > 0 but no items
+- summaryParagraph: lists actual issue labels via formatIssueList(); appends signal-based sentences (detectSignals: meaningfulDiscrepancy, possibleIncorrectData, derogatorySelected, utilizationHigh) plus a "Next step:" sentence tailored to top signal
+- nextStepParagraph: conditional on quickWins.length AND quickWinScore; "No clear near-term quick wins" when score > 0 but no items; "No specific quick wins" when score = 0
 - cautionNote: shown for mortgage+ASAP+complex or bankruptcy/repo
-- dynamicCTA: { primaryText, secondaryText, helperText } — varies by situation
-- next15Minutes: string[] — 3 TCP-led bullets (schedule review, write down goal/timeline, note specifics); softened for "exploring" timeline
-- summaryParagraph: lists actual issue labels via formatIssueList() (not generic "N flagged issues")
+- dynamicCTA: { primaryText, secondaryText, helperText } varies by situation
+- next15Minutes: string[] 3 TCP-led bullets (schedule review, write down goal/timeline, note specifics); softened for "exploring" timeline
 - Dev-only guardrails: console.warn if quickWins/narrative are inconsistent or if banned terms appear
 
 ## Priority Items (PriorityItem)
-Each priority includes `nextSteps?: string[]` with 2–4 concrete action bullets:
+Exactly 3 priorities always returned. Goal readiness is always the 3rd item.
+Slots 1-2 filled in priority order: discrepancy > utilization > derogatory.
+If fewer than 2 issue-driven items apply, monitoring/documentation fallback items fill remaining slots.
+Each priority includes `nextSteps?: string[]` with 2-4 concrete action bullets:
 - Discrepancy items: document what you see, verify details, compare across reports
 - Utilization: identify highest cards, reduce if feasible, monitor statement dates
 - Derogatory: list creditor/amount/status/date, confirm accuracy, document inconsistencies
 - Goal readiness: goal-specific checklists (mortgage/auto/rent/credit-card/general) vary by timeline
+- Monitoring fallback: review report details, set cadence, document changes
+- Documentation fallback: list accounts, note relevance to goal, gather supporting docs
 
 ## Results Page Layout (Step 6, top to bottom)
-1. Summary card (bucket label, urgency/quick win scores — number+label only, no explainer text inside cards; helper text outside cards when no quick wins)
-2. Personalized summary (narrative + next steps)
+1. Summary card (bucket label with commas not em dashes, urgency/quick win scores as number+label only, helper text outside cards when no quick wins)
+2. Personalized summary (signal-based narrative + next steps)
 3. Key observations (reasoning snippets)
 4. How to use this plan (references "below")
 5. Your next 15 minutes (3 TCP-led action bullets)
-6. Priorities (with sub-step checklists)
+6. Priorities (exactly 3, with sub-step checklists)
 7. Quick wins (hidden when empty)
 8. Longer-term items (matching styling: p-4 bg-muted/30 rounded-lg)
 9. DIY vs professional guidance
@@ -139,18 +143,17 @@ Each priority includes `nextSteps?: string[]` with 2–4 concrete action bullets
 11. CTA
 12. Can/can't do panel + disclaimers
 
-## Compliance
-- No score increase promises
-- No removal guarantees
-- No timeline commitments
+## Copy Rules
+- **No em dashes** anywhere in user-facing text (use periods or commas instead)
+- No third-party sites/products (annualcreditreport.com, Credit Karma, "bureau")
+- No score increase promises, removal guarantees, or timeline commitments
 - Uses "may", "potential", "based on information entered"
 - "What this tool can and can't do" panel
 - Privacy note only near free-text inputs
 - Educational/not-legal-advice disclaimers throughout
-- **No default "dispute" language** — actions framed as review → document → verify → decide next steps
+- No default "dispute" language. Actions framed as review, document, verify, decide next steps
 - "Dispute" only appears in neutral educational context (education page formal process section)
 - Developer comment in triage-config.ts lists terms to avoid (guarantee, remove, delete, fix fast, instant, dispute everything)
-- **No third-party sites/products** — no annualcreditreport.com, Credit Karma, or "bureau" references in triage tool
 - "How to use this plan" educational panel on results page (above priorities, references "below")
 - "Your next 15 minutes" TCP-led section with 3 compliant bullets
 

@@ -206,12 +206,12 @@ function computeResultBucket(urgency: number, complexity: number, quickWin: numb
     return { resultBucket: "highUrgencyHighComplexity", bucketLabel: "High priority, complex situation" };
   }
   if (urgency >= cfg.highUrgencyThreshold && complexity < cfg.highComplexityThreshold) {
-    return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High priority — more straightforward" };
+    return { resultBucket: "highUrgencyLowerComplexity", bucketLabel: "High priority, more straightforward" };
   }
   if (urgency < cfg.highUrgencyThreshold && quickWin >= cfg.quickWinThreshold) {
     return { resultBucket: "lowerUrgencyHighQuickWin", bucketLabel: "Potential quick wins available" };
   }
-  return { resultBucket: "exploratoryLowerComplexity", bucketLabel: "Exploratory — lower complexity" };
+  return { resultBucket: "exploratoryLowerComplexity", bucketLabel: "Exploratory, lower complexity" };
 }
 
 function computeRecommendationType(proScore: number, quickWin: number): "DIY" | "Mixed" | "Professional Review" {
@@ -298,11 +298,11 @@ function generateReasoningSnippets(state: TriageState, scores: TriageScores): st
   const possibleIncorrectData = hasPossibleIncorrectReportData(state);
 
   if (meaningfulDiscrepancy) {
-    snippets.push("You flagged items that look unfamiliar or inconsistent — documenting and verifying these details may be a productive next step.");
+    snippets.push("You flagged items that look unfamiliar or inconsistent. Documenting and verifying these details may be a productive next step.");
   } else if (possibleIncorrectData) {
-    snippets.push("Some items may be inaccurate or incomplete based on the details you provided — a closer review may help clarify.");
+    snippets.push("Some items may be inaccurate or incomplete based on the details you provided. A closer review may help clarify.");
   } else if (state.errorConfidence === "very-likely" || state.errorConfidence === "maybe") {
-    snippets.push("You indicated there may be errors on your report — a review can help clarify what may need attention.");
+    snippets.push("You indicated there may be errors on your report. A review can help clarify what may need attention.");
   }
 
   if (hasIssue(state.selectedIssues, "high-utilization")) {
@@ -471,6 +471,18 @@ function getMonitoringFallbackItem(): PriorityItem {
   };
 }
 
+function getDocumentationFallbackItem(): PriorityItem {
+  return {
+    label: "Organize your credit documentation",
+    reason: "Having a clear record of your accounts and their details may help when deciding what to address first.",
+    nextSteps: [
+      "List each account on your report with its current status and balance.",
+      "Note which items are most relevant to your stated goal.",
+      "Gather any supporting documents (statements, letters) for items you want to review.",
+    ],
+  };
+}
+
 function generatePriorityList(state: TriageState, _scores: TriageScores): PriorityItem[] {
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
   const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
@@ -495,9 +507,11 @@ function generatePriorityList(state: TriageState, _scores: TriageScores): Priori
     });
   }
 
+  const fallbacks = [getMonitoringFallbackItem, getDocumentationFallbackItem];
+  let fallbackIdx = 0;
   while (slots.length < 2) {
-    slots.push(getMonitoringFallbackItem());
-    break;
+    slots.push(fallbacks[fallbackIdx]());
+    fallbackIdx++;
   }
 
   const goalItem = getGoalReadinessItem(state);

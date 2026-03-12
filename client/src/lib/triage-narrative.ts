@@ -8,6 +8,7 @@ import {
   CTA_CONFIG,
   isPossiblyIncorrect,
   isConfidenceStrong,
+  isConfidenceMeaningful,
 } from "./triage-config";
 import type { TriageResult } from "./triage-scoring";
 
@@ -53,7 +54,64 @@ function formatIssueList(selectedIssues: string[]): string {
   return `${labels[0]}, ${labels[1]}, ${labels[2]}, and ${labels.length - 3} more`;
 }
 
-function buildSummaryParagraph(state: TriageState, result: TriageResult): string {
+function detectSignals(state: TriageState) {
+  const meaningfulDiscrepancy = state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    if (issueType === "not-mine") return isConfidenceMeaningful(d.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceMeaningful(d.reportingIncorrectConfidence);
+    return false;
+  });
+
+  const possibleIncorrectData = state.selectedIssues.some((issueType) => {
+    const d = state.issueDetails[issueType];
+    if (!d) return false;
+    return isPossiblyIncorrect(d.reportAccuracy) || isPossiblyIncorrect(d.balanceReportingAccuracy);
+  });
+
+  const derogatorySelected = state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i));
+
+  const utilDetail = state.issueDetails["high-utilization"];
+  const utilizationHigh = hasIssue(state.selectedIssues, "high-utilization") &&
+    (utilDetail?.utilizationLevel === "50-75" || utilDetail?.utilizationLevel === "75+");
+
+  return { meaningfulDiscrepancy, possibleIncorrectData, derogatorySelected, utilizationHigh };
+}
+
+function buildSignalSentences(signals: ReturnType<typeof detectSignals>): string[] {
+  const sentences: string[] = [];
+  if (signals.meaningfulDiscrepancy) {
+    sentences.push("Some items on your report may be unfamiliar or inconsistent. Documenting and verifying these details can help clarify what may need follow-up.");
+  }
+  if (signals.possibleIncorrectData) {
+    sentences.push("Based on your inputs, some reported information may be inaccurate or incomplete. A closer review may help determine what steps to take.");
+  }
+  if (signals.derogatorySelected) {
+    sentences.push("Derogatory items benefit from a staged plan organized by age, status, and potential impact.");
+  }
+  if (signals.utilizationHigh) {
+    sentences.push("Your balances relative to your credit limits may be a practical area to address, depending on account details.");
+  }
+  return sentences;
+}
+
+function buildTopSignalNextStep(signals: ReturnType<typeof detectSignals>): string {
+  if (signals.utilizationHigh) {
+    return "Next step: note which cards carry the highest utilization and whether balances have been rising or falling.";
+  }
+  if (signals.derogatorySelected) {
+    return "Next step: list each derogatory item with creditor name, amount, status, and date last reported.";
+  }
+  if (signals.meaningfulDiscrepancy) {
+    return "Next step: write down what looks unfamiliar and when you first noticed it.";
+  }
+  if (signals.possibleIncorrectData) {
+    return "Next step: pick one item and note what looks accurate versus what seems uncertain.";
+  }
+  return "Next step: pick one item and note what looks accurate versus what seems uncertain.";
+}
+
+function buildSummaryParagraph(state: TriageState, _result: TriageResult): string {
   const parts: string[] = [];
   const gLabel = goalLabel(state.goal);
   const tLabel = timelineLabel(state.timeline);
@@ -81,30 +139,11 @@ function buildSummaryParagraph(state: TriageState, result: TriageResult): string
     );
   }
 
-  const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
-  const derogatoryCount = countInSet(state.selectedIssues, DEROGATORY_ISSUE_TYPES);
-  const hasUtil = hasIssue(state.selectedIssues, "high-utilization");
-
-  if (discrepancyCount > 0 && derogatoryCount > 0) {
-    parts.push(
-      "Your report includes both potential reporting discrepancies and derogatory items, which may benefit from a structured review approach."
-    );
-  } else if (discrepancyCount > 0) {
-    parts.push(
-      "You flagged potential reporting issues that may be worth reviewing for accuracy."
-    );
-  } else if (derogatoryCount > 0 && hasUtil) {
-    parts.push(
-      "Your situation combines derogatory accounts with high utilization, which may benefit from a prioritized approach."
-    );
-  } else if (derogatoryCount > 0) {
-    parts.push(
-      "You have derogatory items that may require careful review and staged planning."
-    );
-  } else if (hasUtil) {
-    parts.push(
-      "Utilization management may be a practical area to focus on given your inputs."
-    );
+  const signals = detectSignals(state);
+  const signalSentences = buildSignalSentences(signals);
+  if (signalSentences.length > 0) {
+    parts.push(...signalSentences.slice(0, 2));
+    parts.push(buildTopSignalNextStep(signals));
   }
 
   return parts.join(" ");
@@ -129,7 +168,7 @@ function buildNextStepParagraph(state: TriageState, result: TriageResult): strin
   }
 
   const noQwLine = qwScore > 0
-    ? "No specific quick wins were identified from the inputs provided. Your quick win potential is low, so the plan focuses on the priorities below."
+    ? "No clear near-term quick wins were identified from the inputs provided. Your quick win potential appears low, so this plan focuses on the priorities below."
     : "No specific quick wins were identified from the inputs provided. The plan focuses on the priorities below.";
 
   if (result.recommendationType === "Mixed") {
@@ -208,7 +247,7 @@ function buildNext15Minutes(state: TriageState, _result: TriageResult): string[]
 function runNarrativeGuardrails(output: NarrativeOutput, result: TriageResult): void {
   if (import.meta.env.DEV) {
     const allText = [output.summaryParagraph, output.nextStepParagraph, ...output.next15Minutes].join(" ");
-    if (result.quickWins.length === 0 && /quick wins/i.test(allText) && !/no specific quick wins/i.test(allText)) {
+    if (result.quickWins.length === 0 && /quick wins/i.test(allText) && !/no (specific|clear near-term) quick wins/i.test(allText)) {
       console.warn("[Narrative Guardrail] Summary references 'quick wins' but quickWins.length === 0");
     }
     if (/no.*quick wins/i.test(allText) && result.scores.quickWinScore > 0 && result.quickWins.length > 0) {
