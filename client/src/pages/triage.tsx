@@ -949,7 +949,7 @@ function Step4Preview({
 
           {firstSteps.length > 0 && (
             <div className="pt-5 border-t border-border mb-4" data-testid="section-first-steps">
-              <h4 className="text-base font-bold text-foreground mb-3">Your first steps</h4>
+              <h4 className="text-lg font-bold text-foreground mb-3">Your first steps</h4>
               <div className="space-y-3">
                 {firstSteps.map((step, i) => (
                   <div key={i} data-testid={`first-step-${i}`}>
@@ -963,7 +963,7 @@ function Step4Preview({
 
           <div className="mb-4">
             <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-primary" /> {COPY.sectionHeadings.topPriority}
+              <AlertTriangle className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.topPriority}
             </h4>
             <p className="text-sm font-semibold text-foreground">{displayTitle}</p>
             {displayAction && (
@@ -974,7 +974,7 @@ function Step4Preview({
           {result.likelyQuickWinCategory && (
             <div className="mb-4">
               <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-                <Zap className="h-4 w-4 text-green-600" /> {COPY.sectionHeadings.quickWin}
+                <Zap className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.quickWin}
               </h4>
               <p className="text-sm text-foreground/80">{result.likelyQuickWinCategory}</p>
             </div>
@@ -982,14 +982,14 @@ function Step4Preview({
 
           <div className="mb-4">
             <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-secondary" /> {COPY.sectionHeadings.longerTermFocus}
+              <Clock className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.longerTermFocus}
             </h4>
             <p className="text-sm text-foreground/80">{result.likelyLongerTermCategory}</p>
           </div>
 
           <div className="pt-4 border-t border-border">
             <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-              <Users className="h-4 w-4 text-primary" /> {COPY.sectionHeadings.recommendedApproach}
+              <Users className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.recommendedApproach}
             </h4>
             <p className="text-sm font-medium text-primary mb-1">{result.recommendationType}</p>
             <p className="text-sm text-foreground/80">{result.recommendationExplanation}</p>
