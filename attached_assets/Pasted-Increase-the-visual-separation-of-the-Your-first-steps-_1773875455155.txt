@@ -1,0 +1,63 @@
+Increase the visual separation of the “Your first steps” section so it reads as the primary actionable section, but do NOT add an icon. Do NOT redesign the page or change any global styles. This is a minimal local hierarchy pass only.
+
+ALLOWED FILES
+- client/src/pages/triage.tsx
+- preview/action-plan component file if separate
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/lib/triage-config.ts unless absolutely required
+- client/src/index.css
+- global CSS/theme tokens
+- other sections’ copy or logic
+- routing
+- business logic
+
+OBJECTIVE
+Make the “Your first steps” section feel more distinct and easier to notice without using an icon and without changing font sizes globally.
+
+REQUIRED CHANGES
+
+1) Add stronger visual separation above “Your first steps”
+Use one or both of these locally:
+- a subtle horizontal divider line above the section
+- a bit more top spacing before the section
+
+Rules:
+- Keep the treatment subtle and consistent with the current design language
+- Do NOT add a heavy border or a boxed card
+- Do NOT change the overall page layout
+
+2) Keep “Your first steps” text exactly as-is
+- Do NOT change the copy
+- Do NOT add an icon
+- Do NOT reduce font size
+
+3) Improve local hierarchy only
+If needed, slightly strengthen the section title using existing local utility classes already in the component:
+- font weight may be increased slightly if already supported by existing classes
+- do NOT change the font size
+- do NOT make it visually louder than the main page title
+
+4) Do NOT modify other sections
+- “Top priority area”
+- “Likely quick win area”
+- “Longer-term focus”
+- “Recommended approach”
+should remain structurally the same
+
+5) Do NOT:
+- add new colors
+- add icons
+- add new cards/containers
+- change global spacing system
+- change score cards
+- change CTA section
+- change logic or ordering
+
+DELIVERABLE
+- “Your first steps” has clearer visual separation from the content above
+- The section feels like the start of the action-oriented part of the page
+- No icon is added
+- No unrelated UI or logic drift occurs

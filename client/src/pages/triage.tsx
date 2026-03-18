@@ -948,8 +948,8 @@ function Step4Preview({
           </div>
 
           {firstSteps.length > 0 && (
-            <div className="mb-4" data-testid="section-first-steps">
-              <h4 className="text-base font-semibold text-foreground mb-3">Your first steps</h4>
+            <div className="pt-5 border-t border-border mb-4" data-testid="section-first-steps">
+              <h4 className="text-base font-bold text-foreground mb-3">Your first steps</h4>
               <div className="space-y-3">
                 {firstSteps.map((step, i) => (
                   <div key={i} data-testid={`first-step-${i}`}>
