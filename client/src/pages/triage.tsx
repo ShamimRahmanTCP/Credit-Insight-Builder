@@ -159,8 +159,8 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
       </div>
 
       {/* Reward line */}
-      <p className="text-xs text-muted-foreground mt-3" data-testid="text-reward-line">
-        Complete these 3 steps to get your personalized action plan
+      <p className="text-base font-semibold text-foreground mt-3" data-testid="text-reward-line">
+        Complete these 3 steps to get your <strong>action plan</strong>
       </p>
 
       {/* Footer: time + reassurance */}
