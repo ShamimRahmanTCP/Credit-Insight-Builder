@@ -1,0 +1,58 @@
+Refine the top section spacing and copy hierarchy only. Do NOT change scoring logic, routing, business logic, global CSS, font families, color palette, or unrelated layout. Only update the specific reward/supporting copy and its spacing relative to the progress bar.
+
+ALLOWED FILES
+- client/src/pages/triage.tsx
+- client/src/lib/triage-config.ts only if needed for the exact copy strings below
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/index.css
+- global CSS/theme tokens
+- any form fields
+- any logic outside the top reward/progress section
+
+OBJECTIVE
+Make the reward block feel cleaner and less scrunched by using one stronger supporting line, increasing separation before the progress bar, and making the supporting line feel like part of the value proposition instead of helper text.
+
+REQUIRED CHANGES
+
+1) Keep the main reward line:
+“Complete these 3 steps to get your action plan”
+
+2) Replace the current supporting lines with ONE single supporting line:
+“Prioritized steps. Quick wins. See exactly what to do next to improve your credit.”
+
+3) Styling for the supporting line:
+- Use the same dark blue / heading-color family already used for the main reward line and page headings
+- Keep it visually subordinate to the main reward line (lighter weight and/or slightly smaller than the main reward line)
+- Do NOT use the muted gray helper-text color for this line
+
+4) Add more vertical spacing between the reward block and the progress bar so they read as two separate visual groups:
+- reward/value block
+- process/progress block
+
+5) Do NOT change the progress bar structure itself
+Keep:
+- 3 visible steps only
+- Goal / Issues / Details
+- meta row beneath progress bar
+
+6) Do NOT change the meta row copy in this pass:
+- “About 3 minutes”
+- “You’re 1 step away from your preview.”
+
+7) Do NOT:
+- add new UI elements
+- change colors globally
+- change font sizes globally
+- restyle the form
+- alter logic or any other section of the page
+
+DELIVERABLE
+- top section feels less compressed
+- supporting line is now:
+  “Prioritized steps. Quick wins. See exactly what to do next to improve your credit.”
+- supporting line uses dark blue, not muted gray
+- there is more space between the reward block and the progress bar
+- no unrelated UI or logic drift

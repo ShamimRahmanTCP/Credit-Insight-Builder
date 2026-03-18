@@ -121,11 +121,8 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
       <p className="text-base font-semibold text-foreground mb-1" data-testid="text-reward-line">
         Complete these 3 steps to get your <strong>action plan</strong>
       </p>
-      <p className="text-sm text-muted-foreground mb-0.5" data-testid="text-reward-supporting">
-        Prioritized steps. Quick wins. What to fix first.
-      </p>
-      <p className="text-sm text-muted-foreground mb-3" data-testid="text-reward-third">
-        See exactly what to do next to improve your credit
+      <p className="text-sm font-normal text-foreground mb-6" data-testid="text-reward-supporting">
+        Prioritized steps. Quick wins. See exactly what to do next to improve your credit.
       </p>
 
       {/* 2. 3-step progress tracker */}
