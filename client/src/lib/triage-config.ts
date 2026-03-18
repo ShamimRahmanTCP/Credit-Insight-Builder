@@ -919,3 +919,38 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
     },
   },
 ];
+
+export const FIRST_STEP_COPY = {
+  utilization: {
+    default: {
+      title: "Reduce your highest credit card balance first",
+      reason: "High utilization is one of the clearest areas to address first based on what you shared.",
+    },
+    high: {
+      title: "Reduce your highest credit card balance first",
+      reason: "Your reported utilization is elevated, so lowering the highest-balance card is likely the clearest first move.",
+    },
+  },
+  discrepancy: {
+    notMine: {
+      title: "Document the account or item you do not recognize",
+      reason: "Write down the reporting source, account name, and what looks unfamiliar so you can verify the details clearly.",
+    },
+    generic: {
+      title: "Document the item that looks most inconsistent",
+      reason: "Start with the item you feel least confident about and note exactly what looks wrong before deciding next steps.",
+    },
+  },
+  derogatory: {
+    default: {
+      title: "Start by identifying your most recent or unresolved negative items",
+      reason: "These tend to have the most immediate impact and are the most practical place to begin reviewing.",
+    },
+  },
+  fallback: {
+    goal: {
+      title: "Focus first on the item most likely to affect your goal timeline",
+      reason: "Prioritizing what is most likely to affect your upcoming application or timeline helps you make faster progress.",
+    },
+  },
+};

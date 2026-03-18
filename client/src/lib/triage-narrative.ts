@@ -7,6 +7,7 @@ import {
   DEROGATORY_ISSUE_TYPES,
   CTA_CONFIG,
   COPY,
+  FIRST_STEP_COPY,
   isPossiblyIncorrect,
   isConfidenceStrong,
   isConfidenceMeaningful,
@@ -304,11 +305,11 @@ export function computePreviewFirstSteps(state: TriageState): PreviewFirstStep[]
   // 1. UTILIZATION ACTION
   if (selected.includes("high-utilization") && steps.length < 2) {
     const level: string | undefined = details["high-utilization"]?.utilizationLevel;
-    const reason =
+    const copy =
       level === "50-75" || level === "75+"
-        ? "Your reported utilization is elevated, so lowering the highest-balance card may be the clearest first move."
-        : "High utilization appears to be one of the most actionable areas to address based on what you shared.";
-    steps.push({ title: "Reduce your highest credit card balance first", reason });
+        ? FIRST_STEP_COPY.utilization.high
+        : FIRST_STEP_COPY.utilization.default;
+    steps.push(copy);
   }
 
   // 2. DISCREPANCY ACTION
@@ -337,46 +338,25 @@ export function computePreviewFirstSteps(state: TriageState): PreviewFirstStep[]
     if (meaningfulFlag) {
       steps.push(
         hasNotMine
-          ? {
-              title: "Document the account or item you do not recognize",
-              reason:
-                "Write down the reporting source, account name, and what looks unfamiliar so you can verify the details clearly.",
-            }
-          : {
-              title: "Document the item that looks most inconsistent",
-              reason:
-                "Start with the item you feel least confident about and note exactly what looks wrong before deciding next steps.",
-            }
+          ? FIRST_STEP_COPY.discrepancy.notMine
+          : FIRST_STEP_COPY.discrepancy.generic
       );
     }
   }
 
   // 3. DEROGATORY ACTION
   if (steps.length < 2) {
-    const hasStrongDerog = selected.some((s) => DEROGATORY_ISSUE_TYPES.includes(s));
-    const hasLatePayments = selected.includes("late-payments");
-    if (hasStrongDerog) {
-      steps.push({
-        title: "List your highest-priority negative items by age and status",
-        reason:
-          "Knowing which items are recent, unresolved, or possibly inaccurate helps you decide what to review first.",
-      });
-    } else if (hasLatePayments) {
-      steps.push({
-        title: "Review any recent late payment entries first",
-        reason:
-          "Recent late-payment reporting can have outsized impact, so start by confirming the details are accurate.",
-      });
+    const hasDerogOrLate =
+      selected.some((s) => DEROGATORY_ISSUE_TYPES.includes(s)) ||
+      selected.includes("late-payments");
+    if (hasDerogOrLate) {
+      steps.push(FIRST_STEP_COPY.derogatory.default);
     }
   }
 
   // 4. FALLBACK — fill to at least 1 item, max 2
   if (steps.length < 2) {
-    steps.push({
-      title: "Start with the item most tied to your goal",
-      reason:
-        "Focus first on the account or issue most likely to affect your stated timeline and application goal.",
-    });
+    steps.push(FIRST_STEP_COPY.fallback.goal);
   }
 
   return steps.slice(0, 2);

@@ -1,0 +1,163 @@
+Refine the “Your first steps” section so it feels more expert-driven, specific, and actionable. This is a copy and structure refinement only. Do NOT change scoring logic, routing, layout, or styling system.
+
+CRITICAL IMPLEMENTATION RULE (NON-NEGOTIABLE)
+Do NOT use AI-generated or freeform text generation.
+Do NOT dynamically compose sentences from many small fragments.
+Use a deterministic mapping only:
+- Each action must come from a fixed library of approved full-sentence title + reason pairs
+- Same inputs must always produce the same wording
+
+ALLOWED FILES
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/lib/triage-config.ts (ONLY to store approved copy constants if needed)
+
+DO NOT EDIT
+- client/src/index.css
+- global styling system
+- routing
+- score calculations
+- thresholds
+- weights
+- section order
+- number of steps shown
+- any other UI outside the “Your first steps” text content
+
+OBJECTIVE
+Make the “Your first steps” items:
+- more directive
+- more specific
+- more confident
+- clearly tied to user inputs
+WITHOUT increasing complexity or adding risk
+
+IMPLEMENTATION APPROACH
+
+1) CREATE A CENTRALIZED COPY LIBRARY
+
+Define a constant object (either in triage-config.ts or triage-scoring.ts):
+
+Example structure:
+
+const FIRST_STEP_COPY = {
+  utilization: {
+    default: {
+      title: "Reduce your highest credit card balance first",
+      reason: "High utilization is one of the clearest areas to address first based on what you shared."
+    },
+    high: {
+      title: "Reduce your highest credit card balance first",
+      reason: "Your reported utilization is elevated, so lowering the highest-balance card is likely the clearest first move."
+    }
+  },
+  discrepancy: {
+    notMine: {
+      title: "Document the account or item you do not recognize",
+      reason: "Write down the reporting source, account name, and what looks unfamiliar so you can verify the details clearly."
+    },
+    generic: {
+      title: "Document the item that looks most inconsistent",
+      reason: "Start with the item you feel least confident about and note exactly what looks wrong before deciding next steps."
+    }
+  },
+  derogatory: {
+    default: {
+      title: "Start by identifying your most recent or unresolved negative items",
+      reason: "These tend to have the most immediate impact and are the most practical place to begin reviewing."
+    }
+  },
+  fallback: {
+    goal: {
+      title: "Focus first on the item most likely to affect your goal timeline",
+      reason: "Prioritizing what is most likely to affect your upcoming application or timeline helps you make faster progress."
+    }
+  }
+};
+
+IMPORTANT:
+- Each entry must be a COMPLETE sentence
+- No placeholders like ${x}
+- No sentence stitching from multiple fragments
+
+2) UPDATE ACTION GENERATION LOGIC
+
+Where “Your first steps” are constructed:
+
+Replace any existing generic phrasing with deterministic selection:
+
+- Utilization action:
+  - if utilizationLevel is "50-75" or "75+" → use FIRST_STEP_COPY.utilization.high
+  - otherwise → use FIRST_STEP_COPY.utilization.default
+
+- Discrepancy action:
+  - if issues.notMine === true → use FIRST_STEP_COPY.discrepancy.notMine
+  - otherwise → use FIRST_STEP_COPY.discrepancy.generic
+
+- Derogatory / negative items:
+  - use FIRST_STEP_COPY.derogatory.default
+
+- Fallback (goal-based):
+  - use FIRST_STEP_COPY.fallback.goal
+
+DO NOT:
+- change which actions are selected
+- add new actions
+- change ordering logic
+
+3) STYLE REQUIREMENTS FOR ALL TITLES AND REASONS
+
+Enforce across all first-step copy:
+
+- Use directive verbs:
+  - Start
+  - Focus
+  - Review
+  - Reduce
+  - Document
+  - Prioritize
+
+- Avoid weak verbs:
+  - List
+  - Consider
+  - Evaluate
+
+- Keep tone:
+  - practical
+  - clear
+  - non-promissory
+  - non-salesy
+
+- Keep length:
+  - title: concise
+  - reason: 1–2 sentences max
+
+- Use sentence case
+- Do NOT use em dashes
+- Do NOT mention:
+  - score increases
+  - guarantees
+  - third-party services
+  - disputes by default
+
+4) DO NOT INTRODUCE UI OR LOGIC DRIFT
+
+- Do not modify layout
+- Do not add icons
+- Do not change font sizes
+- Do not reorder sections
+- Do not alter styling tokens
+- Do not modify scoring inputs/outputs
+
+5) FINAL VALIDATION
+
+Ensure:
+- Same input → same wording every time
+- All outputs are grammatically complete
+- No fragment-based sentences
+- No AI-generated variability
+- No unrelated code changes
+
+DELIVERABLE
+- “Your first steps” now reads as expert guidance
+- Copy is deterministic, reviewable, and consistent
+- No regression in logic, UI, or structure
