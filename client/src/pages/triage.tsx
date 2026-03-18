@@ -107,10 +107,6 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
   const inputLabels = ["Goal", "Issues", "Details"];
   // For input band: clamp so steps 4+ show all input steps complete
   const inputActiveStep = Math.min(currentStep, inputLabels.length + 1);
-  // Output pill states: preview active on steps 4+, plan never shown here (step 6 has no bar)
-  const previewActive = currentStep >= 4;
-  const planActive = false;
-
   const reassuranceMap: Record<number, string> = {
     1: COPY.reassurance.step1,
     2: COPY.reassurance.step2,
@@ -162,37 +158,10 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="border-t border-border/40 my-3" />
-
-      {/* Band B: What you'll get */}
-      <div className="mb-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2 block">
-          What you'll get
-        </span>
-        <div className="flex items-center gap-2">
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-              previewActive
-                ? "bg-primary text-white border-primary"
-                : "bg-muted text-muted-foreground border-border"
-            }`}
-            data-testid="pill-instant-preview"
-          >
-            Instant preview
-          </span>
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-              planActive
-                ? "bg-primary text-white border-primary"
-                : "bg-muted text-muted-foreground border-border"
-            }`}
-            data-testid="pill-action-plan"
-          >
-            Your action plan
-          </span>
-        </div>
-      </div>
+      {/* Reward line */}
+      <p className="text-xs text-muted-foreground mt-3" data-testid="text-reward-line">
+        Complete these 3 steps to get your personalized action plan
+      </p>
 
       {/* Footer: time + reassurance */}
       <div className="flex items-center justify-between mt-3">
