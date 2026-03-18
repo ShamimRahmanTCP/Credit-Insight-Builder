@@ -359,5 +359,9 @@ export function computePreviewFirstSteps(state: TriageState): PreviewFirstStep[]
     steps.push(FIRST_STEP_COPY.fallback.goal);
   }
 
-  return steps.slice(0, 2);
+  const result = steps.slice(0, 2);
+  if (result.length === 1) {
+    return [{ title: `Based on what you shared, ${result[0].title.charAt(0).toLowerCase()}${result[0].title.slice(1)}`, reason: result[0].reason }];
+  }
+  return result;
 }

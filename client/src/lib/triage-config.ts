@@ -937,8 +937,8 @@ export const FIRST_STEP_COPY = {
       reason: "Write down the reporting source, account name, and what looks unfamiliar so you can verify the details clearly.",
     },
     generic: {
-      title: "Document the item that looks most inconsistent",
-      reason: "Start with the item you feel least confident about and note exactly what looks wrong so you can verify the details clearly.",
+      title: "Document the account or entry that looks most inconsistent",
+      reason: "Start with the account you feel least confident about and note exactly what looks wrong in the reporting so you can verify the details clearly.",
     },
   },
   derogatory: {

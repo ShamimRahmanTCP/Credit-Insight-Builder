@@ -1,0 +1,72 @@
+Refine the single-step discrepancy output in “Your first steps” so it feels slightly more grounded in real credit-report review. Do NOT change scoring logic, section order, layout, styling, or the number of steps shown. This is a small deterministic copy refinement only.
+
+CRITICAL RULE
+Do NOT use AI-generated wording.
+Do NOT introduce freeform text generation.
+Use deterministic fixed strings only.
+
+ALLOWED FILES
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/lib/triage-config.ts only if needed to store the updated fixed copy strings
+
+DO NOT EDIT
+- client/src/pages/triage.tsx
+- client/src/index.css
+- global CSS/theme tokens
+- scoring weights
+- thresholds
+- routing
+- section order
+- layout
+- CTA logic
+
+OBJECTIVE
+Make the discrepancy-only first step sound more like a credit specialist giving grounded advice, while staying compliant and deterministic.
+
+REQUIRED CHANGES
+
+1) Update the generic discrepancy action copy
+
+Replace the current generic discrepancy action:
+
+title:
+"Document the item that looks most inconsistent"
+
+reason:
+"Start with the item you feel least confident about and note exactly what looks wrong so you can verify the details clearly."
+
+WITH:
+
+title:
+"Document the account or entry that looks most inconsistent"
+
+reason:
+"Start with the account you feel least confident about and note exactly what looks wrong in the reporting so you can verify the details clearly."
+
+2) Keep the not-mine discrepancy copy unchanged unless absolutely required
+Do NOT rewrite the not-mine-specific version if it already reads:
+- "Document the account or item you do not recognize"
+or equivalent approved wording.
+
+3) Optional personalization rule for single-step output only
+If exactly ONE first-step action is shown, you may optionally prefix the title with:
+- "Based on what you shared, "
+BUT ONLY if it reads naturally and does not make the title too long or awkward.
+
+If you apply this rule:
+- use it only when there is exactly 1 action
+- do not use it when there are 2 actions
+- do not apply it to every action universally
+
+4) Do NOT change:
+- action priority order
+- fallback rules
+- when 1 vs 2 actions display
+- any scoring logic
+- UI or layout
+
+DELIVERABLE
+- Discrepancy-only outputs feel slightly more grounded in real report review
+- Same inputs always produce the same wording
+- No unrelated logic or UI drift
