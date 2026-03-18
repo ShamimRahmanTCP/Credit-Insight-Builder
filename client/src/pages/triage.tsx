@@ -117,57 +117,55 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
   return (
     <div className="w-full max-w-2xl mx-auto mb-4" data-testid="progress-bar">
 
-      {/* Band A: Your input */}
-      <div className="mb-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2 block">
-          Your input
-        </span>
-        <div className="flex items-start">
-          {inputLabels.flatMap((label, i) => {
-            const pos = i + 1;
-            const isComplete = inputActiveStep > pos;
-            const isCurrent = inputActiveStep === pos;
-            const nodes = [
-              <div key={`step-${i}`} className="flex flex-col items-center">
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-                    isComplete
-                      ? "bg-primary text-white"
-                      : isCurrent
-                      ? "bg-primary text-white ring-4 ring-primary/20"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {isComplete ? <CheckCircle2 className="h-4 w-4" /> : pos}
-                </div>
-                <span className="text-[10px] text-muted-foreground mt-1 hidden sm:block">{label}</span>
-              </div>,
-            ];
-            if (i < inputLabels.length - 1) {
-              nodes.push(
-                <div key={`line-${i}`} className="flex-1 mt-4 h-0.5 bg-muted overflow-hidden mx-2">
-                  <div
-                    className="h-full bg-primary rounded-full transition-all duration-500"
-                    style={{ width: isComplete ? "100%" : "0%" }}
-                  />
-                </div>
-              );
-            }
-            return nodes;
-          })}
-        </div>
-      </div>
-
-      {/* Reward line */}
-      <p className="text-base font-semibold text-foreground mt-3" data-testid="text-reward-line">
+      {/* 1. Reward block */}
+      <p className="text-base font-semibold text-foreground mb-1" data-testid="text-reward-line">
         Complete these 3 steps to get your <strong>action plan</strong>
       </p>
-      <p className="text-sm text-muted-foreground mt-1" data-testid="text-reward-supporting">
+      <p className="text-sm text-muted-foreground mb-0.5" data-testid="text-reward-supporting">
         Prioritized steps. Quick wins. What to fix first.
       </p>
+      <p className="text-sm text-muted-foreground mb-3" data-testid="text-reward-third">
+        See exactly what to do next to improve your credit
+      </p>
 
-      {/* Footer: time + reassurance */}
-      <div className="flex items-center justify-between mt-3">
+      {/* 2. 3-step progress tracker */}
+      <div className="flex items-start mb-1">
+        {inputLabels.flatMap((label, i) => {
+          const pos = i + 1;
+          const isComplete = inputActiveStep > pos;
+          const isCurrent = inputActiveStep === pos;
+          const nodes = [
+            <div key={`step-${i}`} className="flex flex-col items-center">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                  isComplete
+                    ? "bg-primary text-white"
+                    : isCurrent
+                    ? "bg-primary text-white ring-4 ring-primary/20"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {isComplete ? <CheckCircle2 className="h-4 w-4" /> : pos}
+              </div>
+              <span className="text-[10px] text-muted-foreground mt-1 hidden sm:block">{label}</span>
+            </div>,
+          ];
+          if (i < inputLabels.length - 1) {
+            nodes.push(
+              <div key={`line-${i}`} className="flex-1 mt-4 h-0.5 bg-muted overflow-hidden mx-2">
+                <div
+                  className="h-full bg-primary rounded-full transition-all duration-500"
+                  style={{ width: isComplete ? "100%" : "0%" }}
+                />
+              </div>
+            );
+          }
+          return nodes;
+        })}
+      </div>
+
+      {/* 3. Meta row: time + reassurance */}
+      <div className="flex items-center justify-between mt-2">
         <span className="text-xs text-muted-foreground" data-testid="text-estimated-time">
           {COPY.estimatedTime}
         </span>

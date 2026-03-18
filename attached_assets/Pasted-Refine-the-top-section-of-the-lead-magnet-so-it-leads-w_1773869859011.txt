@@ -1,0 +1,96 @@
+Refine the top section of the lead magnet so it leads with value, then shows progress, then shows effort/reassurance. Do NOT change scoring logic, routing, business logic, CSS tokens, font families, color palette, spacing system, or any unrelated UI. Only update the specific top-of-page structure described below.
+
+ALLOWED FILES
+- client/src/pages/triage.tsx
+- client/src/lib/triage-config.ts only if needed for the exact copy strings below
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/index.css
+- global CSS or theme tokens
+- form logic
+- layout outside the top progress/header section
+- any colors, font sizes, spacing tokens, radii, or global styles unless an existing local utility class already in use can be reused
+
+OBJECTIVE
+Make the page start with the value proposition first, then the 3-step progress bar, then the time/reassurance row. Remove internal/process language like “YOUR INPUT.”
+
+REQUIRED STRUCTURE (IN THIS EXACT ORDER)
+
+1) Reward block at the top of the lead magnet section
+Use this exact copy:
+
+Main reward line:
+“Complete these 3 steps to get your action plan”
+
+Supporting line:
+“Prioritized steps. Quick wins. What to fix first.”
+
+Optional third line (include this, unless spacing becomes clearly broken):
+“See exactly what to do next to improve your credit”
+
+Rules:
+- The main reward line should remain the most visually prominent line in this top section
+- The supporting line should be smaller/lighter than the main reward line
+- The optional third line should be smaller than the main reward line and should read like supporting value copy, not a disclaimer
+- Reuse existing local text utility classes already present in the component where possible
+- Do NOT invent new global styling
+
+2) Progress tracker directly below the reward block
+Keep only the 3 visible steps:
+- Goal
+- Issues
+- Details
+
+Rules:
+- Remove the text label “YOUR INPUT”
+- Keep the existing 3-step circles/line structure
+- Do NOT reintroduce Preview or Plan into the progress bar
+- Do NOT add bullets, milestone pills, or a second band
+- Do NOT alter the actual step flow; this is presentation only
+
+3) Meta row directly below the progress tracker
+Left side:
+“About 3 minutes”
+
+Right side:
+On step 1:
+“You’re 1 step away from your preview.”
+
+For other steps, keep the existing reassurance behavior already implemented unless it conflicts with this structure.
+
+Rules:
+- Keep this row visually grouped with the progress tracker, not with the question section
+- Do NOT float it lower in the page
+- Do NOT duplicate these lines elsewhere
+
+4) Then begin the question section
+The question content should begin only after the reward block + progress bar + meta row.
+Keep:
+“What’s your goal & timeline?”
+
+5) Remove any now-obsolete text/structure from the old header layout
+Specifically:
+- remove “YOUR INPUT”
+- remove any duplicate reward line from old placements
+- remove any duplicate reassurance or time estimate lines from old placements
+
+IMPORTANT NON-DRIFT RULES
+- Do NOT change font sizes globally
+- Do NOT change the color scheme
+- Do NOT change spacing tokens globally
+- Do NOT restyle the form cards/options
+- Do NOT change logic, scoring, recommendation logic, narrative logic, routing, or state
+- Do NOT edit any files outside the ones listed above
+- Do NOT “improve” other copy beyond what is explicitly instructed here
+
+DELIVERABLE
+- Top section order is now:
+  1. Reward block
+  2. 3-step progress bar
+  3. About 3 minutes + reassurance row
+  4. Question section
+- “YOUR INPUT” is removed
+- No duplicate reward/progress/time/reassurance text remains
+- No unrelated UI, logic, or styling drift occurs
