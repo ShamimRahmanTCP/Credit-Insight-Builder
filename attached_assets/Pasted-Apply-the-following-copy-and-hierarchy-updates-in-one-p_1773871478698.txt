@@ -1,0 +1,83 @@
+Apply the following copy and hierarchy updates in one pass. Do NOT change scoring logic, routing, CSS tokens, color palette, font families, spacing system, or unrelated UI. Only update the specific text and local presentation described below.
+
+ALLOWED FILES
+- client/src/lib/triage-config.ts
+- client/src/pages/triage.tsx
+- any directly related preview-step component file only if absolutely necessary
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/index.css
+- global CSS/theme tokens
+- any logic outside the specific copy/presentation areas below
+
+OBJECTIVE
+Align the top-of-funnel CTA, reinforce that the plan is free, rename the preview screen more clearly, and improve the hierarchy of the preview gate text at the bottom of the preview page.
+
+REQUIRED CHANGES
+
+1) Entry CTA
+Replace the main entry CTA text with:
+- “Build My Action Plan”
+
+Do not use:
+- “Build My Free Action Plan”
+- “Get My Free Action Plan”
+- “Start My Plan”
+
+2) Benefit headline near the top of the first step
+Replace:
+- “Complete these 3 steps to get your action plan”
+With:
+- “Complete these 3 steps to get your free action plan”
+
+Formatting requirement:
+- Bold the phrase “free action plan” together
+- Do not bold the entire sentence
+- Keep the rest of the line styling unchanged
+
+3) Preview screen title
+Replace:
+- “Your triage preview”
+With:
+- “Your action plan preview”
+
+Do not introduce “summary” language.
+
+4) Preview gate area at the bottom of the preview page
+Replace the current line:
+- “Want the full plan summary and next-step options? Add your details.”
+
+With this two-line structure:
+
+Headline:
+- “Get your full action plan”
+
+Supporting line:
+- “Add your details to see your full plan, next steps, and recommended options.”
+
+Hierarchy requirements:
+- The headline must be visually stronger than the supporting line
+- Use the same dark blue / heading-color family already used for primary headings
+- The supporting line can be lighter, but should still be clearly readable
+- Do NOT leave both lines in the same light gray style
+- Add a little more vertical spacing above this gate block so it feels separated from the preview content above
+
+5) Constraints
+- Do NOT redesign the preview page
+- Do NOT alter any business logic
+- Do NOT change the flow order
+- Do NOT change button styles globally
+- Do NOT change font sizes or colors globally
+- Only adjust the local hierarchy of the preview gate text so the headline stands out from the surrounding gray copy
+
+DELIVERABLE
+- Entry CTA becomes “Build My Action Plan”
+- Benefit headline reads “Complete these 3 steps to get your free action plan” with “free action plan” bolded
+- Preview title becomes “Your action plan preview”
+- Bottom preview gate uses:
+  - “Get your full action plan”
+  - “Add your details to see your full plan, next steps, and recommended options.”
+- The gate headline stands out and no longer blends into the surrounding light gray text
+- No unrelated UI or logic drift

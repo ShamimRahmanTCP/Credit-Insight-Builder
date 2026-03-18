@@ -119,7 +119,7 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
 
       {/* 1. Reward block */}
       <p className="text-base font-semibold text-foreground mb-1" data-testid="text-reward-line">
-        Complete these 3 steps to get your <strong>action plan</strong>
+        Complete these 3 steps to get your <strong>free action plan</strong>
       </p>
       <p className="text-sm font-normal text-foreground mb-6" data-testid="text-reward-supporting">
         Prioritized steps. Quick wins. See exactly what to do next to improve your credit.
@@ -988,9 +988,14 @@ function Step4Preview({
         </div>
       )}
 
-      <p className="text-xs text-muted-foreground/80 italic mb-6 text-center" data-testid="text-gate-microcopy">
-        {COPY.step4.gateMicrocopy}
-      </p>
+      <div className="mt-8 mb-6 text-center">
+        <p className="text-base font-semibold text-foreground mb-1" data-testid="text-gate-headline">
+          {COPY.step4.gateHeadline}
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="text-gate-microcopy">
+          {COPY.step4.gateMicrocopy}
+        </p>
+      </div>
 
       <div className="flex flex-col sm:flex-row justify-between gap-3">
         <Button variant="outline" onClick={onBack} data-testid="button-step4-back">

@@ -6,7 +6,7 @@ export const COPY = {
     headline: "See what's hurting your credit most, and what to fix first",
     subhead:
       "Our free educational triage tool helps you understand your credit report, identify potential issues, and prioritize what to address first. No hard pull. No obligation.",
-    cta: "Start my free triage",
+    cta: "Build My Action Plan",
     bullets: [
       "No credit pull required. Completely safe to use",
       "Takes about 3–5 minutes to complete",
@@ -35,10 +35,11 @@ export const COPY = {
   },
 
   step4: {
-    title: "Your triage preview",
+    title: "Your action plan preview",
     subtitle:
       "Based on the information you entered, here's a high-level look at your situation.",
-    gateMicrocopy: "Want the full plan summary and next-step options? Add your details.",
+    gateHeadline: "Get your full action plan",
+    gateMicrocopy: "Add your details to see your full plan, next steps, and recommended options.",
   },
 
   step5: {
