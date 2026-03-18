@@ -104,9 +104,13 @@ function useSavedIndicator() {
 }
 
 function ProgressBar({ currentStep }: { currentStep: number }) {
-  const labels = COPY.progressLabels; // ["Goal", "Issues", "Details", "Preview", "Plan"]
-  // Internal steps 1-4 map directly; step 5 (Info/lead capture) stays at position 4 (Preview)
-  const visiblePos = currentStep <= 4 ? currentStep : 4;
+  const inputLabels = ["Goal", "Issues", "Details"];
+  // For input band: clamp so steps 4+ show all input steps complete
+  const inputActiveStep = Math.min(currentStep, inputLabels.length + 1);
+  // Output pill states: preview active on steps 4+, plan never shown here (step 6 has no bar)
+  const previewActive = currentStep >= 4;
+  const planActive = false;
+
   const reassuranceMap: Record<number, string> = {
     1: COPY.reassurance.step1,
     2: COPY.reassurance.step2,
@@ -116,42 +120,82 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
 
   return (
     <div className="w-full max-w-2xl mx-auto mb-4" data-testid="progress-bar">
-      <div className="flex items-center justify-between mb-2">
-        {labels.map((label, i) => {
-          const pos = i + 1;
-          const isMilestone = pos >= 4;
-          const isComplete = pos < visiblePos;
-          const isCurrent = pos === visiblePos;
-          return (
-            <div key={i} className="flex flex-col items-center flex-1">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-                  isComplete
-                    ? "bg-primary text-white"
-                    : isCurrent
-                    ? "bg-primary text-white ring-4 ring-primary/20"
-                    : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {isComplete
-                  ? <CheckCircle2 className="h-4 w-4" />
-                  : isMilestone
-                  ? <span className="text-[10px] leading-none">●</span>
-                  : pos
-                }
-              </div>
-              <span className="text-[10px] text-muted-foreground mt-1 hidden sm:block">{label}</span>
-            </div>
-          );
-        })}
+
+      {/* Band A: Your input */}
+      <div className="mb-1">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2 block">
+          Your input
+        </span>
+        <div className="flex items-start">
+          {inputLabels.flatMap((label, i) => {
+            const pos = i + 1;
+            const isComplete = inputActiveStep > pos;
+            const isCurrent = inputActiveStep === pos;
+            const nodes = [
+              <div key={`step-${i}`} className="flex flex-col items-center">
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                    isComplete
+                      ? "bg-primary text-white"
+                      : isCurrent
+                      ? "bg-primary text-white ring-4 ring-primary/20"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {isComplete ? <CheckCircle2 className="h-4 w-4" /> : pos}
+                </div>
+                <span className="text-[10px] text-muted-foreground mt-1 hidden sm:block">{label}</span>
+              </div>,
+            ];
+            if (i < inputLabels.length - 1) {
+              nodes.push(
+                <div key={`line-${i}`} className="flex-1 mt-4 h-0.5 bg-muted overflow-hidden mx-2">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all duration-500"
+                    style={{ width: isComplete ? "100%" : "0%" }}
+                  />
+                </div>
+              );
+            }
+            return nodes;
+          })}
+        </div>
       </div>
-      <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-        <div
-          className="h-full bg-primary rounded-full transition-all duration-500"
-          style={{ width: `${((visiblePos - 1) / (labels.length - 1)) * 100}%` }}
-        />
+
+      {/* Divider */}
+      <div className="border-t border-border/40 my-3" />
+
+      {/* Band B: What you'll get */}
+      <div className="mb-1">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2 block">
+          What you'll get
+        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+              previewActive
+                ? "bg-primary text-white border-primary"
+                : "bg-muted text-muted-foreground border-border"
+            }`}
+            data-testid="pill-instant-preview"
+          >
+            Instant preview
+          </span>
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+              planActive
+                ? "bg-primary text-white border-primary"
+                : "bg-muted text-muted-foreground border-border"
+            }`}
+            data-testid="pill-action-plan"
+          >
+            Your action plan
+          </span>
+        </div>
       </div>
-      <div className="flex items-center justify-between mt-2">
+
+      {/* Footer: time + reassurance */}
+      <div className="flex items-center justify-between mt-3">
         <span className="text-xs text-muted-foreground" data-testid="text-estimated-time">
           {COPY.estimatedTime}
         </span>
