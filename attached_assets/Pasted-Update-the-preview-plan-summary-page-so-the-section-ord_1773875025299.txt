@@ -1,0 +1,78 @@
+Update the preview / plan-summary page so the section order is more action-first, and replace the current subheadline with a clearer line that signals this is not the full plan. Do NOT change scoring logic, routing, CSS tokens, font sizes, color palette, spacing system, or unrelated UI. Only make the specific changes described below.
+
+ALLOWED FILES
+- client/src/pages/triage.tsx
+- preview/action-plan component file if separate
+- client/src/lib/triage-config.ts only if needed for the exact subheadline string
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/index.css
+- global CSS/theme tokens
+- routing
+- business logic
+- unrelated components
+- overall page layout beyond reordering the existing preview sections
+
+OBJECTIVE
+Make the preview feel more actionable by placing the concrete “Your first steps” section before the generic interpretation sections, and improve the subheadline so it clearly signals there is more depth in the full plan without weakening the preview.
+
+REQUIRED CHANGES
+
+1) Keep the page title as-is
+Do NOT change:
+- “Your action plan preview”
+(or equivalent dynamic title already implemented)
+
+2) Replace the current subheadline under the preview title
+Replace the existing sentence (for example, the one that currently reads like “Based on the information you entered, here’s a high-level look at your situation.”)
+
+With this exact line:
+- “Your full plan includes more detailed steps and next-step options.”
+
+Rules:
+- Do NOT repeat the word “preview” in the subheadline
+- Do NOT use “summary”
+- Do NOT use “high-level”
+- Keep this as one supporting sentence directly under the preview headline
+
+3) Reorder the content sections on the preview page
+Keep the score cards at the top.
+
+Then place sections in this exact order:
+
+A. Your first steps
+B. Top priority area
+C. Likely quick win area
+D. Longer-term focus
+E. Recommended approach
+
+Rules:
+- “Your first steps” must appear immediately after the score cards
+- Do NOT move the score cards
+- Do NOT remove any of the existing sections listed above
+- Do NOT redesign the page
+- This is strictly a reorder of existing content blocks plus the subheadline text change
+
+4) Keep all existing action logic and content generation intact
+- Do NOT change how “Your first steps” is generated
+- Do NOT change score values
+- Do NOT change recommendation logic
+- Do NOT change gating logic
+- Do NOT change CTA logic
+
+5) Styling constraints
+- Do NOT change font sizes
+- Do NOT change colors
+- Do NOT change spacing system globally
+- Do NOT restyle the entire page
+- Only preserve the existing styles while moving the section order and replacing the subheadline text
+
+DELIVERABLE
+- The preview page title remains unchanged
+- The subheadline now reads:
+  “Your full plan includes more detailed steps and next-step options.”
+- “Your first steps” is the first content section after the score cards
+- The generic category/recommendation sections follow in the specified order
+- No unrelated UI, logic, or styling drift occurs

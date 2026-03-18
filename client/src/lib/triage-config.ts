@@ -36,8 +36,7 @@ export const COPY = {
 
   step4: {
     title: "Your action plan preview",
-    subtitle:
-      "Based on the information you entered, here's a high-level look at your situation.",
+    subtitle: "Your full plan includes more detailed steps and next-step options.",
     gateHeadline: "Get your full action plan",
     gateMicrocopy: "Add your details to see your full plan, next steps, and recommended options.",
   },

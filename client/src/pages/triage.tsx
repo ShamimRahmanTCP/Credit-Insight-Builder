@@ -947,6 +947,20 @@ function Step4Preview({
             </div>
           </div>
 
+          {firstSteps.length > 0 && (
+            <div className="mb-4" data-testid="section-first-steps">
+              <h4 className="text-base font-semibold text-foreground mb-3">Your first steps</h4>
+              <div className="space-y-3">
+                {firstSteps.map((step, i) => (
+                  <div key={i} data-testid={`first-step-${i}`}>
+                    <p className="text-sm font-semibold text-foreground">{step.title}</p>
+                    <p className="text-sm text-foreground/80 mt-0.5">{step.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="mb-4">
             <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-primary" /> {COPY.sectionHeadings.topPriority}
@@ -972,20 +986,6 @@ function Step4Preview({
             </h4>
             <p className="text-sm text-foreground/80">{result.likelyLongerTermCategory}</p>
           </div>
-
-          {firstSteps.length > 0 && (
-            <div className="pt-4 border-t border-border mb-4" data-testid="section-first-steps">
-              <h4 className="text-base font-semibold text-foreground mb-3">Your first steps</h4>
-              <div className="space-y-3">
-                {firstSteps.map((step, i) => (
-                  <div key={i} data-testid={`first-step-${i}`}>
-                    <p className="text-sm font-semibold text-foreground">{step.title}</p>
-                    <p className="text-sm text-foreground/80 mt-0.5">{step.reason}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           <div className="pt-4 border-t border-border">
             <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
