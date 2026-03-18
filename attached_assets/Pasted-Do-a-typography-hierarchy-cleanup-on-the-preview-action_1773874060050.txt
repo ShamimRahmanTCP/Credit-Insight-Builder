@@ -1,0 +1,87 @@
+Do a typography hierarchy cleanup on the preview / action-plan page, but DO NOT make any text smaller than it is now. The goal is to improve consistency and hierarchy without shrinking readability. This is a local typography pass only.
+
+ALLOWED FILES
+- client/src/pages/triage.tsx
+- preview/action-plan component file if separate
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/lib/triage-config.ts unless absolutely required
+- client/src/index.css
+- global CSS/theme tokens
+- unrelated pages/components
+- spacing system
+- color palette
+- business logic
+- routing
+
+OBJECTIVE
+Make the preview page typography feel more consistent and hierarchical, while preserving readability. Do NOT reduce font size anywhere in this pass.
+
+STRICT CONSTRAINT
+- No text on this page may be made smaller than its current rendered size
+- If hierarchy needs improvement, achieve it by:
+  - increasing size slightly where appropriate
+  - adjusting font weight
+  - using existing local utility classes already in use
+- Do NOT solve this by shrinking labels or body copy
+
+AREAS TO STANDARDIZE
+
+1) Section headings
+Examples:
+- “Your first steps”
+- “Top priority area”
+- “Likely quick win area”
+- “Longer-term focus”
+- “Recommended approach”
+
+Requirement:
+- Use one consistent heading style for all of these
+- Keep them clearly stronger than body copy
+- Do not make them smaller than they are now
+
+2) Action titles
+Examples:
+- “Reduce your highest credit card balance first”
+- “Document the item that looks most inconsistent”
+
+Requirement:
+- Use one consistent action-title style
+- They should be clearly subordinate to section headings, but still prominent
+- Do not reduce their current size
+- Use weight/hierarchy, not downsizing
+
+3) Supporting paragraphs
+Examples:
+- explanatory text under action titles
+- explanatory text under top priority / recommended approach sections
+
+Requirement:
+- Use one consistent body text style across these areas
+- Keep them clearly readable
+- Do not reduce font size
+
+4) Score card labels
+Examples:
+- “Urgency score”
+- “Quick win potential”
+
+Requirement:
+- Make these consistent with each other
+- Keep them readable and visually intentional
+- Do not reduce their size
+
+5) Visual consistency only
+- Do NOT redesign the page
+- Do NOT move sections
+- Do NOT change copy
+- Do NOT alter spacing unless absolutely required to prevent collisions after local typography adjustments
+- Do NOT change colors
+
+DELIVERABLE
+- Typography on the preview/action-plan page feels more intentional and consistent
+- Section headings, action titles, body copy, and score labels each have a consistent hierarchy
+- No text is smaller than before
+- No global styling drift
