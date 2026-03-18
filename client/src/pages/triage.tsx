@@ -162,6 +162,9 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
       <p className="text-base font-semibold text-foreground mt-3" data-testid="text-reward-line">
         Complete these 3 steps to get your <strong>action plan</strong>
       </p>
+      <p className="text-sm text-muted-foreground mt-1" data-testid="text-reward-supporting">
+        Prioritized steps. Quick wins. What to fix first.
+      </p>
 
       {/* Footer: time + reassurance */}
       <div className="flex items-center justify-between mt-3">

@@ -127,7 +127,7 @@ export const COPY = {
 
   estimatedTime: "About 3 minutes",
   reassurance: {
-    step1: "You'll get your preview after the next two steps.",
+    step1: "You're 1 step away from your preview.",
     step2: "One more step until your preview.",
     step3: "Next: your preview.",
   },

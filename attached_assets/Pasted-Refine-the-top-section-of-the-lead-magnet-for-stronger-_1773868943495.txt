@@ -1,0 +1,78 @@
+Refine the top section of the lead magnet for stronger conversion, but do NOT redesign it. Keep the current 3-step structure and reward line. Do NOT change scoring logic, routing, business logic, CSS tokens, font families, color palette, spacing system, or any unrelated UI. Only make the specific copy/hierarchy tweaks described below.
+
+ALLOWED FILES
+- client/src/pages/triage.tsx
+- client/src/lib/triage-config.ts only if needed for the exact copy strings below
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/index.css
+- global styles
+- layout outside the top progress/header area
+- form logic
+- route logic
+- any colors, font sizes, spacing tokens, or general styling system unless explicitly required by existing utility classes already in use
+
+OBJECTIVE
+Keep the improved 3-step tracker, but make the top section feel more motivating and tangible without adding clutter.
+
+REQUIRED CHANGES
+
+1) Keep the current 3-step progress tracker exactly as the visible structure:
+- Goal
+- Issues
+- Details
+
+2) Keep the current reward line placement and visual emphasis, but update the copy:
+- Replace:
+  “Complete these 3 steps to get your action plan”
+- With:
+  “Complete these 3 steps to get your action plan”
+  (keep this exact line as the main reward line)
+
+3) Add ONE short supporting line directly under the reward line:
+- Exact copy:
+  “Prioritized steps. Quick wins. What to fix first.”
+- This line should be smaller and lighter than the main reward line, but still clearly readable.
+- Do NOT make it look like a disclaimer or helper note.
+- Reuse existing text classes already present in the component if possible.
+- Do NOT invent new design tokens or global CSS.
+
+4) Update the reassurance line on step 1 only:
+- Replace:
+  “You’ll get your preview after the next two steps.”
+- With:
+  “You’re 1 step away from your preview.”
+Only on step 1.
+Keep step 2 and step 3 reassurance lines as they are unless already separately configured.
+
+5) Do NOT change the page headline:
+- Keep:
+  “What’s your goal & timeline?”
+Do not rewrite it in this pass.
+
+6) Improve perceived progress subtly without redesign:
+- Keep existing step circles and line
+- Do NOT add new UI elements
+- Do NOT change colors globally
+- If the inactive labels for steps 2 and 3 are being rendered with an overly muted class that makes them hard to read, switch them to the nearest existing class already used elsewhere in the page for readable secondary text
+- Do NOT change font size
+- Do NOT change spacing
+- Do NOT introduce any new CSS
+
+7) Do NOT:
+- add cards
+- add trust badges
+- add banners
+- add new sections
+- alter anything below the top header/progress area
+
+DELIVERABLE
+- 3-step tracker remains unchanged structurally
+- main reward line remains prominent
+- new supporting line appears directly below it:
+  “Prioritized steps. Quick wins. What to fix first.”
+- step 1 reassurance line becomes:
+  “You’re 1 step away from your preview.”
+- no logic, CSS system, or unrelated UI changes
