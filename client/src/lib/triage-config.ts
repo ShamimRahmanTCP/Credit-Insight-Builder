@@ -220,6 +220,8 @@ export const ISSUE_TYPES = [
   { value: "incorrect-info", label: "Incorrect balances/status", category: "error" },
   { value: "duplicates", label: "Duplicate accounts", category: "error" },
   { value: "aging-negatives", label: "Old negative items (may be aging off)", category: "aging" },
+  { value: "medical-collections", label: "Medical collections", category: "negative" },
+  { value: "student-loan-issues", label: "Student loan issues (late/payments/status)", category: "negative" },
   { value: "other-issue", label: "Other reporting issue", category: "other" },
 ] as const;
 
@@ -548,7 +550,7 @@ export const SCORING = {
     goalWeights: {
       mortgage: 28,
       auto: 22,
-      rent: 20,
+      rent: 18,
       "credit-card": 14,
       general: 8,
       other: 10,
@@ -559,12 +561,12 @@ export const SCORING = {
       "6-12mo": 10,
       exploring: 0,
     } as Record<string, number>,
-    issueCountPressure: { "3-4": 8, "5+": 15 },
+    issueCountPressure: { "3-4": 4, "5+": 8 },
     criticalIssuePressure: {
       repossession: 10,
       bankruptcy: 12,
-      "charge-offs": 8,
-      collections: 6,
+      "charge-offs": 9,
+      collections: 9,
     } as Record<string, number>,
   },
 
@@ -572,8 +574,8 @@ export const SCORING = {
     base: 5,
     issueCountWeights: { 1: 5, 2: 10, "3-4": 20, "5+": 30 },
     issueTypeComplexity: {
-      "late-payments": 6,
-      collections: 10,
+      "late-payments": 10,
+      collections: 9,
       "charge-offs": 12,
       repossession: 15,
       bankruptcy: 20,
@@ -584,6 +586,8 @@ export const SCORING = {
       duplicates: 8,
       "aging-negatives": 4,
       "other-issue": 8,
+      "medical-collections": 10,
+      "student-loan-issues": 10,
     } as Record<string, number>,
     errorConfidenceBoost: {
       "very-likely": 8,
@@ -621,14 +625,14 @@ export const SCORING = {
     },
     severePenalties: {
       bankruptcy: -8,
-      repossession: -6,
+      repossession: -8,
     } as Record<string, number>,
   },
 
   professionalReview: {
     blendWeights: {
-      urgency: 0.35,
-      complexity: 0.35,
+      urgency: 0.30,
+      complexity: 0.40,
       quickWin: 0.20,
       issueCount: 0.10,
     },
@@ -658,9 +662,9 @@ export const SCORING = {
 
 export const DISCREPANCY_ISSUE_TYPES = ["not-mine", "incorrect-info", "duplicates", "other-issue"];
 
-export const DEROGATORY_ISSUE_TYPES = ["collections", "charge-offs", "repossession", "bankruptcy"];
+export const DEROGATORY_ISSUE_TYPES = ["collections", "charge-offs", "repossession", "bankruptcy", "medical-collections", "student-loan-issues"];
 
-export const ISSUES_WITH_AMOUNTS = ["collections", "charge-offs", "repossession", "bankruptcy"];
+export const ISSUES_WITH_AMOUNTS = ["collections", "charge-offs", "repossession", "bankruptcy", "medical-collections"];
 
 export function isPossiblyIncorrect(v: string | undefined): boolean {
   return v === "inaccurate" || v === "not-sure";
@@ -697,7 +701,7 @@ export function getIssueAgeForScoring(detail: IssueDetail): string {
 }
 
 export function isRecentAge(age: string): boolean {
-  return ["0-6mo", "6-12mo"].includes(age);
+  return ["0-6mo"].includes(age);
 }
 
 export function isMidAge(age: string): boolean {
@@ -705,7 +709,7 @@ export function isMidAge(age: string): boolean {
 }
 
 export function isRecentDuration(value: string): boolean {
-  return ["0-1mo", "1-3mo", "3-6mo", "6-12mo"].includes(value);
+  return ["0-1mo", "1-3mo", "3-6mo"].includes(value);
 }
 
 export function isMidDuration(value: string): boolean {

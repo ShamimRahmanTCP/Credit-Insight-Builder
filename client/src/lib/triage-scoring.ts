@@ -121,34 +121,28 @@ function computeQuickWinScore(state: TriageState): number {
   }
 
   for (const issueType of state.selectedIssues) {
-    if (cfg.discrepancyIndicators[issueType]) {
-      score += cfg.discrepancyIndicators[issueType];
-    }
-  }
-
-  for (const issueType of state.selectedIssues) {
     const detail = state.issueDetails[issueType];
-    if (!detail) continue;
-
-    const age = getIssueAgeForScoring(detail);
-    if (!age) continue;
 
     let hasFlag = false;
-    if (DISCREPANCY_ISSUE_TYPES.includes(issueType)) {
-      if (issueType === "not-mine") {
-        hasFlag = isConfidenceMeaningful(detail.belongsToMeConfidence);
-      } else if (issueType === "other-issue") {
-        hasFlag = isConfidenceMeaningful(detail.reportingIncorrectConfidence);
-      } else {
-        hasFlag = isPossiblyIncorrect(detail.reportAccuracy);
-      }
+    if (issueType === "not-mine") {
+      hasFlag = isConfidenceMeaningful(detail?.belongsToMeConfidence);
+    } else if (issueType === "other-issue") {
+      hasFlag = isConfidenceMeaningful(detail?.reportingIncorrectConfidence);
+    } else if (issueType === "incorrect-info" || issueType === "duplicates") {
+      hasFlag = isPossiblyIncorrect(detail?.reportAccuracy);
     } else if (issueType === "high-utilization") {
-      hasFlag = isPossiblyIncorrect(detail.balanceReportingAccuracy);
+      hasFlag = isPossiblyIncorrect(detail?.balanceReportingAccuracy);
     } else {
-      hasFlag = isPossiblyIncorrect(detail.reportAccuracy);
+      hasFlag = isPossiblyIncorrect(detail?.reportAccuracy);
     }
 
-    if (!hasFlag) continue;
+    if (cfg.discrepancyIndicators[issueType] && hasFlag) {
+      score += cfg.discrepancyIndicators[issueType];
+    }
+
+    if (!detail) continue;
+    const age = getIssueAgeForScoring(detail);
+    if (!age || !hasFlag) continue;
 
     if (isRecentAgeOrDuration(age)) {
       score += cfg.ageDiscrepancyBoost.recentInaccurate;
@@ -407,6 +401,12 @@ function getDerogatoryNextSteps(state: TriageState): string[] {
   if (hasIssue(state.selectedIssues, "charge-offs")) {
     steps.push("For charge-offs, verify the balance and whether any subsequent activity has been reported.");
   }
+  if (hasIssue(state.selectedIssues, "medical-collections")) {
+    steps.push("For medical collections, document the provider, collector, amount, and dates reported.");
+  }
+  if (hasIssue(state.selectedIssues, "student-loan-issues")) {
+    steps.push("For student loans, note the servicer, current status, and any months marked late or past due.");
+  }
   steps.push("If any details look inconsistent, document and verify before taking formal follow-up actions.");
   return steps;
 }
@@ -484,11 +484,21 @@ function getDocumentationFallbackItem(): PriorityItem {
   };
 }
 
+function hasAnyDiscrepancyFlag(state: TriageState): boolean {
+  return state.selectedIssues.some((issueType) => {
+    if (!DISCREPANCY_ISSUE_TYPES.includes(issueType)) return false;
+    const detail = state.issueDetails[issueType];
+    if (issueType === "not-mine") return isConfidenceMeaningful(detail?.belongsToMeConfidence);
+    if (issueType === "other-issue") return isConfidenceMeaningful(detail?.reportingIncorrectConfidence);
+    return isPossiblyIncorrect(detail?.reportAccuracy);
+  });
+}
+
 function generatePriorityList(state: TriageState, _scores: TriageScores): PriorityItem[] {
   const discrepancyCount = countInSet(state.selectedIssues, DISCREPANCY_ISSUE_TYPES);
   const meaningfulDiscrepancy = hasMeaningfulDiscrepancySignal(state);
   const possibleIncorrectData = hasPossibleIncorrectReportData(state);
-  const hasDiscrepancy = meaningfulDiscrepancy || possibleIncorrectData || discrepancyCount > 0;
+  const hasDiscrepancy = meaningfulDiscrepancy || possibleIncorrectData || (discrepancyCount > 0 && hasAnyDiscrepancyFlag(state));
   const hasUtil = hasIssue(state.selectedIssues, "high-utilization");
   const hasDerogatory = state.selectedIssues.some((i) => DEROGATORY_ISSUE_TYPES.includes(i));
 
@@ -570,11 +580,16 @@ function generateQuickWins(state: TriageState, quickWinScore: number): PriorityI
 
   if (hasIssue(state.selectedIssues, "high-utilization")) {
     const detail = state.issueDetails["high-utilization"];
-    const high = detail?.utilizationLevel === "75+" || detail?.utilizationLevel === "50-75";
-    if (high) {
+    const level = detail?.utilizationLevel;
+    if (level === "75+" || level === "50-75") {
       items.push({
         label: "Review credit card balances relative to limits",
         reason: "Reducing utilization may be one of the more impactful and relatively quick areas to address, if feasible.",
+      });
+    } else if (level === "30-50") {
+      items.push({
+        label: "Reduce utilization below 30% if feasible",
+        reason: "Crossing below 30% can be a practical near-term goal depending on balances and timing.",
       });
     }
   }
@@ -677,6 +692,20 @@ function generateLongerTermItems(state: TriageState): PriorityItem[] {
         reason: "Accurate late payment records will age over time; building a positive payment history is a key long-term strategy.",
       });
     }
+  }
+
+  if (hasIssue(state.selectedIssues, "medical-collections")) {
+    items.push({
+      label: "Organize medical collection details and monitor reporting",
+      reason: "Medical collections may require staged review. Document the creditor, amount, and reporting details before deciding next steps.",
+    });
+  }
+
+  if (hasIssue(state.selectedIssues, "student-loan-issues")) {
+    items.push({
+      label: "Map student loan status and payment history across servicers",
+      reason: "Student loan reporting can involve multiple servicers and statuses. A clear timeline helps prioritize what to address.",
+    });
   }
 
   if (items.length === 0) {

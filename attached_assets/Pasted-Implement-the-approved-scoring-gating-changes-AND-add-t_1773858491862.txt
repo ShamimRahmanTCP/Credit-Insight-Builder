@@ -1,0 +1,153 @@
+Implement the approved scoring/gating changes AND add the new common issue types. Do NOT change any UI components, routes, CSS, layout, fonts, or any React page code. Only edit the specific scoring/config logic files listed below. Keep all existing exports and types working.
+
+FILES ALLOWED TO CHANGE (ONLY THESE)
+- client/src/lib/triage-config.ts
+- client/src/lib/triage-scoring.ts
+
+DO NOT EDIT
+- client/src/pages/** (no UI changes)
+- client/src/components/** (no UI changes)
+- client/src/index.css or any CSS
+- routing, step flow, or form fields
+
+====================================================================
+PART 1 — triage-config.ts: APPROVED WEIGHT ADJUSTMENTS + RECENCY DEFINITIONS + NEW ISSUE TYPES
+====================================================================
+
+A) Urgency adjustments
+1) Update goal weight:
+- SCORING.urgency.goalWeights.rent: 20 -> 18
+
+2) Update critical issue pressure (equalize collections and charge-offs):
+- SCORING.urgency.criticalIssuePressure.collections: 6 -> 9
+- SCORING.urgency.criticalIssuePressure["charge-offs"]: 8 -> 9
+
+3) Reduce urgency issue count pressure:
+- SCORING.urgency.issueCountPressure["3-4"]: 8 -> 4
+- SCORING.urgency.issueCountPressure["5+"]: 15 -> 8
+
+B) Complexity adjustments
+4) Increase late payments complexity:
+- SCORING.complexity.issueTypeComplexity["late-payments"]: 6 -> 10
+
+5) Slightly reduce collections complexity:
+- SCORING.complexity.issueTypeComplexity.collections: 10 -> 9
+
+C) Quick win adjustments
+6) Severe penalties:
+- SCORING.quickWin.severePenalties.repossession: -6 -> -8
+
+D) Professional review blend adjustment
+7) SCORING.professionalReview.blendWeights:
+- urgency: 0.35 -> 0.30
+- complexity: 0.35 -> 0.40
+- quickWin stays 0.20
+- issueCount stays 0.10
+
+E) Tighten “recent” definition (IMPORTANT)
+Update the helper functions so “recent” excludes 6–12 months:
+- isRecentAge(age): return true ONLY for ["0-6mo"]
+- isRecentDuration(value): return true ONLY for ["0-1mo","1-3mo","3-6mo"]
+Update “mid” so 6–12 months is NOT recent. Keep mid as:
+- isMidAge(age): ["1-2yr"]
+- isMidDuration(value): ["12+mo"]
+Do NOT add new categories; just tighten recent.
+
+F) Add new issue types (common)
+Add to ISSUE_TYPES (use sentence case labels consistent with others):
+1) { value: "medical-collections", label: "Medical collections", category: "negative" }
+2) { value: "student-loan-issues", label: "Student loan issues (late/payments/status)", category: "negative" }
+
+Then update all dependent structures so TypeScript and scoring logic work:
+
+1) Update IssueValue union automatically by keeping ISSUE_TYPES as const.
+2) Update SCORING.complexity.issueTypeComplexity with entries:
+- "medical-collections": 10
+- "student-loan-issues": 10
+Rationale: common and can be multi-servicer/complex; align with late-pay/collections-ish difficulty.
+
+3) Update SCORING.urgency.criticalIssuePressure:
+- do NOT add these as critical pressures (leave absent / 0) unless already required.
+
+4) Update DEROGATORY_ISSUE_TYPES:
+- add "medical-collections"
+- add "student-loan-issues"
+(These should be treated as derogatory-category for planning and longer-term guidance.)
+
+5) Update DISCREPANCY_ISSUE_TYPES:
+- do NOT add these (they are not discrepancy categories by default).
+
+6) Update any other arrays if they must compile (e.g., ISSUES_WITH_AMOUNTS):
+- Add "medical-collections" to ISSUES_WITH_AMOUNTS (amount is meaningful).
+- Do NOT add student-loan-issues to ISSUES_WITH_AMOUNTS (amount is variable; keep it off).
+
+====================================================================
+PART 2 — triage-scoring.ts: GATE DISCREPANCY INDICATOR POINTS + GATE DISCREPANCY PRIORITY + UTILIZATION 30–50 QUICK WIN + DEROGATORY LONGER-TERM COVERAGE
+====================================================================
+
+A) Quick win scoring: discrepancyIndicators must NOT apply on selection alone
+Currently discrepancyIndicators are added for any selected issue type. Change so discrepancy indicator points are only added when that issue has a meaningful flag:
+
+Define a helper inside computeQuickWinScore (or above) for “hasMeaningfulFlag(issueType, detail)” using existing logic:
+- not-mine: isConfidenceMeaningful(belongsToMeConfidence)
+- other-issue: isConfidenceMeaningful(reportingIncorrectConfidence)
+- incorrect-info/duplicates: isPossiblyIncorrect(reportAccuracy)
+- high-utilization: isPossiblyIncorrect(balanceReportingAccuracy)
+- else: isPossiblyIncorrect(reportAccuracy)
+
+Then:
+1) Remove the loop that blindly adds cfg.discrepancyIndicators points.
+2) Instead, when iterating issues (you already iterate for age boosts), if cfg.discrepancyIndicators[issueType] exists AND hasFlag is true, add cfg.discrepancyIndicators[issueType].
+3) Keep ageDiscrepancyBoost logic as-is, but reuse the same hasFlag.
+
+Result: discrepancy indicator points and age boosts both require a meaningful flag.
+
+B) Priority list gating: discrepancy priority must not appear from selection alone
+In generatePriorityList(), change hasDiscrepancy so it requires:
+- meaningfulDiscrepancy OR possibleIncorrectData OR (discrepancyCount > 0 AND at least one discrepancy issue has a meaningful flag)
+Implement:
+- a function hasAnyDiscrepancyFlag(state): returns true if any selected issue in DISCREPANCY_ISSUE_TYPES hasFlag as defined above.
+Then set:
+- hasDiscrepancy = meaningfulDiscrepancy || possibleIncorrectData || (discrepancyCount > 0 && hasAnyDiscrepancyFlag(state))
+
+C) Utilization quick wins: include 30–50 as an actionable quick win (tempered)
+In generateQuickWins():
+- currently utilization quick win triggers only for 50–75 and 75+.
+Update so it triggers when utilizationLevel is "30-50" as well, but with different wording:
+
+If utilizationLevel === "30-50":
+  label: "Reduce utilization below 30% if feasible"
+  reason: "Crossing below 30% can be a practical near-term goal depending on balances and timing."
+If utilizationLevel is 50-75 or 75+ keep existing “Review credit card balances relative to limits” item.
+
+Do NOT change the quickWinScore threshold gate (still quickWinScore >= 20 required).
+
+D) Longer-term items: include new derogatory types in longer-term guidance
+Update generateLongerTermItems():
+- If hasIssue(state.selectedIssues,"medical-collections") then include an item like:
+  label: "Organize medical collection details and monitor reporting"
+  reason: "Medical collections may require staged review. Document the creditor, amount, and reporting details before deciding next steps."
+- If hasIssue(state.selectedIssues,"student-loan-issues") then include an item like:
+  label: "Map student loan status and payment history across servicers"
+  reason: "Student loan reporting can involve multiple servicers and statuses. A clear timeline helps prioritize what to address."
+Keep compliance-safe, no promises.
+
+E) Derogatory next steps: incorporate new derogatory types
+In getDerogatoryNextSteps():
+- If medical-collections selected: add a step:
+  "For medical collections, document the provider, collector, amount, and dates reported."
+- If student-loan-issues selected: add:
+  "For student loans, note the servicer, current status, and any months marked late or past due."
+
+F) Do NOT add new UI fields
+Do not modify IssueDetail types or add new per-issue fields. These new issue types should reuse the existing generic issue detail fields (age/status/reportAccuracy/amount where applicable).
+
+====================================================================
+DELIVERABLE / ACCEPTANCE
+====================================================================
+1) Only the two files listed were changed.
+2) App compiles with no TypeScript errors introduced by these changes.
+3) QuickWinScore no longer increases from selecting discrepancy issue types unless the user also flagged meaningful uncertainty/inaccuracy.
+4) Discrepancy priority no longer appears unless a meaningful discrepancy flag exists (or meaningfulDiscrepancy/possibleIncorrectData is true).
+5) Utilization 30–50 can now surface a safe quick win item when quickWinScore >= 20.
+6) Medical collections and student loan issues appear as selectable issues and are handled by complexity scoring and longer-term guidance.

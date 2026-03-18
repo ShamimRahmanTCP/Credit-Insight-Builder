@@ -84,15 +84,39 @@ Step 5 contact: `contact.fullName` (not firstName). `summaryTitle` derives displ
 Computes 4 scores (0–100) using weights from SCORING config:
 - **urgencyScore** — goal weight + timeline weight + issue count pressure + critical issue pressure
 - **complexityScore** — issue count weight + per-issue type complexity + error confidence boost + per-issue accuracy boost
-- **quickWinScore** — utilization base/buckets + discrepancy indicators + age discrepancy boost + severe penalties
-- **professionalReviewFitScore** — blended (0.35 urgency + 0.35 complexity + 0.20 quickWin + 0.10 issueCount) + situational boosts
+- **quickWinScore** — utilization base/buckets + discrepancy indicators (GATED by meaningful flag) + age discrepancy boost (GATED) + severe penalties
+- **professionalReviewFitScore** — blended (0.30 urgency + 0.40 complexity + 0.20 quickWin + 0.10 issueCount) + situational boosts
+
+Current weight values (SCORING config):
+- urgency.goalWeights: mortgage=28, auto=22, rent=18, credit-card=14, general=8, other=10
+- urgency.issueCountPressure: 3-4=4, 5+=8
+- urgency.criticalIssuePressure: collections=9, charge-offs=9, repossession=10, bankruptcy=12
+- complexity.issueTypeComplexity: late-payments=10, collections=9, medical-collections=10, student-loan-issues=10
+- quickWin.severePenalties: bankruptcy=-8, repossession=-8
+- professionalReview.blendWeights: urgency=0.30, complexity=0.40
+
+Discrepancy indicator gating (computeQuickWinScore): discrepancyIndicators points are only added if the issue has a meaningful flag (hasFlag = true). Single unified loop checks both indicators AND age boosts. "Selecting" a discrepancy type alone (without flagging it) adds 0 to quickWinScore.
+
+"Recent" definition (tightened): isRecentAge = only "0-6mo" (NOT 6-12mo). isRecentDuration = only "0-1mo","1-3mo","3-6mo" (NOT 6-12mo). Mid still ["1-2yr"] / ["12+mo"].
+
+Priority list gating: hasAnyDiscrepancyFlag(state) checks if any DISCREPANCY_ISSUE_TYPES issue has a meaningful flag. generatePriorityList hasDiscrepancy = meaningfulDiscrepancy || possibleIncorrectData || (discrepancyCount > 0 && hasAnyDiscrepancyFlag). Selecting a discrepancy type with "seems accurate" no longer adds discrepancy priority.
+
+Quick wins (generateQuickWins):
+- Utilization 30-50%: "Reduce utilization below 30% if feasible" (new)
+- Utilization 50-75% or 75+: "Review credit card balances relative to limits" (existing)
+- Discrepancy loop: requires meaningful flag (existing gating)
+- Fallback (quickWinScore >= 20, items still empty): getFallbackQuickWin
+
+New issue types: "medical-collections" (category: negative, DEROGATORY, ISSUES_WITH_AMOUNTS) and "student-loan-issues" (category: negative, DEROGATORY, NOT in ISSUES_WITH_AMOUNTS). Both complexity=10.
+- getDerogatoryNextSteps: adds specific bullets for each
+- generateLongerTermItems: adds specific items for each
 
 Confidence gating: `isConfidenceMeaningful` ("high"/"medium") gates quick win age boosts and quick win items for not-mine/other-issue. `isConfidenceStrong` ("high" only) gates "recently reported items" quick win for not-mine/other-issue. "Not sure" does NOT inflate discrepancy or quick win signals.
 
 Split signal functions:
 - `hasPossibleIncorrectReportData(state)` — generic/high-util issues with reportAccuracy/balanceReportingAccuracy in {inaccurate, not-sure}
 - `hasMeaningfulDiscrepancySignal(state)` — not-mine/other-issue with high/medium confidence
-- `hasAnyAccuracyFlags` — REMOVED (dead code)
+- `hasAnyDiscrepancyFlag(state)` — any DISCREPANCY_ISSUE_TYPES issue with any meaningful flag
 
 `deriveTopPriorityCategory` triggers "Potential reporting review priorities" only when:
 - meaningfulDiscrepancy OR possibleIncorrectData OR (hasHighUncertainty AND (not-mine or other-issue selected))
