@@ -290,3 +290,94 @@ export function buildInputsRecap(state: TriageState): { label: string; value: st
 
   return items;
 }
+
+export interface PreviewFirstStep {
+  title: string;
+  reason: string;
+}
+
+export function computePreviewFirstSteps(state: TriageState): PreviewFirstStep[] {
+  const steps: PreviewFirstStep[] = [];
+  const selected = state.selectedIssues;
+  const details = state.issueDetails as Record<string, any>;
+
+  // 1. UTILIZATION ACTION
+  if (selected.includes("high-utilization") && steps.length < 2) {
+    const level: string | undefined = details["high-utilization"]?.utilizationLevel;
+    const reason =
+      level === "50-75" || level === "75+"
+        ? "Your reported utilization is elevated, so lowering the highest-balance card may be the clearest first move."
+        : "High utilization appears to be one of the most actionable areas to address based on what you shared.";
+    steps.push({ title: "Reduce your highest credit card balance first", reason });
+  }
+
+  // 2. DISCREPANCY ACTION
+  if (steps.length < 2) {
+    let meaningfulFlag = false;
+    let hasNotMine = false;
+    for (const issueType of selected) {
+      if (!DISCREPANCY_ISSUE_TYPES.includes(issueType)) continue;
+      const d = details[issueType];
+      if (!d) continue;
+      if (issueType === "not-mine") {
+        if (isConfidenceMeaningful(d.belongsToMeConfidence)) {
+          meaningfulFlag = true;
+          hasNotMine = true;
+        }
+      } else if (issueType === "other-issue") {
+        if (isConfidenceMeaningful(d.belongsToMeConfidence ?? d.confidence)) {
+          meaningfulFlag = true;
+        }
+      } else if (issueType === "incorrect-info" || issueType === "duplicates") {
+        if (isPossiblyIncorrect(d.reportAccuracy)) {
+          meaningfulFlag = true;
+        }
+      }
+    }
+    if (meaningfulFlag) {
+      steps.push(
+        hasNotMine
+          ? {
+              title: "Document the account or item you do not recognize",
+              reason:
+                "Write down the reporting source, account name, and what looks unfamiliar so you can verify the details clearly.",
+            }
+          : {
+              title: "Document the item that looks most inconsistent",
+              reason:
+                "Start with the item you feel least confident about and note exactly what looks wrong before deciding next steps.",
+            }
+      );
+    }
+  }
+
+  // 3. DEROGATORY ACTION
+  if (steps.length < 2) {
+    const hasStrongDerog = selected.some((s) => DEROGATORY_ISSUE_TYPES.includes(s));
+    const hasLatePayments = selected.includes("late-payments");
+    if (hasStrongDerog) {
+      steps.push({
+        title: "List your highest-priority negative items by age and status",
+        reason:
+          "Knowing which items are recent, unresolved, or possibly inaccurate helps you decide what to review first.",
+      });
+    } else if (hasLatePayments) {
+      steps.push({
+        title: "Review any recent late payment entries first",
+        reason:
+          "Recent late-payment reporting can have outsized impact, so start by confirming the details are accurate.",
+      });
+    }
+  }
+
+  // 4. FALLBACK — fill to at least 1 item, max 2
+  if (steps.length < 2) {
+    steps.push({
+      title: "Start with the item most tied to your goal",
+      reason:
+        "Focus first on the account or issue most likely to affect your stated timeline and application goal.",
+    });
+  }
+
+  return steps.slice(0, 2);
+}

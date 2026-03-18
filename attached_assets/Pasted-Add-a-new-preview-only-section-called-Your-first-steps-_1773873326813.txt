@@ -1,0 +1,170 @@
+Add a new preview-only section called “Your first steps” that translates existing scoring outputs into 1–2 concrete, compliant action items. Do NOT create a new scoring system. Do NOT add new weights. Do NOT change existing score calculations. Do NOT redesign the page. Use only existing selected issues, issue details, and current result outputs.
+
+ALLOWED FILES
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/pages/triage.tsx
+- client/src/lib/triage-config.ts only if needed for new section heading copy
+
+DO NOT EDIT
+- client/src/index.css
+- global CSS/theme tokens
+- unrelated components
+- routing
+- business logic outside the specific preview action mapping described below
+- existing scoring weights in triage-config.ts
+
+OBJECTIVE
+Make the preview feel like a real plan by adding 1–2 concrete first actions based on existing outputs. These actions should be more actionable than the current category labels, but still lightweight enough that the full plan feels more valuable.
+
+IMPORTANT RULES
+- Do NOT replace the full plan content on the final page
+- Do NOT remove the existing category sections unless explicitly necessary to avoid duplication
+- Do NOT change score values or recommendation thresholds
+- Do NOT add more than 2 action items
+- Do NOT output vague filler like “Focus on your goal” unless it is the fallback
+- Do NOT promise outcomes
+- Do NOT mention exact score increases
+- Do NOT recommend third-party tools
+- Do NOT default to dispute language unless there is a flagged inconsistency
+
+====================================================================
+PART 1 — LOGIC: BUILD PREVIEW FIRST STEPS
+====================================================================
+
+Implement a deterministic mapping function that creates up to 2 preview actions using existing data only.
+
+Preferred implementation:
+- Add a new helper function in triage-scoring.ts or triage-narrative.ts
+- Return a new field on the result object, e.g.:
+  previewFirstSteps: Array<{ title: string; reason: string }>
+
+The mapping must use:
+- state.selectedIssues
+- state.issueDetails
+- existing discrepancy helper logic already in the code
+- existing utilization detail fields
+- existing derogatory issue groups
+- existing result outputs where useful
+
+ORDERED PRIORITY LOGIC
+
+1) UTILIZATION ACTION
+If high-utilization is selected:
+- title: “Reduce your highest credit card balance first”
+- reason:
+  - default: “High utilization appears to be one of the most actionable areas to address based on what you shared.”
+  - if utilizationLevel is “50-75” or “75+”:
+    “Your reported utilization is elevated, so lowering the highest-balance card may be the clearest first move.”
+
+2) DISCREPANCY ACTION
+If a discrepancy issue is selected AND existing discrepancy-flag logic says it is meaningful:
+- if not-mine is selected:
+  - title: “Document the account or item you do not recognize”
+  - reason: “Write down the reporting source, account name, and what looks unfamiliar so you can verify the details clearly.”
+- otherwise:
+  - title: “Document the item that looks most inconsistent”
+  - reason: “Start with the item you feel least confident about and note exactly what looks wrong before deciding next steps.”
+
+Use the same “meaningful discrepancy” standards already present in current code:
+- not-mine: meaningful confidence
+- other-issue: meaningful confidence
+- incorrect-info / duplicates: possible inaccuracy
+Do NOT trigger this action from issue selection alone if no meaningful flag exists.
+
+3) DEROGATORY ACTION
+If derogatory issues are present:
+- default:
+  - title: “List your highest-priority negative items by age and status”
+  - reason: “Knowing which items are recent, unresolved, or possibly inaccurate helps you decide what to review first.”
+- if late-payments is present and no stronger derogatory action has already been added:
+  - title: “Review any recent late payment entries first”
+  - reason: “Recent late-payment reporting can have outsized impact, so start by confirming the details are accurate.”
+
+Derogatory set should use the existing derogatory issue grouping already in code.
+
+4) FALLBACK ACTION
+If fewer than 2 actions exist after the above:
+- title: “Start with the item most tied to your goal”
+- reason: “Focus first on the account or issue most likely to affect your stated timeline and application goal.”
+
+SELECTION RULES
+- Maximum 2 actions
+- Deduplicate overlapping themes
+- Prefer utilization + discrepancy if both exist
+- If only one strong action exists, use fallback as the second item
+- If no strong actions exist, use fallback only once
+
+COPY RULES
+- Sentence case
+- No em dashes
+- No “triage”
+- No “summary”
+- No promises or guarantees
+- No legal advice language
+- No “dispute everything” language
+
+====================================================================
+PART 2 — UI: RENDER “YOUR FIRST STEPS” IN THE PREVIEW PAGE
+====================================================================
+
+Add a new section on the preview page titled:
+- “Your first steps”
+
+Placement:
+- Add this ABOVE the existing “Recommended approach” section
+- Keep the rest of the preview layout intact
+- Do NOT redesign the entire page
+
+Display format:
+For each action item:
+- show the action title in stronger heading style
+- show the reason as one short supporting sentence underneath
+- use existing local component styles/classes already present in the preview page where possible
+- do NOT add new CSS files or global styles
+
+Section behavior:
+- Show this section only if at least 1 previewFirstStep exists
+- Show max 2 items
+
+====================================================================
+PART 3 — KEEP EXISTING PREVIEW CONTENT, BUT AVOID REDUNDANT FLUFF
+====================================================================
+
+Do NOT remove:
+- score cards
+- top priority area
+- likely quick win area
+- longer-term focus
+- recommended approach
+
+However:
+- If the new “Your first steps” section makes one existing line feel redundant, keep the existing line but do not expand it further
+- Do NOT add extra explanatory filler text
+
+====================================================================
+PART 4 — ACCEPTANCE CRITERIA
+====================================================================
+
+1) Preview page now includes a section:
+- “Your first steps”
+
+2) The section shows 1–2 concrete actions derived from existing logic
+
+3) Example expected behavior:
+- If utilization is high and no other strong issue exists:
+  - show utilization action
+  - plus fallback action
+- If utilization + meaningful discrepancy exist:
+  - show both
+- If only derogatory issues exist:
+  - show derogatory action
+  - plus fallback action
+
+4) No new scoring system was introduced
+
+5) Existing weights, thresholds, and recommendation logic remain unchanged
+
+6) No global CSS drift
+
+7) No unrelated UI or logic changes
