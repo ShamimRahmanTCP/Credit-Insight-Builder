@@ -302,17 +302,7 @@ export function computePreviewFirstSteps(state: TriageState): PreviewFirstStep[]
   const selected = state.selectedIssues;
   const details = state.issueDetails as Record<string, any>;
 
-  // 1. UTILIZATION ACTION
-  if (selected.includes("high-utilization") && steps.length < 2) {
-    const level: string | undefined = details["high-utilization"]?.utilizationLevel;
-    const copy =
-      level === "50-75" || level === "75+"
-        ? FIRST_STEP_COPY.utilization.high
-        : FIRST_STEP_COPY.utilization.default;
-    steps.push(copy);
-  }
-
-  // 2. DISCREPANCY ACTION
+  // 1. DISCREPANCY ACTION (highest priority)
   if (steps.length < 2) {
     let meaningfulFlag = false;
     let hasNotMine = false;
@@ -344,6 +334,16 @@ export function computePreviewFirstSteps(state: TriageState): PreviewFirstStep[]
     }
   }
 
+  // 2. UTILIZATION ACTION
+  if (selected.includes("high-utilization") && steps.length < 2) {
+    const level: string | undefined = details["high-utilization"]?.utilizationLevel;
+    const copy =
+      level === "50-75" || level === "75+"
+        ? FIRST_STEP_COPY.utilization.high
+        : FIRST_STEP_COPY.utilization.default;
+    steps.push(copy);
+  }
+
   // 3. DEROGATORY ACTION
   if (steps.length < 2) {
     const hasDerogOrLate =
@@ -354,8 +354,8 @@ export function computePreviewFirstSteps(state: TriageState): PreviewFirstStep[]
     }
   }
 
-  // 4. FALLBACK — fill to at least 1 item, max 2
-  if (steps.length < 2) {
+  // 4. FALLBACK — only if no strong actions exist
+  if (steps.length === 0) {
     steps.push(FIRST_STEP_COPY.fallback.goal);
   }
 

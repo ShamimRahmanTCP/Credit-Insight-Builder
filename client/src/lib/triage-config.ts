@@ -938,19 +938,19 @@ export const FIRST_STEP_COPY = {
     },
     generic: {
       title: "Document the item that looks most inconsistent",
-      reason: "Start with the item you feel least confident about and note exactly what looks wrong before deciding next steps.",
+      reason: "Start with the item you feel least confident about and note exactly what looks wrong so you can verify the details clearly.",
     },
   },
   derogatory: {
     default: {
-      title: "Start by identifying your most recent or unresolved negative items",
-      reason: "These tend to have the most immediate impact and are the most practical place to begin reviewing.",
+      title: "Start with any recent or still-open negative items on your report",
+      reason: "These tend to carry more weight and are the most practical place to focus first.",
     },
   },
   fallback: {
     goal: {
-      title: "Focus first on the item most likely to affect your goal timeline",
-      reason: "Prioritizing what is most likely to affect your upcoming application or timeline helps you make faster progress.",
+      title: "Pull up your credit report and review the details for this item",
+      reason: "Confirm the account status, balance, and reporting history so you know exactly what needs follow-up.",
     },
   },
 };
