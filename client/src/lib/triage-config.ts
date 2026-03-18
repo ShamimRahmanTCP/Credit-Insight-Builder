@@ -5,7 +5,7 @@ export const COPY = {
   landing: {
     headline: "See what's hurting your credit most, and what to fix first",
     subhead:
-      "Our free educational triage tool helps you understand your credit report, identify potential issues, and prioritize what to address first. No hard pull. No obligation.",
+      "Our free educational tool helps you understand your credit report, identify potential issues, and prioritize what to address first. No hard pull. No obligation.",
     cta: "Build My Action Plan",
     bullets: [
       "No credit pull required. Completely safe to use",
