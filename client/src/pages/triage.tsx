@@ -103,41 +103,61 @@ function useSavedIndicator() {
   return { show, trigger };
 }
 
-function ProgressBar({ currentStep, totalSteps }: { currentStep: number; totalSteps: number }) {
-  const labels = COPY.progressLabels;
+function ProgressBar({ currentStep }: { currentStep: number }) {
+  const labels = COPY.progressLabels; // ["Goal", "Issues", "Details", "Preview", "Plan"]
+  // Internal steps 1-4 map directly; step 5 (Info/lead capture) stays at position 4 (Preview)
+  const visiblePos = currentStep <= 4 ? currentStep : 4;
+  const reassuranceMap: Record<number, string> = {
+    1: COPY.reassurance.step1,
+    2: COPY.reassurance.step2,
+    3: COPY.reassurance.step3,
+  };
+  const reassurance = reassuranceMap[currentStep] ?? null;
+
   return (
     <div className="w-full max-w-2xl mx-auto mb-4" data-testid="progress-bar">
       <div className="flex items-center justify-between mb-2">
-        {labels.map((label, i) => (
-          <div key={i} className="flex flex-col items-center flex-1">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-                i + 1 < currentStep
-                  ? "bg-primary text-white"
-                  : i + 1 === currentStep
-                  ? "bg-primary text-white ring-4 ring-primary/20"
-                  : "bg-muted text-muted-foreground"
-              }`}
-            >
-              {i + 1 < currentStep ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
+        {labels.map((label, i) => {
+          const pos = i + 1;
+          const isMilestone = pos >= 4;
+          const isComplete = pos < visiblePos;
+          const isCurrent = pos === visiblePos;
+          return (
+            <div key={i} className="flex flex-col items-center flex-1">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                  isComplete
+                    ? "bg-primary text-white"
+                    : isCurrent
+                    ? "bg-primary text-white ring-4 ring-primary/20"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {isComplete
+                  ? <CheckCircle2 className="h-4 w-4" />
+                  : isMilestone
+                  ? <span className="text-[10px] leading-none">●</span>
+                  : pos
+                }
+              </div>
+              <span className="text-[10px] text-muted-foreground mt-1 hidden sm:block">{label}</span>
             </div>
-            <span className="text-[10px] text-muted-foreground mt-1 hidden sm:block">{label}</span>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
         <div
           className="h-full bg-primary rounded-full transition-all duration-500"
-          style={{ width: `${((currentStep - 1) / (totalSteps - 1)) * 100}%` }}
+          style={{ width: `${((visiblePos - 1) / (labels.length - 1)) * 100}%` }}
         />
       </div>
       <div className="flex items-center justify-between mt-2">
-        <span className="text-xs text-muted-foreground" data-testid="text-step-count">
-          Step {currentStep} of {totalSteps}
+        <span className="text-xs text-muted-foreground" data-testid="text-estimated-time">
+          {COPY.estimatedTime}
         </span>
-        {currentStep <= 3 && (
-          <span className="text-xs text-muted-foreground" data-testid="text-estimated-time">
-            {COPY.estimatedTime}
+        {reassurance && (
+          <span className="text-xs text-muted-foreground italic" data-testid="text-reassurance">
+            {reassurance}
           </span>
         )}
       </div>
@@ -1589,18 +1609,13 @@ export default function TriagePage() {
             </button>
             <div className="flex items-center gap-3">
               <ModeToggle label="Demo" enabled={demoMode} onToggle={() => setDemoMode((p) => !p)} testId="button-demo-toggle" />
-              {step > 0 && step < 6 && (
-                <span className="text-xs text-muted-foreground hidden sm:block">
-                  Step {step} of 6
-                </span>
-              )}
             </div>
           </div>
         </div>
       </nav>
 
       <main className="flex-1 py-8 px-4">
-        {step > 0 && step < 6 && <ProgressBar currentStep={step} totalSteps={6} />}
+        {step > 0 && step < 6 && <ProgressBar currentStep={step} />}
 
         {step === 0 && (
           <LandingScreen

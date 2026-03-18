@@ -125,7 +125,12 @@ export const COPY = {
       "I understand this tool provides educational information only and does not constitute legal or financial advice.",
   },
 
-  estimatedTime: "Estimated time: ~3 minutes",
+  estimatedTime: "About 3 minutes",
+  reassurance: {
+    step1: "You'll get your preview after the next two steps.",
+    step2: "One more step until your preview.",
+    step3: "Next: your preview.",
+  },
   savedIndicator: "Saved",
 
   validation: {
@@ -136,7 +141,7 @@ export const COPY = {
   skipGateLabel: "Continue without saving",
   notSavedBadge: "Not saved",
 
-  progressLabels: ["Goal", "Issues", "Details", "Preview", "Info", "Plan"],
+  progressLabels: ["Goal", "Issues", "Details", "Preview", "Plan"],
   badges: {
     freeEducational: "Free educational tool",
     demoMode: "Demo mode, sample profiles",

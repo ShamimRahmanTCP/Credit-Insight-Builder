@@ -1,0 +1,60 @@
+Make the lead magnet feel shorter and less burdensome by changing ONLY the progress/header copy and progress presentation. Do NOT change any scoring logic, business logic, routes, CSS tokens, font sizes, colors, spacing system, or unrelated UI. Do NOT change any files except the ones explicitly needed for this progress/header copy update.
+
+ALLOWED FILES
+- client/src/lib/triage-config.ts
+- client/src/pages/triage.tsx
+- any small helper file already used by the progress/header component, if absolutely necessary
+
+DO NOT EDIT
+- client/src/lib/triage-scoring.ts
+- client/src/lib/triage-narrative.ts
+- client/src/index.css
+- any component styling unless required to swap labels/text only
+- font sizes, color values, paddings, margins, radii, or layout structure beyond what is explicitly described below
+
+OBJECTIVE
+Stop making the experience feel like a long 6-step form. Present 3 input steps and 2 outcome milestones.
+
+CHANGES
+1) Replace the current 6-step mental model with:
+Input steps:
+- Goal
+- Issues
+- Details
+
+Outcome milestones:
+- Preview
+- Plan
+
+2) Remove all visible text that says:
+- “Step X of 6”
+- any equivalent phrasing that emphasizes 6 steps
+
+3) Replace it with effort framing:
+- show “About 3 minutes” in the place where “Estimated time: ~3 minutes” currently lives
+- on step 1, show a short reassurance line:
+  “You’ll get your preview after the next two steps.”
+- on step 2, show:
+  “One more step until your preview.”
+- on step 3, show:
+  “Next: your preview.”
+
+4) Progress UI behavior:
+- Keep the existing top progress area structure as much as possible
+- Show Goal, Issues, Details as numbered/current input stages
+- Show Preview and Plan as milestone labels
+- Do NOT show “Info” as a separate visible progress step
+- Do NOT show the old 1–6 numbering sequence
+
+5) Do NOT change the actual flow order or underlying routes/screens. This is presentation-only.
+
+6) In triage-config.ts:
+- update progressLabels to reflect the new visible labels
+- update any copy strings tied to step progress if needed
+- keep sentence case
+
+DELIVERABLE
+- No visible “Step 1 of 6” / “Step 3 of 6” text remains
+- Progress feels like 3 input steps plus milestones
+- No scoring or backend behavior changed
+- No visual styling drift outside text/label presentation
