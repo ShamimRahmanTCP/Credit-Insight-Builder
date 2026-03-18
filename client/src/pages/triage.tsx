@@ -161,11 +161,15 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
         })}
       </div>
 
-      {/* 3. Meta row: time + reassurance */}
+      {/* 3. Meta row: time (step 1 only) + reassurance */}
       <div className="flex items-center justify-between mt-2">
-        <span className="text-xs text-muted-foreground" data-testid="text-estimated-time">
-          {COPY.estimatedTime}
-        </span>
+        {currentStep === 1 ? (
+          <span className="text-xs text-muted-foreground" data-testid="text-estimated-time">
+            {COPY.estimatedTime}
+          </span>
+        ) : (
+          <span />
+        )}
         {reassurance && (
           <span className="text-xs text-muted-foreground italic" data-testid="text-reassurance">
             {reassurance}

@@ -29,7 +29,7 @@ export const COPY = {
   step3: {
     title: "Tell us more about each issue",
     subtitle:
-      "The more detail you provide, the more tailored your triage summary will be.",
+      "The more detail you provide, the more tailored your action plan will be.",
     microcopy: "Answer for the account you're most concerned about. 'Not sure' is okay.",
     completeAllNudge: "Please complete all selected issues to continue.",
   },
@@ -43,9 +43,9 @@ export const COPY = {
   },
 
   step5: {
-    title: "Get your detailed recovery plan",
+    title: "Get your full action plan",
     subtitle:
-      "Enter your information below to view your full personalized triage plan.",
+      "Add your details to unlock your full plan, next steps, and recommended options.",
   },
 
   step6: {
@@ -153,8 +153,8 @@ export const COPY = {
     back: "Back",
     goBack: "Go back",
     seePreview: "See my preview",
-    getDetailedPlan: "Get my detailed plan",
-    getDetailedRecoveryPlan: "Get my detailed recovery plan",
+    getDetailedPlan: "Get My Full Action Plan",
+    getDetailedRecoveryPlan: "Get My Full Action Plan",
     continueToPlan: "Continue to my plan",
     startOver: "Start over",
   },
