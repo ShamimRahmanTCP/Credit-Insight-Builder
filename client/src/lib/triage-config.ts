@@ -23,7 +23,7 @@ export const COPY = {
     title: "What issues are on your report?",
     subtitle:
       "Select all that apply. Don't worry if you're not sure. You can mark items as uncertain in the next step.",
-    microcopy: "Select only what applies. You can skip anything you're not sure about.",
+    microcopy: "Not sure? Just pick your best guess.",
   },
 
   step3: {
@@ -229,6 +229,14 @@ export const ISSUE_TYPES = [
   { value: "student-loan-issues", label: "Student loan issues (late/payments/status)", category: "negative" },
   { value: "other-issue", label: "Other reporting issue", category: "other" },
 ] as const;
+
+export const ISSUE_TOOLTIPS: Record<string, string> = {
+  "collections": "A bill was sent to a collection agency because it was not paid.",
+  "charge-offs": "A lender marked a debt as unlikely to be collected after missed payments.",
+  "high-utilization": "You are using a large portion of your available credit.",
+  "hard-inquiries": "A lender checked your credit when you applied for new credit.",
+  "aging-negatives": "A negative item may be close to the time limit for falling off your report.",
+};
 
 export const AGE_OPTIONS = [
   { value: "0-6mo", label: "0–6 months" },

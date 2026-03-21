@@ -1,0 +1,98 @@
+Update Step 2 of the survey only: the “What issues are on your report?” screen.
+
+Goal:
+Add a short reassurance micro-line under the existing instruction text, and add mobile-friendly tooltip helpers for the issue options. Match the tooltip behavior and layout shown in the attached screenshot as closely as possible.
+
+SCOPE
+- Only update this survey step
+- Do not redesign the rest of the survey
+- Do not change answer logic, button behavior, progress bar, or navigation
+- Do not rewrite existing labels except where explicitly noted below
+
+COPY CHANGES
+
+1) Keep the existing heading:
+What issues are on your report?
+
+2) Keep the existing body copy:
+Select all that apply. Don’t worry if you’re not sure. You can mark items as uncertain in the next step.
+
+3) Add this new micro-line directly below the existing body copy, styled as smaller helper text:
+Select only what applies. You can skip anything you're not sure about.
+
+TOOLTIP REQUIREMENT
+Add an info icon for issue choices that benefit from clarification. On mobile, tapping the icon should show a legible tooltip bubble like the attached mock:
+- dark tooltip bubble
+- high contrast text
+- positioned near the tapped row
+- easy to read on mobile
+- tap icon again or tap elsewhere to dismiss
+- only one tooltip open at a time
+- do not require hover for mobile
+- keep implementation responsive
+
+Do not add tooltips to every item if not needed. Add them to the rows where a plain-English definition is most helpful.
+
+TOOLTIP COPY TO USE
+
+Late payments
+You paid a bill after the due date, usually 30 or more days late.
+
+Collections
+A bill was sent to a collection agency because it was not paid.
+
+Charge-offs
+A lender marked a debt as unlikely to be collected after missed payments.
+
+Repossession
+A lender took back a car or other property after missed payments.
+
+Bankruptcy
+A legal process used to reduce or eliminate debt.
+
+High credit card balances / utilization
+You are using a large portion of your available credit.
+
+Hard inquiries
+A lender checked your credit when you applied for new credit.
+
+Accounts you don't recognize (possible mixed/identity issue)
+An account appears on your report that you do not believe is yours.
+
+Incorrect balances/status
+Some account details look wrong, like the balance or payment status.
+
+Duplicate accounts
+The same account appears more than once on your report.
+
+Old negative items (may be aging off)
+A negative item may be close to the time limit for falling off your report.
+
+Medical collections
+An unpaid medical bill was sent to collections.
+
+Student loan issues (late/payments/status)
+Problems with student loan payments, status, or reporting.
+
+Other reporting issue
+Something else on your report does not look right.
+
+IMPLEMENTATION NOTES
+- Add tooltip icons on the right side of the applicable rows, matching the attached mobile screenshot as closely as possible
+- Preserve current row selection behavior
+- Tapping the row should still select the option
+- Tapping the info icon should open the tooltip without accidentally toggling the row
+- Tooltip text should wrap cleanly and remain readable on smaller screens
+- Keep styling aligned to the current design system
+- Use the existing orange/navy palette
+- Keep spacing and alignment clean
+- Do not make other copy or layout changes beyond what is listed here
+
+FINAL QA
+Before finishing, verify:
+1. The new micro-line appears under the main instructions
+2. Tooltip icons are present on the intended rows
+3. Tooltip content uses the exact copy above
+4. Tooltips are legible on mobile and behave like the attached mock
+5. Tapping the tooltip icon does not interfere with row selection
+6. No other survey screens are changed

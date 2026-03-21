@@ -1,0 +1,80 @@
+Update Step 2 of the survey only: the “What issues are on your report?” screen.
+
+GOAL
+Add a short reassurance micro-line and add tooltip helpers to specific rows only, matching the attached mobile mock exactly in behavior and placement.
+
+SCOPE
+- Only update this survey step
+- Do not redesign layout beyond adding the micro-line and tooltips
+- Do not change answer logic, selection behavior, navigation, or progress bar
+- Do not rewrite any existing labels except where explicitly noted
+
+COPY CHANGES
+
+1) Keep the existing heading:
+What issues are on your report?
+
+2) Keep the existing body copy:
+Select all that apply. Don’t worry if you’re not sure. You can mark items as uncertain in the next step.
+
+3) Add this micro-line directly below the body copy (smaller helper text style):
+Not sure? Just pick your best guess.
+
+TOOLTIPS — EXACT ROWS TO ADD (no others)
+
+Add a tooltip icon to the RIGHT side of ONLY these rows:
+
+- Collections
+- Charge-offs
+- High credit card balances / utilization
+- Hard inquiries
+- Old negative items (may be aging off)
+
+Do NOT add tooltips to any other rows.
+
+TOOLTIP COPY (use exactly as written)
+
+Collections  
+A bill was sent to a collection agency because it was not paid.
+
+Charge-offs  
+A lender marked a debt as unlikely to be collected after missed payments.
+
+High credit card balances / utilization  
+You are using a large portion of your available credit.
+
+Hard inquiries  
+A lender checked your credit when you applied for new credit.
+
+Old negative items (may be aging off)  
+A negative item may be close to the time limit for falling off your report.
+
+TOOLTIP BEHAVIOR (match attached mock)
+
+- Tooltip triggered ONLY by tapping the info icon (not the row)
+- Tooltip appears as a dark bubble near the selected row
+- Text is high-contrast and easy to read on mobile
+- Only one tooltip open at a time
+- Tapping outside closes it
+- Tapping the icon again closes it
+- Tooltip must not interfere with selecting the row
+- Keep spacing and alignment consistent with the mock
+
+UI / IMPLEMENTATION NOTES
+
+- Place a small info icon on the far right of the specified rows
+- Keep existing row selection interaction unchanged
+- Ensure tapping the icon does NOT toggle the checkbox
+- Tooltip should wrap cleanly on mobile (1–2 lines ideally)
+- Maintain existing color system (navy, orange, neutral grays)
+- Keep everything responsive
+
+FINAL QA
+
+Verify:
+1. The micro-line appears directly under the instructions
+2. Only the 5 specified rows have tooltip icons
+3. Tooltip copy matches exactly
+4. Tooltip behavior matches the mock on mobile
+5. Row selection still works independently from tooltip interaction
+6. No other parts of the survey were changed

@@ -39,6 +39,7 @@ import {
   TIMELINES,
   ERROR_CONFIDENCE,
   ISSUE_TYPES,
+  ISSUE_TOOLTIPS,
   AGE_OPTIONS,
   STATUS_OPTIONS,
   ACCURACY_OPTIONS,
@@ -423,10 +424,13 @@ function Step2Issues({
 
       <div className="space-y-3">
         {ISSUE_TYPES.map((issue) => (
-          <button
+          <div
             key={issue.value}
+            role="button"
+            tabIndex={0}
             onClick={() => toggleIssue(issue.value)}
-            className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors ${
+            onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleIssue(issue.value); } }}
+            className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors cursor-pointer ${
               state.selectedIssues.includes(issue.value)
                 ? "border-primary bg-primary/5"
                 : "border-border bg-white hover:border-primary/30"
@@ -444,8 +448,20 @@ function Step2Issues({
                 <CheckCircle2 className="h-3 w-3 text-white" />
               )}
             </div>
-            <span className="text-sm font-medium text-foreground">{issue.label}</span>
-          </button>
+            <span className="text-sm font-medium text-foreground flex-1">{issue.label}</span>
+            {ISSUE_TOOLTIPS[issue.value] && (
+              <span
+                onClick={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="flex-shrink-0 ml-1"
+              >
+                <InfoTooltip
+                  text={ISSUE_TOOLTIPS[issue.value]}
+                  testId={`tooltip-issue-${issue.value}`}
+                />
+              </span>
+            )}
+          </div>
         ))}
       </div>
 
