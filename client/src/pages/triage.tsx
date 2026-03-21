@@ -403,6 +403,7 @@ function Step2Issues({
   onBack: () => void;
 }) {
   const saved = useSavedIndicator();
+  const [openTooltip, setOpenTooltip] = useState<string | null>(null);
 
   const toggleIssue = (value: IssueValue) => {
     const current = state.selectedIssues;
@@ -411,6 +412,11 @@ function Step2Issues({
       : [...current, value];
     onChange({ selectedIssues: updated });
     saved.trigger();
+  };
+
+  const toggleTooltip = (value: string, e: React.MouseEvent | React.KeyboardEvent) => {
+    e.stopPropagation();
+    setOpenTooltip((prev) => (prev === value ? null : value));
   };
 
   return (
@@ -423,46 +429,59 @@ function Step2Issues({
       <p className="text-xs text-muted-foreground/80 italic mb-8" data-testid="text-step2-microcopy">{COPY.step2.microcopy}</p>
 
       <div className="space-y-3">
-        {ISSUE_TYPES.map((issue) => (
-          <div
-            key={issue.value}
-            role="button"
-            tabIndex={0}
-            onClick={() => toggleIssue(issue.value)}
-            onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleIssue(issue.value); } }}
-            className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors cursor-pointer ${
-              state.selectedIssues.includes(issue.value)
-                ? "border-primary bg-primary/5"
-                : "border-border bg-white hover:border-primary/30"
-            }`}
-            data-testid={`button-issue-${issue.value}`}
-          >
-            <div
-              className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                state.selectedIssues.includes(issue.value)
-                  ? "border-primary bg-primary"
-                  : "border-muted-foreground/30"
-              }`}
-            >
-              {state.selectedIssues.includes(issue.value) && (
-                <CheckCircle2 className="h-3 w-3 text-white" />
+        {ISSUE_TYPES.map((issue) => {
+          const tooltipText = ISSUE_TOOLTIPS[issue.value];
+          const isTooltipOpen = openTooltip === issue.value;
+          return (
+            <div key={issue.value}>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => { setOpenTooltip(null); toggleIssue(issue.value); }}
+                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleIssue(issue.value); } }}
+                className={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors cursor-pointer ${
+                  state.selectedIssues.includes(issue.value)
+                    ? "border-primary bg-primary/5"
+                    : "border-border bg-white hover:border-primary/30"
+                } ${isTooltipOpen ? "rounded-b-none border-b-0" : ""}`}
+                data-testid={`button-issue-${issue.value}`}
+              >
+                <div
+                  className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                    state.selectedIssues.includes(issue.value)
+                      ? "border-primary bg-primary"
+                      : "border-muted-foreground/30"
+                  }`}
+                >
+                  {state.selectedIssues.includes(issue.value) && (
+                    <CheckCircle2 className="h-3 w-3 text-white" />
+                  )}
+                </div>
+                <span className="text-sm font-medium text-foreground flex-1">{issue.label}</span>
+                {tooltipText && (
+                  <button
+                    type="button"
+                    onClick={(e) => toggleTooltip(issue.value, e)}
+                    onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleTooltip(issue.value, e); } }}
+                    className={`flex-shrink-0 ml-1 p-0.5 rounded transition-colors focus:outline-none ${isTooltipOpen ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
+                    aria-label="More information"
+                    data-testid={`tooltip-trigger-${issue.value}`}
+                  >
+                    <Info className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              {tooltipText && isTooltipOpen && (
+                <div
+                  className="bg-secondary text-white text-xs leading-relaxed px-4 py-3 rounded-b-lg border border-t-0 border-secondary"
+                  data-testid={`tooltip-content-${issue.value}`}
+                >
+                  {tooltipText}
+                </div>
               )}
             </div>
-            <span className="text-sm font-medium text-foreground flex-1">{issue.label}</span>
-            {ISSUE_TOOLTIPS[issue.value] && (
-              <span
-                onClick={(e) => e.stopPropagation()}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="flex-shrink-0 ml-1"
-              >
-                <InfoTooltip
-                  text={ISSUE_TOOLTIPS[issue.value]}
-                  testId={`tooltip-issue-${issue.value}`}
-                />
-              </span>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="flex justify-between mt-8">
