@@ -521,137 +521,116 @@ function FieldWithTooltip({ label, helper, tooltipKey, children }: {
   );
 }
 
-function UtilizationFields({ detail, onUpdate }: { detail: UtilizationIssueDetail; onUpdate: (d: IssueDetail) => void }) {
-  const labels = FIELD_LABELS["high-utilization"];
-  const helpers = FIELD_HELPERS["high-utilization"];
+function ChipGroup({ label, options, value, onSelect, testId }: {
+  label: string;
+  options: { label: string; value: string }[];
+  value: string | undefined;
+  onSelect: (v: string) => void;
+  testId: string;
+}) {
+  return (
+    <div>
+      <p className="text-sm font-medium text-foreground mb-2">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {options.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            aria-pressed={value === opt.value}
+            onClick={() => onSelect(opt.value)}
+            className={`px-3 py-2 text-sm rounded-lg border transition-colors ${
+              value === opt.value
+                ? "border-primary bg-primary/10 text-primary font-medium"
+                : "border-border bg-white text-foreground hover:border-primary/40"
+            }`}
+            data-testid={`${testId}-${opt.value}`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
+function UtilizationFields({ detail, onUpdate }: { detail: UtilizationIssueDetail; onUpdate: (d: IssueDetail) => void }) {
   return (
     <>
-      <FieldWithTooltip label={labels.utilizationDuration} helper={helpers.utilizationDuration} tooltipKey="high-utilization-utilizationDuration">
-        <Select value={detail.utilizationDuration ?? ""} onValueChange={(v) => onUpdate({ ...detail, utilizationDuration: v })}>
-          <SelectTrigger data-testid="select-age-high-utilization">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {DURATION_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.cardScope} helper={helpers.cardScope} tooltipKey="high-utilization-cardScope">
-        <Select value={detail.cardScope ?? ""} onValueChange={(v) => onUpdate({ ...detail, cardScope: v })}>
-          <SelectTrigger data-testid="select-status-high-utilization">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {CARD_SCOPE_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.balanceReportingAccuracy} helper={helpers.balanceReportingAccuracy} tooltipKey="high-utilization-balanceReportingAccuracy">
-        <Select value={detail.balanceReportingAccuracy ?? ""} onValueChange={(v) => onUpdate({ ...detail, balanceReportingAccuracy: v as StandardReportAccuracy })}>
-          <SelectTrigger data-testid="select-accuracy-high-utilization">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {UTILIZATION_ACCURACY_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.utilizationLevel} helper={helpers.utilizationLevel} tooltipKey="high-utilization-utilizationLevel">
-        <Select value={detail.utilizationLevel ?? ""} onValueChange={(v) => onUpdate({ ...detail, utilizationLevel: v })}>
-          <SelectTrigger data-testid="select-util-high-utilization">
-            <SelectValue placeholder="Select utilization" />
-          </SelectTrigger>
-          <SelectContent>
-            {UTILIZATION_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.payingMinimumOnly} helper={helpers.payingMinimumOnly}>
-        <Select value={detail.payingMinimumOnly ?? ""} onValueChange={(v) => onUpdate({ ...detail, payingMinimumOnly: v })}>
-          <SelectTrigger data-testid="select-minimum-high-utilization">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {MINIMUM_PAYMENT_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
+      <ChipGroup
+        label="How high are your balances?"
+        options={[
+          { label: "Low (under 30%)", value: "under-30" },
+          { label: "Medium (30–70%)", value: "50-75" },
+          { label: "High (70%+)", value: "75+" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.utilizationLevel}
+        onSelect={(v) => onUpdate({ ...detail, utilizationLevel: v })}
+        testId="chip-util-level"
+      />
+      <ChipGroup
+        label="How long has this been happening?"
+        options={[
+          { label: "Recent (last 3–6 months)", value: "1-3mo" },
+          { label: "Ongoing (6+ months)", value: "6-12mo" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.utilizationDuration}
+        onSelect={(v) => onUpdate({ ...detail, utilizationDuration: v })}
+        testId="chip-util-duration"
+      />
+      <ChipGroup
+        label="Does the reporting look accurate?"
+        options={[
+          { label: "Yes", value: "accurate" },
+          { label: "Not sure", value: "not-sure" },
+          { label: "No", value: "inaccurate" },
+        ]}
+        value={detail.balanceReportingAccuracy}
+        onSelect={(v) => onUpdate({ ...detail, balanceReportingAccuracy: v as StandardReportAccuracy })}
+        testId="chip-util-accuracy"
+      />
     </>
   );
 }
 
 function NotMineFields({ detail, onUpdate }: { detail: NotMineIssueDetail; onUpdate: (d: IssueDetail) => void }) {
-  const labels = FIELD_LABELS["not-mine"];
-  const helpers = FIELD_HELPERS["not-mine"];
-
   return (
     <>
-      <FieldWithTooltip label={labels.notMineSubtype} tooltipKey="not-mine-notMineSubtype">
-        <Select value={detail.notMineSubtype ?? ""} onValueChange={(v) => onUpdate({ ...detail, notMineSubtype: v })}>
-          <SelectTrigger data-testid="select-subtype-not-mine">
-            <SelectValue placeholder="Select what you're seeing" />
-          </SelectTrigger>
-          <SelectContent>
-            {NOT_MINE_SUBTYPE_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.noticedDuration} helper={helpers.noticedDuration}>
-        <Select value={detail.noticedDuration ?? ""} onValueChange={(v) => onUpdate({ ...detail, noticedDuration: v })}>
-          <SelectTrigger data-testid="select-age-not-mine">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {DURATION_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.stillShowing} helper={helpers.stillShowing}>
-        <Select value={detail.stillShowing ?? ""} onValueChange={(v) => onUpdate({ ...detail, stillShowing: v as StillShowing })}>
-          <SelectTrigger data-testid="select-status-not-mine">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {STILL_SHOWING_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.belongsToMeConfidence} helper={helpers.belongsToMeConfidence} tooltipKey="not-mine-belongsToMeConfidence">
-        <Select value={detail.belongsToMeConfidence ?? ""} onValueChange={(v) => onUpdate({ ...detail, belongsToMeConfidence: v as ConfidenceLevel })}>
-          <SelectTrigger data-testid="select-accuracy-not-mine">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {CONFIDENCE_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
+      <ChipGroup
+        label="What are you seeing?"
+        options={[
+          { label: "Account I don't recognize", value: "unrecognized-account" },
+          { label: "Inquiry I don't recognize", value: "unrecognized-inquiry" },
+          { label: "Personal info is wrong", value: "incorrect-personal-info" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.notMineSubtype}
+        onSelect={(v) => onUpdate({ ...detail, notMineSubtype: v })}
+        testId="chip-notmine-subtype"
+      />
+      <ChipGroup
+        label="How long have you noticed this?"
+        options={[
+          { label: "Recent", value: "1-3mo" },
+          { label: "Ongoing", value: "6-12mo" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.noticedDuration}
+        onSelect={(v) => onUpdate({ ...detail, noticedDuration: v })}
+        testId="chip-notmine-duration"
+      />
+      <ChipGroup
+        label="How confident are you this is NOT yours?"
+        options={[
+          { label: "High", value: "high" },
+          { label: "Medium", value: "medium" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.belongsToMeConfidence}
+        onSelect={(v) => onUpdate({ ...detail, belongsToMeConfidence: v as ConfidenceLevel })}
+        testId="chip-notmine-confidence"
+      />
     </>
   );
 }
@@ -675,6 +654,29 @@ function OtherIssueFields({ detail, onUpdate }: { detail: OtherIssueIssueDetail;
         </Select>
       </FieldWithTooltip>
 
+      <ChipGroup
+        label="How long has this been showing?"
+        options={[
+          { label: "Recent", value: "1-3mo" },
+          { label: "Ongoing", value: "6-12mo" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.noticedDuration}
+        onSelect={(v) => onUpdate({ ...detail, noticedDuration: v })}
+        testId="chip-other-duration"
+      />
+      <ChipGroup
+        label="How confident are you there's an error?"
+        options={[
+          { label: "High", value: "high" },
+          { label: "Medium", value: "medium" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.reportingIncorrectConfidence}
+        onSelect={(v) => onUpdate({ ...detail, reportingIncorrectConfidence: v as ConfidenceLevel })}
+        testId="chip-other-confidence"
+      />
+
       <div>
         <FieldWithTooltip label={labels.description} helper={helpers.description} tooltipKey="other-issue-description">
           <Input
@@ -693,122 +695,52 @@ function OtherIssueFields({ detail, onUpdate }: { detail: OtherIssueIssueDetail;
           </p>
         </div>
       </div>
-
-      <FieldWithTooltip label={labels.noticedDuration} helper={helpers.noticedDuration}>
-        <Select value={detail.noticedDuration ?? ""} onValueChange={(v) => onUpdate({ ...detail, noticedDuration: v })}>
-          <SelectTrigger data-testid="select-age-other-issue">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {DURATION_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.stillShowing} helper={helpers.stillShowing}>
-        <Select value={detail.stillShowing ?? ""} onValueChange={(v) => onUpdate({ ...detail, stillShowing: v as StillShowing })}>
-          <SelectTrigger data-testid="select-status-other-issue">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {STILL_SHOWING_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.reportingIncorrectConfidence} helper={helpers.reportingIncorrectConfidence}>
-        <Select value={detail.reportingIncorrectConfidence ?? ""} onValueChange={(v) => onUpdate({ ...detail, reportingIncorrectConfidence: v as ConfidenceLevel })}>
-          <SelectTrigger data-testid="select-accuracy-other-issue">
-            <SelectValue placeholder="Select" />
-          </SelectTrigger>
-          <SelectContent>
-            {CONFIDENCE_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
     </>
   );
 }
 
 function GenericFields({ issueValue, detail, onUpdate }: { issueValue: IssueValue; detail: GenericIssueDetail; onUpdate: (d: IssueDetail) => void }) {
-  const labels = FIELD_LABELS.generic;
-  const helpers = FIELD_HELPERS.generic;
   const showAmounts = ISSUES_WITH_AMOUNTS.includes(issueValue);
 
   return (
     <>
-      <FieldWithTooltip label={labels.age} helper={helpers.age}>
-        <Select value={detail.age ?? ""} onValueChange={(v) => onUpdate({ ...detail, age: v })}>
-          <SelectTrigger data-testid={`select-age-${issueValue}`}>
-            <SelectValue placeholder="Select age" />
-          </SelectTrigger>
-          <SelectContent>
-            {AGE_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.status} helper={helpers.status}>
-        <Select value={detail.status ?? ""} onValueChange={(v) => onUpdate({ ...detail, status: v })}>
-          <SelectTrigger data-testid={`select-status-${issueValue}`}>
-            <SelectValue placeholder="Select status" />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
-      <FieldWithTooltip label={labels.reportAccuracy} helper={helpers.reportAccuracy}>
-        <Select value={detail.reportAccuracy ?? ""} onValueChange={(v) => onUpdate({ ...detail, reportAccuracy: v as StandardReportAccuracy })}>
-          <SelectTrigger data-testid={`select-accuracy-${issueValue}`}>
-            <SelectValue placeholder="Select accuracy" />
-          </SelectTrigger>
-          <SelectContent>
-            {ACCURACY_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FieldWithTooltip>
-
+      <ChipGroup
+        label="How recent is this?"
+        options={[
+          { label: "Recent (last 12 months)", value: "0-6mo" },
+          { label: "Older (1+ years ago)", value: "1-2yr" },
+          { label: "Not sure", value: "not-sure" },
+        ]}
+        value={detail.age}
+        onSelect={(v) => onUpdate({ ...detail, age: v })}
+        testId={`chip-recency-${issueValue}`}
+      />
       {showAmounts && (
-        <div>
-          <Label className="text-sm mb-1.5 block">{COPY.labels.approximateAmount}</Label>
-          <Select value={detail.amount ?? ""} onValueChange={(v) => onUpdate({ ...detail, amount: v })}>
-            <SelectTrigger data-testid={`select-amount-${issueValue}`}>
-              <SelectValue placeholder="Select amount range" />
-            </SelectTrigger>
-            <SelectContent>
-              {AMOUNT_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      <div className="flex items-center gap-2 pt-1">
-        <Checkbox
-          id={`multi-${issueValue}`}
-          checked={detail.multipleAccounts ?? false}
-          onCheckedChange={(v) => onUpdate({ ...detail, multipleAccounts: !!v })}
-          data-testid={`checkbox-multiple-${issueValue}`}
+        <ChipGroup
+          label="Approximate amount"
+          options={[
+            { label: "Under $500", value: "under-500" },
+            { label: "$500 – $2,000", value: "500-2k" },
+            { label: "$2,000 – $10,000", value: "2k-10k" },
+            { label: "$10,000+", value: "10k+" },
+            { label: "Not sure", value: "not-sure" },
+          ]}
+          value={detail.amount}
+          onSelect={(v) => onUpdate({ ...detail, amount: v })}
+          testId={`chip-amount-${issueValue}`}
         />
-        <label htmlFor={`multi-${issueValue}`} className="text-xs text-muted-foreground cursor-pointer">
-          {PLACEHOLDERS.multipleAccountsLabel}
-        </label>
-      </div>
+      )}
+      <ChipGroup
+        label="Does this look accurate?"
+        options={[
+          { label: "Yes, it looks accurate", value: "accurate" },
+          { label: "Not sure", value: "not-sure" },
+          { label: "No, it may be inaccurate", value: "inaccurate" },
+        ]}
+        value={detail.reportAccuracy}
+        onSelect={(v) => onUpdate({ ...detail, reportAccuracy: v as StandardReportAccuracy })}
+        testId={`chip-accuracy-${issueValue}`}
+      />
     </>
   );
 }
@@ -883,13 +815,13 @@ function isDetailComplete(_issue: IssueValue, d: IssueDetail | undefined): boole
 
   switch (d.issueType) {
     case "high-utilization":
-      return !!(d.utilizationDuration && d.cardScope && d.balanceReportingAccuracy && d.utilizationLevel && d.payingMinimumOnly);
+      return !!(d.utilizationLevel && d.utilizationDuration && d.balanceReportingAccuracy);
     case "not-mine":
-      return !!(d.notMineSubtype && d.noticedDuration && d.stillShowing && d.belongsToMeConfidence);
+      return !!(d.notMineSubtype && d.noticedDuration && d.belongsToMeConfidence);
     case "other-issue":
-      return !!(d.reportingIssueType && d.noticedDuration && d.stillShowing && d.reportingIncorrectConfidence);
+      return !!(d.reportingIssueType && d.noticedDuration && d.reportingIncorrectConfidence);
     default:
-      return !!(d.age && d.status && d.reportAccuracy);
+      return !!(d.age && d.reportAccuracy);
   }
 }
 

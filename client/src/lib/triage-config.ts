@@ -30,7 +30,7 @@ export const COPY = {
     title: "Tell us more about each issue",
     subtitle:
       "The more detail you provide, the more tailored your action plan will be.",
-    microcopy: "Answer for the account you're most concerned about. 'Not sure' is okay.",
+    microcopy: "Answer for the account you're most concerned about. Best estimate is fine.",
     completeAllNudge: "Please complete all selected issues to continue.",
   },
 

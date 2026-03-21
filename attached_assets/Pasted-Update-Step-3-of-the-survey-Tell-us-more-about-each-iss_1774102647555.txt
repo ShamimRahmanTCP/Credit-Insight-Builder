@@ -1,0 +1,219 @@
+Update Step 3 of the survey (“Tell us more about each issue”) to replace all dropdowns with 3–4 option tap chips, while preserving the existing data model and scoring logic.
+
+GOAL
+- Reduce friction and improve completion
+- Keep recommendation fidelity intact
+- Do NOT change scoring logic or downstream calculations
+- Only change the Step 3 UI + add a mapping layer from new chip inputs → existing schema values
+
+SCOPE
+- Modify Step 3 component only
+- Keep accordion structure exactly as is
+- Replace dropdown inputs with chip groups
+- Do not change routing, progress, or CTA behavior
+- Do not change Step 2, Step 4, or results logic
+- Do not remove any required fields from the data model—only map new inputs into them
+
+--------------------------------------------------
+COPY (keep existing titles/subtitles)
+
+Keep:
+COPY.step3.title
+COPY.step3.subtitle
+
+Update microcopy to:
+"Answer for the account you're most concerned about. Best estimate is fine."
+
+--------------------------------------------------
+UI REQUIREMENTS (CHIPS)
+
+- Each field uses tap chips (not dropdowns)
+- 3 options preferred; 4 only where specified
+- One selection per field
+- Chips are clearly selectable on mobile (full-width or wrap grid)
+- Selected state is visually obvious
+- No hover required
+- Keep accordion open/close behavior unchanged
+
+--------------------------------------------------
+FIELD DEFINITIONS BY ISSUE TYPE
+
+1) GENERIC NEGATIVE ISSUES
+(late-payments, collections, charge-offs, repossession, bankruptcy, medical-collections, student-loan-issues)
+
+Replace all existing fields with:
+
+Field 1: Recency
+Label: "How recent is this?"
+Options:
+- Recent (last 12 months)
+- Older (1+ years ago)
+- Not sure
+
+Field 2: Amount (KEEP for personalization)
+Label: "Approximate amount"
+Options:
+- Under $500
+- $500 – $2,000
+- $2,000 – $10,000
+- $10,000+
+- Not sure
+
+Field 3: Accuracy
+Label: "Does this look accurate?"
+Options:
+- Yes, it looks accurate
+- Not sure
+- No, it may be inaccurate
+
+REMOVE:
+- status dropdown entirely
+
+--------------------------------------------------
+2) HIGH UTILIZATION
+
+Replace all fields with:
+
+Field 1: Utilization level
+Label: "How high are your balances?"
+Options:
+- Low (under 30%)
+- Medium (30–70%)
+- High (70%+)
+- Not sure
+
+Field 2: Duration
+Label: "How long has this been happening?"
+Options:
+- Recent (last 3–6 months)
+- Ongoing (6+ months)
+- Not sure
+
+Field 3: Accuracy
+Label: "Does the reporting look accurate?"
+Options:
+- Yes
+- Not sure
+- No
+
+REMOVE:
+- cardScope
+- payingMinimumOnly
+
+--------------------------------------------------
+3) NOT MINE / IDENTITY
+
+Keep 3 fields:
+
+Field 1: Type
+Label: "What are you seeing?"
+Options:
+- Account I don't recognize
+- Inquiry I don't recognize
+- Personal info is wrong
+- Not sure
+
+Field 2: Duration
+Label: "How long have you noticed this?"
+Options:
+- Recent
+- Ongoing
+- Not sure
+
+Field 3: Confidence
+Label: "How confident are you this is NOT yours?"
+Options:
+- High
+- Medium
+- Not sure
+
+--------------------------------------------------
+4) INCORRECT INFO / DUPLICATES / OTHER
+
+Field 1: Issue type
+Use existing REPORTING_ISSUE_TYPE_OPTIONS
+
+Field 2: Duration
+Options:
+- Recent
+- Ongoing
+- Not sure
+
+Field 3: Confidence
+Options:
+- High
+- Medium
+- Not sure
+
+Optional:
+Keep description input as-is
+
+--------------------------------------------------
+MAPPING LAYER (CRITICAL — DO NOT SKIP)
+
+You must map chip selections to existing schema values so scoring continues to work unchanged.
+
+Implement a mapping function before saving to state:
+
+RECENCY MAPPING
+- "Recent (last 12 months)" → "0-6mo"
+- "Older (1+ years ago)" → "1-2yr"
+- "Not sure" → "not-sure"
+
+UTILIZATION LEVEL
+- Low → "under-30"
+- Medium → "50-75"
+- High → "75+"
+- Not sure → "not-sure"
+
+UTILIZATION DURATION
+- Recent → "1-3mo"
+- Ongoing → "6-12mo"
+- Not sure → "not-sure"
+
+ACCURACY
+- Yes → "accurate"
+- No → "inaccurate"
+- Not sure → "not-sure"
+
+CONFIDENCE
+- High → "high"
+- Medium → "medium"
+- Not sure → "not-sure"
+
+AMOUNT
+- Map directly to existing AMOUNT_OPTIONS values
+- "Not sure" should map to undefined or "not-sure" consistently
+
+Ensure:
+- TriageState shape remains unchanged
+- issueDetails object is still populated with expected keys
+- existing scoring functions (isRecentAge, isPossiblyIncorrect, etc.) continue to work without modification
+
+--------------------------------------------------
+VALIDATION
+
+- Keep existing "completeAllNudge" behavior
+- Ensure required fields still block progression
+- Do not loosen validation rules
+
+--------------------------------------------------
+DO NOT CHANGE
+
+- SCORING object
+- result generation logic
+- preview / results copy
+- CTA behavior
+- data submission flow
+
+--------------------------------------------------
+FINAL QA CHECKLIST
+
+1. All dropdowns in Step 3 are replaced with chips
+2. Accordion behavior unchanged
+3. All selections correctly populate TriageState
+4. Scoring output remains identical for equivalent inputs
+5. Amount ranges still captured for relevant issues
+6. No console errors
+7. Mobile UX is fast and readable
+8. No other steps are affected
