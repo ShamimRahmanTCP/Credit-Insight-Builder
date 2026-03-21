@@ -3,14 +3,14 @@ export const COPY = {
   toolName: "Credit report triage & recovery planner",
 
   landing: {
-    headline: "See what's hurting your credit most, and what to fix first",
+    headline: "See What May Be Affecting Your Credit and What to Tackle First",
     subhead:
-      "Our free educational tool helps you understand your credit report, identify potential issues, and prioritize what to address first. No hard pull. No obligation.",
-    cta: "Build My Action Plan",
+      "Answer a few quick questions to get personalized insights, understand potential credit issues, and see suggested next steps. No credit pull required. No obligation.",
+    cta: "Start my free credit analysis",
     bullets: [
-      "No credit pull required. Completely safe to use",
-      "Takes about 3–5 minutes to complete",
-      "Get a personalized priority plan based on your inputs",
+      "No credit pull required",
+      "Takes about 3–5 minutes",
+      "Personalized action plan",
     ],
   },
 
@@ -143,7 +143,7 @@ export const COPY = {
 
   progressLabels: ["Goal", "Issues", "Details", "Preview", "Plan"],
   badges: {
-    freeEducational: "Free educational tool",
+    freeEducational: "Free credit analysis tool",
     demoMode: "Demo mode, sample profiles",
     planReady: "Your plan is ready",
   },

@@ -31,6 +31,7 @@ import {
   XCircle,
   FileText,
   Check,
+  Star,
 } from "lucide-react";
 import {
   COPY,
@@ -221,6 +222,36 @@ function LandingScreen({
               <span>{bullet}</span>
             </div>
           ))}
+        </div>
+
+        <div className="mt-12 w-full" data-testid="section-landing-testimonials">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-5">What people are saying</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+            {[
+              {
+                quote: "I got denied for a mortgage and had no idea why. This tool helped me understand what to tackle first.",
+                author: "Marcus T., Texas",
+              },
+              {
+                quote: "Finally understood what a charge-off actually meant. The plain-English explanations made everything click.",
+                author: "Priya S., California",
+              },
+            ].map((t, i) => (
+              <div
+                key={i}
+                className="bg-white rounded-xl border border-border shadow-sm p-5"
+                data-testid={`card-landing-testimonial-${i}`}
+              >
+                <div className="flex gap-0.5 mb-3">
+                  {Array.from({ length: 5 }).map((_, j) => (
+                    <Star key={j} className="h-4 w-4 fill-primary text-primary" />
+                  ))}
+                </div>
+                <p className="text-sm text-foreground leading-relaxed mb-3 italic">"{t.quote}"</p>
+                <p className="text-xs text-muted-foreground font-medium">&mdash; {t.author}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
         {demoMode && (

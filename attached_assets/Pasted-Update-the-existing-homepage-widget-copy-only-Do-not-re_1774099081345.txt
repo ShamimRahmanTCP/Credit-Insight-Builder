@@ -1,0 +1,57 @@
+Update the existing homepage widget copy only. Do not redesign, restructure, or reinterpret the component unless required to fit the added testimonial section shown in the attached mock.
+
+Make the following exact copy changes:
+
+BADGE
+Change to:
+Free credit analysis tool
+
+HEADLINE
+Change from current headline to:
+See What May Be Affecting Your Credit and What to Tackle First
+
+SUBHEAD
+Change to:
+Answer a few quick questions to get personalized insights, understand potential credit issues, and see suggested next steps. No credit pull required. No obligation.
+
+CTA BUTTON
+Change to:
+Start my free credit analysis
+
+VALUE BULLETS
+Change the three bullets to:
+- No credit pull required
+- Takes about 3–5 minutes
+- Personalized action plan
+
+ADD TESTIMONIAL SECTION
+Directly below the existing hero/widget area, add a testimonial section matching the attached mock as closely as possible without changing the existing site structure more than necessary.
+
+Section heading:
+WHAT PEOPLE ARE SAYING
+
+Testimonial card 1:
+“I got denied for a mortgage and had no idea why. This tool helped me understand what to tackle first.”
+— Marcus T., Texas
+
+Testimonial card 2:
+“Finally understood what a charge-off actually meant. The plain-English explanations made everything click.”
+— Priya S., California
+
+Testimonial styling requirements:
+- Two stacked cards on mobile
+- Five orange stars at the top of each card
+- Rounded white cards
+- Subtle border or very light shadow
+- Keep styling close to the attached mock
+
+IMPORTANT CONSTRAINTS
+- Do not change the CTA destination
+- Do not rewrite the copy
+- Do not add new claims
+- Do not redesign the page beyond what is needed to match the attached testimonial section
+- Keep existing branding, header, nav, and functionality intact
+- Keep the implementation responsive
+
+COMPLIANCE GUARDRAILS
+This tool is survey-based only. There is no credit pull and no live credit report analysis happening here. Keep the copy exactly as written above and do not change it to stronger claims.

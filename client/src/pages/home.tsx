@@ -184,7 +184,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">Real Results, Real People</h2>
-            <p className="text-muted-foreground text-lg">See what our clients say about their credit transformation.</p>
+            <p className="text-muted-foreground text-lg"> what our clients say about their credit transformation.</p>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
             {testimonials.map((t, i) => (
