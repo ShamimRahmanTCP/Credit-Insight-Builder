@@ -848,8 +848,7 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
         "incorrect-info": {
           issueType: "incorrect-info",
-          age: "6-12mo",
-          status: "open",
+          age: "0-6mo",
           reportAccuracy: "inaccurate",
         },
       },
@@ -875,14 +874,12 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
       issueDetails: {
         "late-payments": {
           issueType: "late-payments",
-          age: "6-12mo",
-          status: "open",
+          age: "0-6mo",
           reportAccuracy: "accurate",
         },
         "duplicates": {
           issueType: "duplicates",
           age: "1-2yr",
-          status: "closed",
           reportAccuracy: "inaccurate",
         },
       },
@@ -908,11 +905,9 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
       issueDetails: {
         "high-utilization": {
           issueType: "high-utilization",
-          utilizationDuration: "3-6mo",
-          cardScope: "one-card",
+          utilizationDuration: "6-12mo",
           balanceReportingAccuracy: "accurate",
           utilizationLevel: "50-75",
-          payingMinimumOnly: "no",
         },
       },
       contact: {

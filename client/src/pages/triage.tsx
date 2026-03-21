@@ -813,15 +813,31 @@ function IssueDetailCard({
 function isDetailComplete(_issue: IssueValue, d: IssueDetail | undefined): boolean {
   if (!d) return false;
 
+  const VALID_AGE = new Set(["0-6mo", "1-2yr", "not-sure"]);
+  const VALID_DURATION = new Set(["1-3mo", "6-12mo", "not-sure"]);
+  const VALID_UTIL_LEVEL = new Set(["under-30", "50-75", "75+", "not-sure"]);
+
   switch (d.issueType) {
     case "high-utilization":
-      return !!(d.utilizationLevel && d.utilizationDuration && d.balanceReportingAccuracy);
+      return !!(
+        d.utilizationLevel && VALID_UTIL_LEVEL.has(d.utilizationLevel) &&
+        d.utilizationDuration && VALID_DURATION.has(d.utilizationDuration) &&
+        d.balanceReportingAccuracy
+      );
     case "not-mine":
-      return !!(d.notMineSubtype && d.noticedDuration && d.belongsToMeConfidence);
+      return !!(
+        d.notMineSubtype &&
+        d.noticedDuration && VALID_DURATION.has(d.noticedDuration) &&
+        d.belongsToMeConfidence
+      );
     case "other-issue":
-      return !!(d.reportingIssueType && d.noticedDuration && d.reportingIncorrectConfidence);
+      return !!(
+        d.reportingIssueType &&
+        d.noticedDuration && VALID_DURATION.has(d.noticedDuration) &&
+        d.reportingIncorrectConfidence
+      );
     default:
-      return !!(d.age && d.reportAccuracy);
+      return !!(d.age && VALID_AGE.has(d.age) && d.reportAccuracy);
   }
 }
 
@@ -849,9 +865,7 @@ function Step3Details({
     isDetailComplete(issue, state.issueDetails[issue])
   );
 
-  const someIncomplete = !allFilled && state.selectedIssues.some((issue) =>
-    state.issueDetails[issue] && !isDetailComplete(issue, state.issueDetails[issue])
-  );
+  const someIncomplete = !allFilled;
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-3">
