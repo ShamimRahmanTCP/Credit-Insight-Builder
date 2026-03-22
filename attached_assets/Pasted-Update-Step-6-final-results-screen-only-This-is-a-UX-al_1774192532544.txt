@@ -1,0 +1,159 @@
+Update Step 6 (final results screen) only. This is a UX alignment pass to match the Figma exactly.
+
+Do NOT change:
+- scoring logic
+- tips, reasoning, or content depth
+- priorityList, quickWins, longerTermItems
+- section structure
+- earlier steps
+
+-----------------------------------
+1) TITLE UPDATE (FIRST NAME ONLY)
+-----------------------------------
+
+Replace any use of full name with first name only.
+
+Implementation:
+- Use state.contact.firstName
+- If firstName is empty, fallback to "Your"
+
+Final format:
+"{FirstName}'s Credit Analysis Summary"
+
+Examples:
+- "Alex's Credit Analysis Summary"
+- "Your Credit Analysis Summary"
+
+Do NOT display last name anywhere on this page.
+
+-----------------------------------
+2) REMOVE EXISTING CTA SECTION
+-----------------------------------
+
+Remove the current bottom "Recommended next step" block entirely.
+
+We are replacing it with a sticky CTA bar.
+
+-----------------------------------
+3) ADD STICKY CTA BAR (MATCH FIGMA)
+-----------------------------------
+
+Add a sticky bar fixed to the bottom of the viewport.
+
+Behavior:
+- Always visible while scrolling
+- Does not overlap content (add bottom padding to page)
+
+-----------------------------------
+4) STICKY BAR CONTENT (NO DRIFT)
+-----------------------------------
+
+The sticky bar must contain:
+
+A) SCORE + LABEL (LEFT SIDE)
+
+Display ONLY the higher of:
+- urgencyScore
+- quickWinScore
+
+Then show label:
+
+If urgencyScore >= quickWinScore:
+  show:
+    "{urgencyScore}"
+    "Urgency"
+
+Else:
+  show:
+    "{quickWinScore}"
+    "Quick wins"
+
+B) ACTION TEXT (CENTER)
+
+Reiterate goal and urgency in one line:
+
+Format:
+"Take action now for your {goalLabel} goal"
+
+Rules:
+- Use same goal label mapping as earlier step
+- Lowercase label for readability
+- If goal = "other", use "credit improvement"
+
+Examples:
+- "Take action now for your mortgage goal"
+- "Take action now for your rent an apartment goal"
+
+C) BUTTONS (RIGHT SIDE)
+
+Two CTAs exactly:
+
+Primary:
+"Get started online"
+
+Secondary:
+"Talk to us"
+
+Do NOT add any other text.
+
+-----------------------------------
+5) CTA BEHAVIOR
+-----------------------------------
+
+"Get started online":
+- Link to order / checkout flow
+
+"Talk to us":
+- Trigger phone call or link to sales number
+
+Do NOT add descriptions, helper text, or paragraphs.
+
+-----------------------------------
+6) VISUAL DESIGN
+-----------------------------------
+
+Match Figma intent:
+
+- Strong contrast background (brand color or dark)
+- Clear separation from page content
+- Compact but prominent layout
+- Score visually emphasized
+- CTA buttons easy to tap on mobile
+- Horizontal layout on desktop
+- Stack appropriately on mobile
+
+-----------------------------------
+7) SCROLL SAFETY
+-----------------------------------
+
+Ensure:
+- Page bottom content is not hidden behind sticky bar
+- Add padding to bottom of main container
+- No layout shift on load
+
+-----------------------------------
+8) DO NOT CHANGE
+-----------------------------------
+
+- Any tips or recommendations
+- Section ordering
+- Score explanation logic
+- Priority generation logic
+
+-----------------------------------
+9) FINAL QA
+-----------------------------------
+
+Verify:
+
+- Title uses first name only
+- Sticky bar is always visible
+- Sticky bar shows ONLY the higher score (urgency or quick wins)
+- Sticky bar includes:
+  - score + label
+  - "Take action now for your {goal} goal"
+  - "Get started online"
+  - "Talk to us"
+- No extra explanatory text added
+- Bottom content is not hidden behind sticky bar
+- Mobile experience is clean
