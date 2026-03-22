@@ -119,13 +119,17 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
   return (
     <div className="w-full max-w-2xl mx-auto mb-4" data-testid="progress-bar">
 
-      {/* 1. Reward block */}
-      <p className="text-base font-semibold text-foreground mb-1" data-testid="text-reward-line">
-        Complete these 3 steps to get your <strong>free action plan</strong>
-      </p>
-      <p className="text-sm font-normal text-foreground mb-6" data-testid="text-reward-supporting">
-        Prioritized steps. Potential quick wins. See what to focus on next.
-      </p>
+      {/* 1. Reward block — input steps only */}
+      {currentStep <= 3 && (
+        <>
+          <p className="text-base font-semibold text-foreground mb-1" data-testid="text-reward-line">
+            Complete these 3 steps to get your <strong>free action plan</strong>
+          </p>
+          <p className="text-sm font-normal text-foreground mb-6" data-testid="text-reward-supporting">
+            Prioritized steps. Potential quick wins. See what to focus on next.
+          </p>
+        </>
+      )}
 
       {/* 2. 3-step progress tracker */}
       <div className="flex items-start mb-1">
