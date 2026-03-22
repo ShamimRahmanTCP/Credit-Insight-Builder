@@ -1090,14 +1090,14 @@ function Step5Gate({
       </div>
       <p className="text-muted-foreground mb-5">{COPY.step5.subtitle}</p>
 
-      <div className="flex items-center gap-0 px-5 py-4 rounded-xl bg-primary/8 border border-primary/20 mb-6" data-testid="section-step5-summary">
-        <div className="text-center pr-5 border-r border-primary/25 flex-shrink-0">
+      <div className="flex items-center gap-0 px-5 py-4 rounded-xl bg-orange-50 border border-orange-100 mb-6" data-testid="section-step5-summary">
+        <div className="text-center pr-5 border-r border-orange-200 flex-shrink-0">
           <div className="text-4xl font-bold text-primary leading-none">{result.scores.urgencyScore}</div>
-          <div className="text-xs font-medium text-primary/70 mt-1 uppercase tracking-wide">Urgency</div>
+          <div className="text-xs font-medium text-orange-900/60 mt-1 uppercase tracking-wide">Urgency</div>
         </div>
-        <div className="text-center px-5 border-r border-primary/25 flex-shrink-0">
+        <div className="text-center px-5 border-r border-orange-200 flex-shrink-0">
           <div className="text-4xl font-bold text-primary leading-none">{result.scores.quickWinScore}</div>
-          <div className="text-xs font-medium text-primary/70 mt-1 uppercase tracking-wide">Quick wins</div>
+          <div className="text-xs font-medium text-orange-900/60 mt-1 uppercase tracking-wide">Quick wins</div>
         </div>
         <p className="text-sm font-semibold text-foreground leading-snug pl-5">
           Your plan is ready. We've outlined your top next steps for your {goalLabel} goal.
