@@ -1,0 +1,139 @@
+Update only the goal-related phrasing in the Step 5 summary banner and the sticky CTA on the final results experience. Do not change any other copy, logic, layout, or behavior.
+
+OBJECTIVE
+Fix awkward phrasing like:
+- "for your rent an apartment goal"
+- "for your credit improvement goal"
+
+without allowing any copy drift.
+
+DO NOT:
+- rewrite unrelated text
+- shorten copy generically
+- change CTA destinations
+- change score logic
+- change any section content
+- improvise new wording beyond what is specified below
+
+--------------------------------------------------
+1) CREATE ONE CENTRAL GOAL PHRASE HELPER
+--------------------------------------------------
+
+Add a single helper function to map the selected goal to a clean verb phrase.
+
+Use this exact mapping:
+
+mortgage -> "buy a home"
+auto -> "buy a car"
+rent -> "rent an apartment"
+credit-card -> "get approved for a credit card"
+general -> "improve your credit"
+other -> "move forward with your goal"
+
+If the goal is missing or unknown, default to:
+"move forward with your goal"
+
+Do NOT use raw goal labels like:
+- "rent an apartment goal"
+- "general credit improvement goal"
+- "other credit goal"
+
+Do NOT reuse the display labels from GOALS for these sentences.
+
+--------------------------------------------------
+2) STEP 5 SUMMARY BANNER COPY
+--------------------------------------------------
+
+Replace the current sentence pattern with this exact format:
+
+"Your plan is ready. We’ve outlined the next steps for your goal to {goalPhrase}."
+
+Use the goal phrase helper above.
+
+Examples:
+- "Your plan is ready. We’ve outlined the next steps for your goal to rent an apartment."
+- "Your plan is ready. We’ve outlined the next steps for your goal to buy a home."
+- "Your plan is ready. We’ve outlined the next steps for your goal to improve your credit."
+
+Important:
+- Use "the next steps" exactly
+- Do NOT use "your top next steps"
+- Do NOT use "{goal} goal"
+- Do NOT use "for your {goal} goal"
+
+--------------------------------------------------
+3) STICKY CTA COPY
+--------------------------------------------------
+
+Replace the current sticky CTA center text with this exact format:
+
+"Take action now on your goal to {goalPhrase}"
+
+Use the same goal phrase helper above.
+
+Examples:
+- "Take action now on your goal to rent an apartment"
+- "Take action now on your goal to improve your credit"
+- "Take action now on your goal to buy a home"
+
+Important:
+- Use "on your goal to" exactly
+- Do NOT use "for your {goal} goal"
+- Do NOT shorten to something generic like "Take action on your goal"
+
+--------------------------------------------------
+4) DO NOT CHANGE
+--------------------------------------------------
+
+Do not change:
+- score numbers
+- score labels
+- CTA buttons
+- CTA links
+- section structure
+- any explanation bullets
+- any headings
+- any other text
+
+This change is only for:
+- Step 5 summary banner sentence
+- sticky CTA center sentence
+- central goal phrase helper used by those two locations
+
+--------------------------------------------------
+5) FINAL QA
+--------------------------------------------------
+
+Verify these exact outputs:
+
+For rent:
+- Step 5 banner:
+  "Your plan is ready. We’ve outlined the next steps for your goal to rent an apartment."
+- Sticky CTA:
+  "Take action now on your goal to rent an apartment"
+
+For general:
+- Step 5 banner:
+  "Your plan is ready. We’ve outlined the next steps for your goal to improve your credit."
+- Sticky CTA:
+  "Take action now on your goal to improve your credit"
+
+For mortgage:
+- Step 5 banner:
+  "Your plan is ready. We’ve outlined the next steps for your goal to buy a home."
+- Sticky CTA:
+  "Take action now on your goal to buy a home"
+
+For other:
+- Step 5 banner:
+  "Your plan is ready. We’ve outlined the next steps for your goal to move forward with your goal."
+- Sticky CTA:
+  "Take action now on your goal to move forward with your goal"
+
+If the "other" output feels awkward in implementation, use this exact fallback instead for both locations:
+- Step 5 banner:
+  "Your plan is ready. We’ve outlined the next steps to help you move forward."
+- Sticky CTA:
+  "Take action now to move forward"
+
+Do not ship until all four cases render correctly and no old "{goal} goal" phrasing remains anywhere in the UI.

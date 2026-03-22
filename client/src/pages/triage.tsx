@@ -1090,6 +1090,17 @@ const GOAL_FULL_LABELS: Record<string, string> = {
   other: "credit improvement",
 };
 
+function getGoalPhrase(goal: string): string {
+  const phrases: Record<string, string> = {
+    mortgage: "buy a home",
+    auto: "buy a car",
+    rent: "rent an apartment",
+    "credit-card": "get approved for a credit card",
+    general: "improve your credit",
+  };
+  return phrases[goal] ?? "";
+}
+
 function Step5Gate({
   state,
   result,
@@ -1117,7 +1128,7 @@ function Step5Gate({
     c.lastName?.trim() &&
     c.consentTerms;
 
-  const goalLabel = GOAL_FULL_LABELS[state.goal] ?? "credit improvement";
+  const goalPhrase5 = getGoalPhrase(state.goal);
 
   return (
     <div className="max-w-xl mx-auto" data-testid="step-5">
@@ -1137,7 +1148,9 @@ function Step5Gate({
           <div className="text-xs font-medium text-orange-900/60 mt-1 uppercase tracking-wide">Quick wins</div>
         </div>
         <p className="text-sm font-semibold text-foreground leading-snug pl-5">
-          Your plan is ready. We've outlined your top next steps for your {goalLabel} goal.
+          {goalPhrase5
+            ? `Your plan is ready. We've outlined the next steps for your goal to ${goalPhrase5}.`
+            : "Your plan is ready. We've outlined the next steps to help you move forward."}
         </p>
       </div>
 
@@ -1373,7 +1386,7 @@ function Step6Results({
   const { urgencyScore, quickWinScore } = result.scores;
   const higherScore = urgencyScore >= quickWinScore ? urgencyScore : quickWinScore;
   const higherLabel = urgencyScore >= quickWinScore ? "Urgency" : "Quick wins";
-  const stickyGoalLabel = GOAL_FULL_LABELS[state.goal] ?? "credit improvement";
+  const stickyGoalPhrase = getGoalPhrase(state.goal);
 
   return (
     <div className="max-w-3xl mx-auto pb-28" data-testid="step-6">
@@ -1644,7 +1657,9 @@ function Step6Results({
           </div>
           <div className="w-px h-10 bg-border flex-shrink-0 hidden sm:block" />
           <p className="flex-1 text-sm font-semibold text-foreground leading-tight min-w-0">
-            Take action now for your {stickyGoalLabel} goal
+            {stickyGoalPhrase
+              ? `Take action now on your goal to ${stickyGoalPhrase}`
+              : "Take action now to move forward"}
           </p>
           <div className="flex gap-2 flex-shrink-0 w-full sm:w-auto">
             <a
