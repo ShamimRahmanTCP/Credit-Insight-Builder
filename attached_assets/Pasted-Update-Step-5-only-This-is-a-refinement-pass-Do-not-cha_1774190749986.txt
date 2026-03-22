@@ -1,0 +1,182 @@
+Update Step 5 only. This is a refinement pass. Do not change any other step. Do not change scoring formulas, result logic, routing, CTA destinations, or survey flow except where explicitly stated below.
+
+OBJECTIVE
+Make Step 5 visually closer to the attached Figma, reduce friction, and tighten the summary strip copy so it does not depend on a fixed number of plan items.
+
+MAKE ONLY THESE CHANGES
+
+1) SUMMARY STRIP COPY
+Replace the current summary strip sentence with this exact format:
+
+Your plan is ready. We’ve outlined your top next steps for your {goalLabel} goal.
+
+Important:
+- Do NOT mention a number of items or actions
+- The sentence must still reference the user’s selected goal
+- Use a human-readable goal label, not the raw goal value
+
+Use the goal selected in Step 1 and map it to a readable label from GOALS.
+
+Examples:
+- mortgage → buy a home / mortgage
+- auto → buy a car / auto loan
+- rent → rent an apartment
+- credit-card → get approved for a credit card
+- general → general credit improvement
+- other → credit improvement
+
+Implementation rule:
+- If goal is "other", use "credit improvement" instead of "other"
+- In the sentence, use the goal label in lowercase so the sentence reads naturally
+
+Example final sentence:
+Your plan is ready. We’ve outlined your top next steps for your rent an apartment goal.
+
+Do not invent any count logic.
+
+2) SUMMARY STRIP STYLING
+Keep the existing summary strip content logic otherwise, but restyle it to match the Figma direction more closely.
+
+Requirements:
+- Make the urgency and quick win numbers more visually dominant and bold
+- Make the summary sentence more prominent and easier to scan
+- Improve spacing and padding throughout the strip
+- Increase contrast and hierarchy
+- Keep the strip compact but premium
+- Match the Figma more closely in spacing, alignment, and emphasis
+- Keep the same real values already being shown:
+  - urgency
+  - quick wins
+  - summary sentence
+
+3) FORM FIELD STYLING
+Restyle the Step 5 form card and fields to better match the attached Figma.
+
+Requirements:
+- Use dark filled styling for input fields
+- Keep high contrast text inside the fields
+- Keep labels outside the fields
+- Improve vertical spacing between fields
+- Make the form card feel cleaner and more premium
+- Keep current field order and current required vs optional structure
+- Do not redesign the overall page beyond this screen
+
+4) OPTIONAL CONTACT SECTION
+Keep:
++ Add phone & preferences (optional)
+
+But refine spacing and styling so it feels intentional and closer to the Figma.
+It should sit comfortably below the name fields and above the legal section.
+
+Do not change its logic:
+- phone remains optional
+- preferred contact method remains optional
+- best time remains optional
+
+5) CONSENT UI CHANGE
+Keep checkbox 1 exactly as it currently exists:
+- same text
+- same required behavior
+- same placement within the form card
+
+Remove checkbox 2 from the UI entirely.
+
+The long TCP consent language that is currently in checkbox 2 should be moved below the CTA buttons as disclosure text only.
+
+Requirements:
+- no checkbox
+- no user interaction
+- no paraphrasing
+- keep the text exactly as written
+- keep the links intact
+
+Exact disclosure text to show below the CTA row:
+
+By clicking ‘Continue’ I agree by electronic signature to: (1) be contacted by The Credit Pros either by email or by a live agent, artificial or prerecorded voice, and SMS text at my residential or cellular number, dialed manually or by autodialer even if my phone number is on a do-not-call registry (consent to be contacted is not a condition to purchase services); and (2) the Privacy Policy and Terms of Use. I understand I can opt-out at any time.
+
+Links:
+- “Privacy Policy” → https://thecreditpros.com/privacy-policy/
+- “Terms of Use” → https://thecreditpros.com/terms-and-conditions/
+
+Style:
+- smaller disclosure text
+- readable line height
+- visually secondary to the CTA
+- placed directly below the CTA button row
+
+6) VALIDATION / SUBMIT LOGIC
+Because checkbox 2 is no longer shown in the UI, it must no longer block submission.
+
+New validation rule for Step 5:
+Required:
+- email
+- firstName
+- lastName
+- checkbox 1 checked
+
+Not required:
+- phone
+- preferred contact method
+- best time
+- checkbox 2 / second consent flag
+
+Do not add a replacement checkbox.
+
+7) DATA MODEL / CODE SAFETY
+Preserve the current data model as much as possible.
+
+If the second consent field still exists in state for backward compatibility, that is fine, but:
+- it should no longer be required for CTA enablement
+- it should no longer render as a checkbox in the UI
+
+Keep:
+- contact.firstName
+- contact.lastName
+- contact.email
+- contact.phone
+- contact.preferredContact
+- contact.bestTime
+- checkbox 1 field exactly as currently wired
+
+If any downstream code needs full name, continue deriving it from:
+[firstName, lastName].filter(Boolean).join(" ")
+
+Do not reintroduce a full name field in the UI.
+
+8) CTA AREA
+Keep the current buttons:
+- Back
+- Continue to my plan
+
+But refine spacing so the CTA area feels closer to the Figma:
+- stronger focus on primary CTA
+- better breathing room above and below buttons
+- disclosure text beneath buttons
+- clean mobile layout
+
+Do not change button destinations or step transitions.
+
+9) DO NOT CHANGE
+- Step 1, 2, 3, 4, or 6
+- scoring formulas
+- summary strip score values
+- result generation logic
+- CTA destinations
+- the optional phone/preferences logic
+- any other screen
+
+10) FINAL QA
+Verify all of the following:
+- Step 5 summary strip sentence now says:
+  “Your plan is ready. We’ve outlined your top next steps for your {goalLabel} goal.”
+- The sentence uses the selected goal and does not mention a number of items
+- The summary strip is visually closer to the Figma
+- Urgency and quick win numbers are bolder and more prominent
+- Form fields use darker filled styling
+- Spacing throughout Step 5 is improved
+- Checkbox 1 remains unchanged and required
+- Checkbox 2 is removed from the UI
+- The long TCP consent language appears below the CTA buttons as disclosure text
+- The Privacy Policy and Terms of Use links work correctly
+- The form can be submitted without phone, preferred contact method, best time, or checkbox 2
+- No other steps changed
