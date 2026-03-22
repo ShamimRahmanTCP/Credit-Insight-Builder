@@ -1,0 +1,303 @@
+Fix the score explanation section on the final results screen so that the headings and bullets always match the actual score context.
+
+IMPORTANT
+Do NOT invent or improvise score interpretation language.
+Do NOT change scoring formulas.
+Do NOT change score thresholds already used elsewhere unless explicitly defined below.
+Do NOT change any other sections of the page.
+
+OBJECTIVE
+Make the “Score explanation” section deterministic, internally consistent, and credible.
+
+--------------------------------------------------
+1) DO NOT USE FREEFORM COPY GENERATION
+--------------------------------------------------
+
+Do not let the app or any helper generate flexible narrative wording for score interpretation.
+
+Use explicit rule-based copy only.
+
+That means:
+- fixed score bands
+- fixed headers
+- constrained bullet sentence patterns
+- no LLM-like or improvised phrasing
+
+--------------------------------------------------
+2) URGENCY SCORE BANDS
+--------------------------------------------------
+
+Use these exact urgency interpretation bands:
+
+- urgencyScore >= 65:
+  band = "high"
+
+- urgencyScore >= 40 and < 65:
+  band = "moderate"
+
+- urgencyScore < 40:
+  band = "low"
+
+Use these exact urgency headers:
+
+- high:
+  "Why urgency is high"
+
+- moderate:
+  "Why urgency is moderate"
+
+- low:
+  "Why urgency is lower right now"
+
+--------------------------------------------------
+3) QUICK WIN SCORE BANDS
+--------------------------------------------------
+
+Use these exact quick win interpretation bands:
+
+- quickWinScore >= 45:
+  band = "high"
+
+- quickWinScore >= 25 and < 45:
+  band = "moderate"
+
+- quickWinScore < 25:
+  band = "low"
+
+Use these exact quick win headers:
+
+- high:
+  "Why quick win potential is strong"
+
+- moderate:
+  "Where near-term actions may exist"
+
+- low:
+  "Why near-term quick wins may be limited"
+
+--------------------------------------------------
+4) BULLET RULES — URGENCY
+--------------------------------------------------
+
+Urgency bullets must match the urgency band.
+
+A) If urgency band = high
+Allowed phrasing:
+- "increases urgency"
+- "adds urgency"
+- "makes prioritization more important"
+
+B) If urgency band = moderate
+Allowed phrasing:
+- "contributes to urgency"
+- "adds some urgency"
+- "suggests some time sensitivity"
+
+C) If urgency band = low
+Allowed phrasing:
+- "reduces immediate urgency"
+- "suggests a more flexible timeline"
+- "suggests a more focused situation"
+- "keeps urgency lower right now"
+
+Forbidden in low urgency:
+- "increases urgency"
+- "adds urgency"
+
+--------------------------------------------------
+5) BULLET RULES — QUICK WIN
+--------------------------------------------------
+
+Quick win bullets must match the quick win band.
+
+A) If quick win band = high
+Allowed phrasing:
+- "creates a near-term opportunity"
+- "may be one of the clearest areas to act on"
+- "supports stronger quick win potential"
+
+B) If quick win band = moderate
+Allowed phrasing:
+- "may create an opportunity to take action"
+- "may present a near-term action"
+- "may offer a practical area to review"
+
+C) If quick win band = low
+Allowed phrasing:
+- "may limit near-term quick wins"
+- "suggests fewer immediate actions"
+- "reduces the likelihood of fast improvements"
+
+Forbidden in low or moderate quick win:
+- "quick win potential is high"
+- "strong quick wins" unless score is in high band
+
+--------------------------------------------------
+6) SPECIFIC CONTENT RULES
+--------------------------------------------------
+
+When building the urgency bullets:
+
+A) Goal + timeline bullet
+- If urgency band is low:
+  Example pattern:
+  "Your goal is {GOAL_LABEL} with a {TIMELINE_LABEL} timeline, which reduces immediate urgency."
+
+- If urgency band is moderate:
+  Example pattern:
+  "Your goal is {GOAL_LABEL} with a {TIMELINE_LABEL} timeline, which adds some urgency."
+
+- If urgency band is high:
+  Example pattern:
+  "Your goal is {GOAL_LABEL} with a {TIMELINE_LABEL} timeline, which increases urgency."
+
+B) Issue count bullet
+- If selectedIssues.length === 1 and urgency band is low:
+  "You flagged 1 issue type, which suggests a more focused situation."
+
+- If selectedIssues.length > 1 and urgency band is low:
+  "You flagged {N} issue types, but the overall situation still appears less urgent right now."
+
+- If urgency band is moderate:
+  "You flagged {N} issue types, which adds some urgency."
+
+- If urgency band is high:
+  "You flagged {N} issue types. More issues can increase urgency."
+
+C) Critical issue bullet
+Only include this if a critical issue actually exists:
+- collections
+- charge-offs
+- bankruptcy
+- repossession
+
+Then:
+- low urgency:
+  "You flagged {ISSUE_LABEL}, which still deserves attention even though the overall situation appears less urgent right now."
+
+- moderate urgency:
+  "You flagged {ISSUE_LABEL}, which adds to the importance of prioritizing the right next steps."
+
+- high urgency:
+  "You flagged {ISSUE_LABEL}, which increases urgency and may require staged review."
+
+--------------------------------------------------
+7) SPECIFIC CONTENT RULES — QUICK WIN
+--------------------------------------------------
+
+A) Utilization bullet
+If utilization was selected:
+
+- high band:
+  "You flagged high utilization ({UTIL_LABEL}). That may be one of the clearest near-term actions."
+
+- moderate band:
+  "You flagged high utilization ({UTIL_LABEL}). That may create an opportunity to take action."
+
+- low band:
+  "You flagged utilization ({UTIL_LABEL}), but the overall setup suggests fewer immediate quick wins."
+
+B) Discrepancy / unfamiliar item bullet
+
+If strong discrepancy signal exists:
+- high band:
+  "You flagged an unfamiliar or inconsistent item with meaningful confidence. That supports stronger quick win potential."
+
+- moderate band:
+  "You flagged an unfamiliar or inconsistent item, which may offer a practical area to review."
+
+- low band:
+  "You flagged an unfamiliar or inconsistent item, but the overall situation still suggests limited near-term quick wins."
+
+If no strong discrepancy signal exists:
+- moderate band:
+  "You did not identify strong reporting inconsistencies, which limits some near-term follow-up actions."
+
+- low band:
+  "You did not identify strong reporting inconsistencies, which may limit near-term quick wins."
+
+C) Possible inaccuracy bullet
+
+If possible inaccurate item exists:
+- high band:
+  "You marked at least one item as possibly inaccurate or not sure. That may create a near-term follow-up opportunity."
+
+- moderate band:
+  "You marked at least one item as possibly inaccurate or not sure, which may create an opportunity to review details."
+
+- low band:
+  "You marked at least one item as uncertain, but the overall situation still suggests fewer immediate quick wins."
+
+If no possible inaccuracy item exists:
+- moderate band:
+  "You did not flag any items as possibly inaccurate, which limits certain near-term follow-up actions."
+
+- low band:
+  "You did not flag any items as possibly inaccurate, which may reduce near-term quick wins."
+
+--------------------------------------------------
+8) REMOVE CONTRADICTIONS
+--------------------------------------------------
+
+Ensure the final output can never produce contradictions such as:
+- Header says urgency is low, bullet says "this increases urgency"
+- Header says quick win potential is high, but score is below moderate threshold
+- Bullets imply strong opportunity when score is low
+
+This must be prevented by deterministic conditional logic.
+
+--------------------------------------------------
+9) IMPLEMENTATION REQUIREMENTS
+--------------------------------------------------
+
+Refactor the score explanation generation so that:
+- it uses explicit bands
+- it uses rule-based sentence templates
+- it uses real values from state and scores
+- it does not use freeform or improvised copy
+
+You may create helper functions such as:
+- getUrgencyBand(score)
+- getQuickWinBand(score)
+- buildUrgencyExplanation(state, scores)
+- buildQuickWinExplanation(state, scores)
+
+But keep the logic simple, explicit, and auditable.
+
+--------------------------------------------------
+10) DO NOT CHANGE
+--------------------------------------------------
+
+Do not change:
+- actual score calculations
+- priority logic
+- CTA logic
+- page structure outside score explanation
+- wording in unrelated sections
+
+--------------------------------------------------
+11) FINAL QA
+--------------------------------------------------
+
+Verify with at least these cases:
+
+Case A:
+General credit improvement + 6–12 months + 1 issue + no major discrepancies
+Expected:
+- urgency header should be low
+- no bullet should say "increases urgency"
+- quick win header should match actual quickWinScore band
+
+Case B:
+Mortgage + ASAP + collections
+Expected:
+- urgency header should be high
+- bullets may say "increases urgency"
+
+Case C:
+Moderate quick win score (25–44)
+Expected:
+- header should be "Where near-term actions may exist"
+- bullets should use moderate wording, not "high"
+
+Do not ship until all three cases read coherently.

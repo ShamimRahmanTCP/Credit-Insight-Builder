@@ -69,60 +69,103 @@ function replaceTokens(template: string, tokens: Record<string, string>): string
   return result;
 }
 
-const SEVERE_ISSUE_TYPES = ["collections", "charge-offs", "repossession", "bankruptcy"];
-
 function quickWinLevel(result: TriageResult): "high" | "medium" | "low" {
   if (result.quickWins.length > 0) return "high";
   if (result.scores.quickWinScore >= 20) return "medium";
   return "low";
 }
 
-function buildScoreExplanation(state: TriageState, result: TriageResult): ScoreExplanation {
-  const r = COPY.results;
+function getUrgencyBand(score: number): "high" | "moderate" | "low" {
+  if (score >= 65) return "high";
+  if (score >= 40) return "moderate";
+  return "low";
+}
 
-  const urgencyTitle = result.scores.urgencyScore >= 50 ? r.urgencyWhyTitleHigh : r.urgencyWhyTitleLow;
-  const qwLevel = quickWinLevel(result);
-  const quickWinTitle = qwLevel === "high" ? r.quickWinWhyTitleHigh
-    : qwLevel === "medium" ? r.quickWinWhyTitleMedium
-    : r.quickWinWhyTitleLow;
+function getQuickWinBand(score: number): "high" | "moderate" | "low" {
+  if (score >= 45) return "high";
+  if (score >= 25) return "moderate";
+  return "low";
+}
 
-  const urgencyBullets: string[] = [];
+const CRITICAL_ISSUE_TYPES = ["collections", "charge-offs", "bankruptcy", "repossession"];
 
-  urgencyBullets.push(replaceTokens(r.urgencyBullets.goalTimeline, {
-    GOAL: goalLabel(state.goal).toLowerCase(),
-    TIMELINE: timelineLabel(state.timeline).toLowerCase(),
-  }));
+function buildUrgencyExplanation(state: TriageState, scores: { urgencyScore: number }): { title: string; bullets: string[] } {
+  const band = getUrgencyBand(scores.urgencyScore);
 
-  if (state.selectedIssues.length === 1) {
-    urgencyBullets.push(r.urgencyBullets.issueCountOne);
+  const TITLES: Record<typeof band, string> = {
+    high: "Why urgency is high",
+    moderate: "Why urgency is moderate",
+    low: "Why urgency is lower right now",
+  };
+
+  const bullets: string[] = [];
+  const gl = goalLabel(state.goal).toLowerCase();
+  const tl = timelineLabel(state.timeline).toLowerCase();
+
+  if (band === "high") {
+    bullets.push(`Your goal is ${gl} with a ${tl} timeline, which increases urgency.`);
+  } else if (band === "moderate") {
+    bullets.push(`Your goal is ${gl} with a ${tl} timeline, which adds some urgency.`);
   } else {
-    urgencyBullets.push(replaceTokens(r.urgencyBullets.issueCountMany, {
-      ISSUE_COUNT: String(state.selectedIssues.length),
-    }));
+    bullets.push(`Your goal is ${gl} with a ${tl} timeline, which reduces immediate urgency.`);
   }
 
-  const severeItems = state.selectedIssues.filter((i) => SEVERE_ISSUE_TYPES.includes(i));
-  if (severeItems.length > 0) {
-    const severeList = formatListWithAnd(severeItems.map((i) => issueLabel(i).toLowerCase()));
-    const template = severeItems.length === 1 ? r.urgencyBullets.severeItemsOne : r.urgencyBullets.severeItemsMany;
-    urgencyBullets.push(replaceTokens(template, { SEVERE_LIST: severeList }));
+  const count = state.selectedIssues.length;
+  if (band === "high") {
+    bullets.push(`You flagged ${count} issue type${count === 1 ? "" : "s"}. More issues can increase urgency.`);
+  } else if (band === "moderate") {
+    bullets.push(`You flagged ${count} issue type${count === 1 ? "" : "s"}, which adds some urgency.`);
+  } else {
+    if (count === 1) {
+      bullets.push("You flagged 1 issue type, which suggests a more focused situation.");
+    } else {
+      bullets.push(`You flagged ${count} issue types, but the overall situation still appears less urgent right now.`);
+    }
   }
 
-  const quickWinBullets: string[] = [];
+  const criticalFound = state.selectedIssues.find((i) => CRITICAL_ISSUE_TYPES.includes(i));
+  if (criticalFound) {
+    const lbl = issueLabel(criticalFound).toLowerCase();
+    if (band === "high") {
+      bullets.push(`You flagged ${lbl}, which increases urgency and may require staged review.`);
+    } else if (band === "moderate") {
+      bullets.push(`You flagged ${lbl}, which adds to the importance of prioritizing the right next steps.`);
+    } else {
+      bullets.push(`You flagged ${lbl}, which still deserves attention even though the overall situation appears less urgent right now.`);
+    }
+  }
+
+  return { title: TITLES[band], bullets };
+}
+
+function buildQuickWinExplanation(state: TriageState, result: TriageResult): { title: string; bullets: string[] } {
+  const band = getQuickWinBand(result.scores.quickWinScore);
+
+  const TITLES: Record<typeof band, string> = {
+    high: "Why quick win potential is strong",
+    moderate: "Where near-term actions may exist",
+    low: "Why near-term quick wins may be limited",
+  };
+
+  const bullets: string[] = [];
 
   const utilDetail = state.issueDetails["high-utilization"];
-  const utilizationHigh = hasIssue(state.selectedIssues, "high-utilization") &&
+  const utilizationSelected = hasIssue(state.selectedIssues, "high-utilization") &&
     (utilDetail?.utilizationLevel === "50-75" || utilDetail?.utilizationLevel === "75+");
 
-  if (utilizationHigh) {
+  if (utilizationSelected) {
     const utilLevelMap: Record<string, string> = { "50-75": "50-75%", "75+": "75%+" };
     const utilLevel = utilLevelMap[utilDetail?.utilizationLevel ?? ""] ?? utilDetail?.utilizationLevel ?? "";
-    quickWinBullets.push(replaceTokens(r.quickWinBullets.utilHigh, { UTIL_LEVEL: utilLevel }));
-  } else {
-    quickWinBullets.push(r.quickWinBullets.utilNotHigh);
+    if (band === "high") {
+      bullets.push(`You flagged high utilization (${utilLevel}). That may be one of the clearest near-term actions.`);
+    } else if (band === "moderate") {
+      bullets.push(`You flagged high utilization (${utilLevel}). That may create an opportunity to take action.`);
+    } else {
+      bullets.push(`You flagged utilization (${utilLevel}), but the overall setup suggests fewer immediate quick wins.`);
+    }
   }
 
-  const meaningfulDiscrepancy = state.selectedIssues.some((issueType) => {
+  const strongDiscrepancy = state.selectedIssues.some((issueType) => {
     const d = state.issueDetails[issueType];
     if (!d) return false;
     if (issueType === "not-mine") return isConfidenceMeaningful(d.belongsToMeConfidence);
@@ -130,10 +173,20 @@ function buildScoreExplanation(state: TriageState, result: TriageResult): ScoreE
     return false;
   });
 
-  if (meaningfulDiscrepancy) {
-    quickWinBullets.push(r.quickWinBullets.discrepancyStrong);
+  if (strongDiscrepancy) {
+    if (band === "high") {
+      bullets.push("You flagged an unfamiliar or inconsistent item with meaningful confidence. That supports stronger quick win potential.");
+    } else if (band === "moderate") {
+      bullets.push("You flagged an unfamiliar or inconsistent item, which may offer a practical area to review.");
+    } else {
+      bullets.push("You flagged an unfamiliar or inconsistent item, but the overall situation still suggests limited near-term quick wins.");
+    }
   } else {
-    quickWinBullets.push(r.quickWinBullets.discrepancyWeak);
+    if (band === "moderate") {
+      bullets.push("You did not identify strong reporting inconsistencies, which limits some near-term follow-up actions.");
+    } else if (band === "low") {
+      bullets.push("You did not identify strong reporting inconsistencies, which may limit near-term quick wins.");
+    }
   }
 
   const possibleIncorrectData = state.selectedIssues.some((issueType) => {
@@ -143,12 +196,33 @@ function buildScoreExplanation(state: TriageState, result: TriageResult): ScoreE
   });
 
   if (possibleIncorrectData) {
-    quickWinBullets.push(r.quickWinBullets.possibleIncorrect);
+    if (band === "high") {
+      bullets.push("You marked at least one item as possibly inaccurate or not sure. That may create a near-term follow-up opportunity.");
+    } else if (band === "moderate") {
+      bullets.push("You marked at least one item as possibly inaccurate or not sure, which may create an opportunity to review details.");
+    } else {
+      bullets.push("You marked at least one item as uncertain, but the overall situation still suggests fewer immediate quick wins.");
+    }
   } else {
-    quickWinBullets.push(r.quickWinBullets.noPossibleIncorrect);
+    if (band === "moderate") {
+      bullets.push("You did not flag any items as possibly inaccurate, which limits certain near-term follow-up actions.");
+    } else if (band === "low") {
+      bullets.push("You did not flag any items as possibly inaccurate, which may reduce near-term quick wins.");
+    }
   }
 
-  return { urgencyTitle, urgencyBullets, quickWinTitle, quickWinBullets };
+  return { title: TITLES[band], bullets };
+}
+
+function buildScoreExplanation(state: TriageState, result: TriageResult): ScoreExplanation {
+  const urgency = buildUrgencyExplanation(state, result.scores);
+  const quickWin = buildQuickWinExplanation(state, result);
+  return {
+    urgencyTitle: urgency.title,
+    urgencyBullets: urgency.bullets,
+    quickWinTitle: quickWin.title,
+    quickWinBullets: quickWin.bullets,
+  };
 }
 
 function buildNextStepParagraph(_state: TriageState, result: TriageResult): string {
