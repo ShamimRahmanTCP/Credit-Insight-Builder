@@ -1044,13 +1044,13 @@ function Step4Preview({
   );
 }
 
-const GOAL_SHORT_LABELS: Record<string, string> = {
-  mortgage: "mortgage",
-  auto: "auto loan",
-  rent: "rental",
-  "credit-card": "credit card",
-  general: "credit improvement",
-  other: "credit",
+const GOAL_FULL_LABELS: Record<string, string> = {
+  mortgage: "buy a home / mortgage",
+  auto: "buy a car / auto loan",
+  rent: "rent an apartment",
+  "credit-card": "get approved for a credit card",
+  general: "general credit improvement",
+  other: "credit improvement",
 };
 
 function Step5Gate({
@@ -1078,11 +1078,9 @@ function Step5Gate({
     c.email?.trim() &&
     c.firstName?.trim() &&
     c.lastName?.trim() &&
-    c.consentTerms &&
-    c.consentMarketing;
+    c.consentTerms;
 
-  const goalLabel = GOAL_SHORT_LABELS[state.goal] ?? "credit";
-  const priorityCount = result.priorityList.length;
+  const goalLabel = GOAL_FULL_LABELS[state.goal] ?? "credit improvement";
 
   return (
     <div className="max-w-xl mx-auto" data-testid="step-5">
@@ -1092,54 +1090,58 @@ function Step5Gate({
       </div>
       <p className="text-muted-foreground mb-5">{COPY.step5.subtitle}</p>
 
-      <div className="flex items-center gap-0 p-4 rounded-xl bg-primary/5 border border-primary/15 mb-5" data-testid="section-step5-summary">
-        <div className="text-center pr-4 border-r border-primary/20 flex-shrink-0">
-          <div className="text-3xl font-bold text-primary">{result.scores.urgencyScore}</div>
-          <div className="text-xs text-muted-foreground mt-0.5">Urgency</div>
+      <div className="flex items-center gap-0 px-5 py-4 rounded-xl bg-primary/8 border border-primary/20 mb-6" data-testid="section-step5-summary">
+        <div className="text-center pr-5 border-r border-primary/25 flex-shrink-0">
+          <div className="text-4xl font-bold text-primary leading-none">{result.scores.urgencyScore}</div>
+          <div className="text-xs font-medium text-primary/70 mt-1 uppercase tracking-wide">Urgency</div>
         </div>
-        <div className="text-center px-4 border-r border-primary/20 flex-shrink-0">
-          <div className="text-3xl font-bold text-primary">{result.scores.quickWinScore}</div>
-          <div className="text-xs text-muted-foreground mt-0.5">Quick wins</div>
+        <div className="text-center px-5 border-r border-primary/25 flex-shrink-0">
+          <div className="text-4xl font-bold text-primary leading-none">{result.scores.quickWinScore}</div>
+          <div className="text-xs font-medium text-primary/70 mt-1 uppercase tracking-wide">Quick wins</div>
         </div>
-        <p className="text-sm font-medium text-foreground leading-snug pl-4">
-          Your plan is ready — {priorityCount} priority {priorityCount === 1 ? "action" : "actions"} identified for your {goalLabel} goal.
+        <p className="text-sm font-semibold text-foreground leading-snug pl-5">
+          Your plan is ready. We've outlined your top next steps for your {goalLabel} goal.
         </p>
       </div>
 
-      <Card className="border border-border">
-        <CardContent className="p-6 space-y-4">
-          <div>
-            <Label htmlFor="email">{COPY.labels.emailAddress}</Label>
+      <Card className="border border-border shadow-sm">
+        <CardContent className="p-6 space-y-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className="text-sm font-medium">{COPY.labels.emailAddress}</Label>
             <Input
               id="email"
               type="email"
               value={c.email}
               onChange={(e) => updateContact("email", e.target.value)}
               placeholder="you@example.com"
+              className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
               data-testid="input-gate-email"
             />
           </div>
 
-          <div>
-            <Label htmlFor="firstName">{COPY.labels.firstName}</Label>
-            <Input
-              id="firstName"
-              value={c.firstName ?? ""}
-              onChange={(e) => updateContact("firstName", e.target.value)}
-              placeholder="First name"
-              data-testid="input-gate-first-name"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="lastName">{COPY.labels.lastName}</Label>
-            <Input
-              id="lastName"
-              value={c.lastName ?? ""}
-              onChange={(e) => updateContact("lastName", e.target.value)}
-              placeholder="Last name"
-              data-testid="input-gate-last-name"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="firstName" className="text-sm font-medium">{COPY.labels.firstName}</Label>
+              <Input
+                id="firstName"
+                value={c.firstName ?? ""}
+                onChange={(e) => updateContact("firstName", e.target.value)}
+                placeholder="First name"
+                className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
+                data-testid="input-gate-first-name"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="lastName" className="text-sm font-medium">{COPY.labels.lastName}</Label>
+              <Input
+                id="lastName"
+                value={c.lastName ?? ""}
+                onChange={(e) => updateContact("lastName", e.target.value)}
+                placeholder="Last name"
+                className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
+                data-testid="input-gate-last-name"
+              />
+            </div>
           </div>
 
           <button
@@ -1153,7 +1155,7 @@ function Step5Gate({
 
           {showOptional && (
             <div className="space-y-4 pt-1">
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="phone">{COPY.labels.phoneOptional}</Label>
                 <Input
                   id="phone"
@@ -1161,6 +1163,7 @@ function Step5Gate({
                   value={c.phone}
                   onChange={(e) => updateContact("phone", e.target.value)}
                   placeholder="(555) 123-4567"
+                  className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
                   data-testid="input-gate-phone"
                 />
               </div>
@@ -1201,7 +1204,7 @@ function Step5Gate({
             </div>
           )}
 
-          <div className="space-y-3 pt-2">
+          <div className="pt-1">
             <div className="flex items-start gap-2">
               <Checkbox
                 id="consentTerms"
@@ -1213,26 +1216,11 @@ function Step5Gate({
                 {COPY.consent.terms} *
               </label>
             </div>
-            <div className="flex items-start gap-2">
-              <Checkbox
-                id="consentMarketing"
-                checked={c.consentMarketing}
-                onCheckedChange={(v) => updateContact("consentMarketing", !!v)}
-                data-testid="checkbox-consent-marketing"
-              />
-              <label htmlFor="consentMarketing" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
-                By clicking &apos;Continue&apos; I agree by electronic signature to: (1) be contacted by The Credit Pros either by email or by a live agent, artificial or prerecorded voice, and SMS text at my residential or cellular number, dialed manually or by autodialer even if my phone number is on a do-not-call registry (consent to be contacted is not a condition to purchase services); and (2) the{" "}
-                <a href="https://thecreditpros.com/privacy-policy/" target="_blank" rel="noopener noreferrer" className="underline text-primary hover:text-primary/80">Privacy Policy</a>
-                {" "}and{" "}
-                <a href="https://thecreditpros.com/terms-and-conditions/" target="_blank" rel="noopener noreferrer" className="underline text-primary hover:text-primary/80">Terms of Use</a>
-                . I understand I can opt-out at any time. *
-              </label>
-            </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex justify-between mt-8">
+      <div className="flex justify-between mt-8 gap-3">
         <Button variant="outline" onClick={onBack} data-testid="button-step5-back">
           <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.back}
         </Button>
@@ -1245,6 +1233,14 @@ function Step5Gate({
           {COPY.buttons.continueToPlan} <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </div>
+
+      <p className="mt-5 text-xs text-muted-foreground leading-relaxed text-center">
+        By clicking &apos;Continue&apos; I agree by electronic signature to: (1) be contacted by The Credit Pros either by email or by a live agent, artificial or prerecorded voice, and SMS text at my residential or cellular number, dialed manually or by autodialer even if my phone number is on a do-not-call registry (consent to be contacted is not a condition to purchase services); and (2) the{" "}
+        <a href="https://thecreditpros.com/privacy-policy/" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground/80">Privacy Policy</a>
+        {" "}and{" "}
+        <a href="https://thecreditpros.com/terms-and-conditions/" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground/80">Terms of Use</a>
+        . I understand I can opt-out at any time.
+      </p>
     </div>
   );
 }
