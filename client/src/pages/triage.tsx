@@ -124,7 +124,7 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
         Complete these 3 steps to get your <strong>free action plan</strong>
       </p>
       <p className="text-sm font-normal text-foreground mb-6" data-testid="text-reward-supporting">
-        Prioritized steps. Quick wins. See exactly what to do next to improve your credit.
+        Prioritized steps. Potential quick wins. See what to focus on next.
       </p>
 
       {/* 2. 3-step progress tracker */}
