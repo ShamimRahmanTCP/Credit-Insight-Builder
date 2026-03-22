@@ -187,7 +187,7 @@ export const COPY = {
     recommendedNextStep: "Recommended next step",
     canAndCantDo: "What this tool can and can't do",
   },
-  summaryTitle: (name: string) => `${name ? `${name}'s` : "Your"} Action Plan`,
+  summaryTitle: (name: string) => `${name ? `${name}'s` : "Your"} Credit Analysis Summary`,
 };
 
 export const GOALS = [

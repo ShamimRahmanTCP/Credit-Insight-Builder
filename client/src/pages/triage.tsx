@@ -1333,8 +1333,13 @@ function Step6Results({
   const mapping = PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory];
   const displayTopPriority = mapping?.title ?? result.topPriorityCategory;
 
+  const { urgencyScore, quickWinScore } = result.scores;
+  const higherScore = urgencyScore >= quickWinScore ? urgencyScore : quickWinScore;
+  const higherLabel = urgencyScore >= quickWinScore ? "Urgency" : "Quick wins";
+  const stickyGoalLabel = GOAL_FULL_LABELS[state.goal] ?? "credit improvement";
+
   return (
-    <div className="max-w-3xl mx-auto" data-testid="step-6">
+    <div className="max-w-3xl mx-auto pb-28" data-testid="step-6">
       <div className="text-center mb-10">
         <div className="inline-flex items-center gap-2 bg-primary/10 rounded-full px-4 py-2 mb-4">
           <CheckCircle2 className="h-4 w-4 text-primary" />
@@ -1524,32 +1529,6 @@ function Step6Results({
 
       <InputsRecapPanel state={state} />
 
-      <Card className="border border-primary/20 bg-gradient-to-br from-secondary to-[hsl(206,67%,24%)] text-white mb-6" data-testid="section-cta">
-        <CardContent className="p-8 text-center">
-          <h3 className="text-xl font-bold mb-2">{COPY.sectionHeadings.recommendedNextStep}</h3>
-          <p className="text-white/80 text-sm mb-6">
-            {narrative.dynamicCTA.helperText}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Button
-              size="lg"
-              className="bg-primary hover:bg-primary/90 text-white font-semibold px-6"
-              data-testid="button-cta-professional"
-            >
-              {narrative.dynamicCTA.primaryText} <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="border-white/30 text-white hover:bg-white/10 font-semibold px-6"
-              data-testid="button-cta-talk"
-            >
-              <Phone className="mr-2 h-4 w-4" /> {narrative.dynamicCTA.secondaryText}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
       {demoMode && <DiagnosticsPanel result={result} />}
 
       <Card className="border border-border mb-6" data-testid="section-can-cant">
@@ -1618,6 +1597,41 @@ function Step6Results({
         >
           <RotateCcw className="mr-2 h-4 w-4" /> {COPY.buttons.startOver}
         </Button>
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-border shadow-lg" data-testid="sticky-cta-bar">
+        <div className="max-w-3xl mx-auto px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4">
+          <div className="flex-shrink-0 text-center min-w-[48px]">
+            <div className="text-2xl font-bold text-primary leading-none">{higherScore}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">{higherLabel}</div>
+          </div>
+          <div className="w-px h-10 bg-border flex-shrink-0 hidden sm:block" />
+          <p className="flex-1 text-sm font-semibold text-foreground leading-tight min-w-0">
+            Take action now for your {stickyGoalLabel} goal
+          </p>
+          <div className="flex gap-2 flex-shrink-0 w-full sm:w-auto">
+            <a
+              href="tel:+18448898888"
+              className="flex-1 sm:flex-initial"
+              data-testid="button-sticky-talk"
+            >
+              <Button variant="outline" size="sm" className="w-full font-semibold">
+                <Phone className="mr-1.5 h-3.5 w-3.5" /> Talk to us
+              </Button>
+            </a>
+            <a
+              href="https://www.thecreditpros.com/enroll/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 sm:flex-initial"
+              data-testid="button-sticky-get-started"
+            >
+              <Button size="sm" className="w-full bg-primary hover:bg-primary/90 text-white font-semibold">
+                Get started online <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              </Button>
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );
