@@ -1602,8 +1602,8 @@ function Step6Results({
       <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-border shadow-lg" data-testid="sticky-cta-bar">
         <div className="max-w-3xl mx-auto px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4">
           <div className="flex-shrink-0 text-center min-w-[48px]">
-            <div className="text-2xl font-bold text-primary leading-none">{higherScore}</div>
-            <div className="text-xs text-muted-foreground mt-0.5">{higherLabel}</div>
+            <div className="text-2xl font-bold text-primary leading-none">{urgencyScore}</div>
+            <div className="text-xs text-muted-foreground mt-0.5">Urgency</div>
           </div>
           <div className="w-px h-10 bg-border flex-shrink-0 hidden sm:block" />
           <p className="flex-1 text-sm font-semibold text-foreground leading-tight min-w-0">
