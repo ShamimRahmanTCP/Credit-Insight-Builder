@@ -202,8 +202,12 @@ function LandingScreen({
           {COPY.landing.headline}
         </h1>
 
-        <p className="text-lg text-muted-foreground mb-8 leading-relaxed max-w-xl mx-auto">
+        <p className="text-lg text-muted-foreground mb-6 leading-relaxed max-w-xl mx-auto">
           {COPY.landing.subhead}
+        </p>
+
+        <p className="text-xs text-muted-foreground mb-8 text-center" data-testid="text-credibility-line">
+          Trusted by 500,000+ clients &bull; 4.9 rating from 3,900+ reviews
         </p>
 
         <Button
