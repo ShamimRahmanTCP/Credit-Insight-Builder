@@ -1,0 +1,344 @@
+Upgrade the “Score explanation” section on the final results screen so that the explanation is tied directly to the actual score contributors (score deltas), not just generic category-based bullets.
+
+IMPORTANT
+Do NOT change any scoring formulas or weights.
+Do NOT change the final numeric scores.
+Do NOT change priority generation, recommendation logic, CTA logic, or page structure outside the score explanation section.
+
+OBJECTIVE
+Make the explanation feel numerically grounded and more credible by:
+- identifying the actual top contributors to urgency and quick win scores
+- ranking them by contribution size
+- generating explanation bullets in that ranked order
+- using deterministic phrasing only (no improvised language)
+
+--------------------------------------------------
+1) ADD CONTRIBUTION BREAKDOWN OUTPUTS
+--------------------------------------------------
+
+Modify the scoring helpers so they can return not only the final score, but also a breakdown of real score contributors.
+
+Add structured contribution arrays for:
+- urgency
+- quick win
+
+Suggested shape:
+type ScoreContribution = {
+  key: string;
+  label: string;
+  value: number;
+};
+
+Only include contributors with non-zero impact.
+
+--------------------------------------------------
+2) URGENCY CONTRIBUTIONS
+--------------------------------------------------
+
+Capture the real urgency deltas from the existing urgency formula.
+
+Existing urgency inputs are:
+- base
+- goal weight
+- timeline weight
+- issue count pressure
+- critical issue pressure for:
+  - collections
+  - charge-offs
+  - bankruptcy
+  - repossession
+
+Create a contribution entry for each actual applied factor.
+
+Use these labels:
+
+Goal labels:
+- mortgage -> "Mortgage goal"
+- auto -> "Auto loan goal"
+- rent -> "Rental goal"
+- credit-card -> "Credit card approval goal"
+- general -> "General credit improvement goal"
+- other -> "Credit improvement goal"
+
+Timeline labels:
+- asap -> "30–60 day timeline"
+- 3-6mo -> "3–6 month timeline"
+- 6-12mo -> "6–12 month timeline"
+
+Issue count labels:
+- 3-4 issues -> "Multiple issue types selected"
+- 5+ issues -> "Many issue types selected"
+
+Critical issue labels:
+- collections -> "Collections"
+- charge-offs -> "Charge-offs"
+- bankruptcy -> "Bankruptcy"
+- repossession -> "Repossession"
+
+Base:
+- label = "Baseline urgency"
+
+IMPORTANT:
+Do not create fake categories like:
+- "Foundational factors"
+- "Foundational score factors"
+
+--------------------------------------------------
+3) QUICK WIN CONTRIBUTIONS
+--------------------------------------------------
+
+Capture the real quick win deltas from the existing quick win formula.
+
+Existing quick win inputs are:
+- utilizationBase
+- utilization bucket
+- minimumOnlyBoost
+- discrepancyIndicators
+- ageDiscrepancyBoost
+- severePenalties
+
+Create a contribution entry for each actual applied factor.
+
+Use these labels:
+
+Utilization:
+- utilizationBase -> "Utilization opportunity"
+- utilization bucket:
+  - 30-50 -> "Moderate utilization"
+  - 50-75 -> "High utilization"
+  - 75+ -> "Very high utilization"
+
+Minimum payment:
+- minimumOnlyBoost -> "Minimum-payment pattern"
+
+Discrepancy indicators:
+- not-mine -> "Unrecognized account or inquiry"
+- incorrect-info -> "Possible incorrect information"
+- duplicates -> "Duplicate account reporting"
+- other-issue -> "Other reporting issue"
+
+Age discrepancy boosts:
+- recentInaccurate -> "Recent possible reporting issue"
+- midInaccurate -> "Older possible reporting issue"
+
+Severe penalties:
+- bankruptcy -> "Bankruptcy limits quick wins"
+- repossession -> "Repossession limits quick wins"
+
+IMPORTANT:
+- Include penalties as negative values if they reduce quick win score
+- Do not hide them if they were applied
+- Do not invent other labels
+
+--------------------------------------------------
+4) SORT AND SELECT TOP CONTRIBUTORS
+--------------------------------------------------
+
+For each score type:
+- sort contributions by absolute impact descending
+- then keep the top 3 contributors only
+
+For urgency:
+- prefer positive contributors
+- only include baseline if needed to fill to 3 items
+
+For quick win:
+- include positive and negative contributors if they are among the largest real drivers
+- negative contributors must be phrased as limiting factors
+
+--------------------------------------------------
+5) ADD CONTRIBUTIONS TO TRIAGE RESULT
+--------------------------------------------------
+
+Extend TriageResult to include:
+- urgencyContributors: ScoreContribution[]
+- quickWinContributors: ScoreContribution[]
+
+Populate them inside computeTriageResults.
+
+--------------------------------------------------
+6) USE CONTRIBUTION-BASED EXPLANATIONS
+--------------------------------------------------
+
+Refactor the score explanation section so it no longer uses generic bullets in arbitrary order.
+
+Instead:
+- use the ranked top contributors
+- generate bullets directly from those contributors
+- keep the existing urgency/quick-win band logic already added
+- ensure headers still match the score bands
+
+--------------------------------------------------
+7) DETERMINISTIC PHRASE MAPPING
+--------------------------------------------------
+
+Do NOT use freeform language generation.
+
+Use fixed phrasing rules based on:
+- contributor rank
+- contributor type
+- score band
+
+A) URGENCY PHRASE RULES
+
+For urgency contributors:
+
+Top contributor (rank 1):
+- high band:
+  "{LABEL} is the primary driver of urgency."
+- moderate band:
+  "{LABEL} is one of the main factors contributing to urgency."
+- low band:
+  "{LABEL} contributes some urgency, but the overall situation remains lower urgency right now."
+
+Second contributor (rank 2):
+- high band:
+  "{LABEL} further increases urgency."
+- moderate band:
+  "{LABEL} adds some urgency."
+- low band:
+  "{LABEL} adds a smaller amount of urgency."
+
+Third contributor (rank 3):
+- high band:
+  "{LABEL} also contributes to urgency."
+- moderate band:
+  "{LABEL} is an additional contributor."
+- low band:
+  "{LABEL} plays a smaller supporting role."
+
+Special phrasing overrides:
+- If label contains "timeline":
+  use:
+  - high: "{LABEL} is the largest reason this situation feels time-sensitive."
+  - moderate: "{LABEL} adds time sensitivity."
+  - low: "{LABEL} adds some urgency, but your situation still appears less urgent overall."
+
+- If label is "Baseline urgency":
+  use:
+  - low/moderate/high:
+    "A baseline level of urgency exists whenever credit issues are being reviewed."
+  Only use if needed to fill explanation. Do not lead with it if stronger user-driven contributors exist.
+
+B) QUICK WIN PHRASE RULES
+
+For positive quick win contributors:
+
+Top contributor:
+- high band:
+  "{LABEL} is the strongest source of near-term opportunity."
+- moderate band:
+  "{LABEL} may offer one of the clearest near-term actions."
+- low band:
+  "{LABEL} is present, but quick win potential still appears limited overall."
+
+Second contributor:
+- high band:
+  "{LABEL} further supports near-term action."
+- moderate band:
+  "{LABEL} may create an additional opportunity to review."
+- low band:
+  "{LABEL} provides only a limited near-term signal."
+
+Third contributor:
+- high band:
+  "{LABEL} is another contributor to quick win potential."
+- moderate band:
+  "{LABEL} also contributes some near-term potential."
+- low band:
+  "{LABEL} plays a smaller supporting role."
+
+For negative quick win contributors (penalties):
+- high band:
+  "{LABEL}, but the overall setup still supports strong near-term action."
+- moderate band:
+  "{LABEL}, which limits some near-term actions."
+- low band:
+  "{LABEL}, which further limits quick win potential."
+
+--------------------------------------------------
+8) REPLACE GENERIC BULLETS
+--------------------------------------------------
+
+Stop using generic bullet logic like:
+- “You flagged 1 issue type...”
+- “You did not flag any items...”
+unless that exact factor is actually one of the top contributors returned by the breakdown.
+
+All displayed bullets in the score explanation section should come from the ranked contribution arrays.
+
+--------------------------------------------------
+9) KEEP SCORE BANDS AND HEADERS CONSISTENT
+--------------------------------------------------
+
+Continue using deterministic score bands:
+
+Urgency:
+- >=65 high
+- 40–64 moderate
+- <40 low
+
+Quick win:
+- >=45 high
+- 25–44 moderate
+- <25 low
+
+Headers must still be:
+
+Urgency:
+- high -> "Why urgency is high"
+- moderate -> "Why urgency is moderate"
+- low -> "Why urgency is lower right now"
+
+Quick win:
+- high -> "Why quick win potential is strong"
+- moderate -> "Where near-term actions may exist"
+- low -> "Why near-term quick wins may be limited"
+
+--------------------------------------------------
+10) DISPLAY RULES
+--------------------------------------------------
+
+In the score explanation section:
+- show up to 3 bullets for urgency
+- show up to 3 bullets for quick win
+- if fewer than 3 contributors exist, show only the real contributors
+- do not add filler bullets
+
+--------------------------------------------------
+11) DO NOT CHANGE
+--------------------------------------------------
+
+Do not change:
+- actual score math
+- score totals
+- priority logic
+- recommendations
+- CTA behavior
+- other sections of the page
+
+--------------------------------------------------
+12) FINAL QA
+--------------------------------------------------
+
+Test at least these cases:
+
+Case A:
+Mortgage + ASAP + collections
+Expected:
+- urgency explanation should be led by timeline and/or mortgage goal if they are highest deltas
+- collections should appear only if it is truly among top contributors
+
+Case B:
+General credit improvement + 6–12 months + 1 utilization issue
+Expected:
+- urgency explanation should not say things like "this increases urgency" in a way that conflicts with low urgency framing
+- quick win explanation should be led by utilization if that is the largest quick win contributor
+
+Case C:
+A case with discrepancy signals and a penalty (e.g. repossession)
+Expected:
+- quick win explanation can include both opportunity and limiting factors if they are among the top deltas
+- language must remain coherent and deterministic
+
+Do not ship unless the explanation reads like it is directly tied to the score math.

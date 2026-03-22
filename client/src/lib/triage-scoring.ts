@@ -33,6 +33,12 @@ export interface UrgencyDriver {
   points: number;
 }
 
+export interface ScoreContribution {
+  key: string;
+  label: string;
+  value: number;
+}
+
 export interface TriageResult {
   scores: TriageScores;
   topPriorityCategory: string;
@@ -45,6 +51,8 @@ export interface TriageResult {
   quickWins: PriorityItem[];
   longerTermItems: PriorityItem[];
   urgencyDrivers: UrgencyDriver[];
+  urgencyContributors: ScoreContribution[];
+  quickWinContributors: ScoreContribution[];
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -792,6 +800,155 @@ function computeUrgencyDrivers(state: TriageState): UrgencyDriver[] {
     .slice(0, 3);
 }
 
+function computeUrgencyContributors(state: TriageState): ScoreContribution[] {
+  const cfg = SCORING.urgency;
+
+  const GOAL_LABELS: Record<string, string> = {
+    mortgage: "Mortgage goal",
+    auto: "Auto loan goal",
+    rent: "Rental goal",
+    "credit-card": "Credit card approval goal",
+    general: "General credit improvement goal",
+    other: "Credit improvement goal",
+  };
+
+  const TIMELINE_LABELS: Record<string, string> = {
+    asap: "30–60 day timeline",
+    "3-6mo": "3–6 month timeline",
+    "6-12mo": "6–12 month timeline",
+  };
+
+  const CRITICAL_LABELS: Record<string, string> = {
+    collections: "Collections",
+    "charge-offs": "Charge-offs",
+    bankruptcy: "Bankruptcy",
+    repossession: "Repossession",
+  };
+
+  const base: ScoreContribution = { key: "base", label: "Baseline urgency", value: cfg.base };
+  const contributors: ScoreContribution[] = [];
+
+  const goalPts = cfg.goalWeights[state.goal] ?? 10;
+  if (goalPts > 0 && GOAL_LABELS[state.goal]) {
+    contributors.push({ key: "goal", label: GOAL_LABELS[state.goal], value: goalPts });
+  }
+
+  const timelinePts = cfg.timelineWeights[state.timeline] ?? 0;
+  if (timelinePts > 0 && TIMELINE_LABELS[state.timeline]) {
+    contributors.push({ key: "timeline", label: TIMELINE_LABELS[state.timeline], value: timelinePts });
+  }
+
+  const count = state.selectedIssues.length;
+  if (count >= 5) {
+    contributors.push({ key: "issueCount", label: "Many issue types selected", value: cfg.issueCountPressure["5+"] });
+  } else if (count >= 3) {
+    contributors.push({ key: "issueCount", label: "Multiple issue types selected", value: cfg.issueCountPressure["3-4"] });
+  }
+
+  for (const issueType of state.selectedIssues) {
+    const pts = cfg.criticalIssuePressure[issueType];
+    if (pts && pts > 0 && CRITICAL_LABELS[issueType]) {
+      contributors.push({ key: `critical_${issueType}`, label: CRITICAL_LABELS[issueType], value: pts });
+    }
+  }
+
+  const sorted = contributors
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+    .slice(0, 3);
+
+  if (sorted.length < 3) {
+    sorted.push(base);
+  }
+
+  return sorted.slice(0, 3);
+}
+
+function computeQuickWinContributors(state: TriageState): ScoreContribution[] {
+  const cfg = SCORING.quickWin;
+  const contributions: ScoreContribution[] = [];
+
+  const UTIL_BUCKET_LABELS: Record<string, string> = {
+    "30-50": "Moderate utilization",
+    "50-75": "High utilization",
+    "75+": "Very high utilization",
+  };
+
+  const DISCREPANCY_LABELS: Record<string, string> = {
+    "not-mine": "Unrecognized account or inquiry",
+    "incorrect-info": "Possible incorrect information",
+    duplicates: "Duplicate account reporting",
+    "other-issue": "Other reporting issue",
+  };
+
+  const PENALTY_LABELS: Record<string, string> = {
+    bankruptcy: "Bankruptcy limits quick wins",
+    repossession: "Repossession limits quick wins",
+  };
+
+  if (hasIssue(state.selectedIssues, "high-utilization")) {
+    contributions.push({ key: "utilizationBase", label: "Utilization opportunity", value: cfg.utilizationBase });
+    const detail = state.issueDetails["high-utilization"];
+    if (detail?.utilizationLevel) {
+      const bucketPts = cfg.utilizationBuckets[detail.utilizationLevel] ?? 0;
+      if (bucketPts > 0 && UTIL_BUCKET_LABELS[detail.utilizationLevel]) {
+        contributions.push({ key: "utilizationBucket", label: UTIL_BUCKET_LABELS[detail.utilizationLevel], value: bucketPts });
+      }
+    }
+    if (detail?.payingMinimumOnly === "yes") {
+      contributions.push({ key: "minimumOnlyBoost", label: "Minimum-payment pattern", value: cfg.minimumOnlyBoost });
+    }
+  }
+
+  for (const issueType of state.selectedIssues) {
+    const detail = state.issueDetails[issueType];
+
+    let hasFlag = false;
+    if (issueType === "not-mine") {
+      hasFlag = isConfidenceMeaningful(detail?.belongsToMeConfidence);
+    } else if (issueType === "other-issue") {
+      hasFlag = isConfidenceMeaningful(detail?.reportingIncorrectConfidence);
+    } else if (issueType === "incorrect-info" || issueType === "duplicates") {
+      hasFlag = isPossiblyIncorrect(detail?.reportAccuracy);
+    } else if (issueType === "high-utilization") {
+      hasFlag = isPossiblyIncorrect(detail?.balanceReportingAccuracy);
+    } else {
+      hasFlag = isPossiblyIncorrect(detail?.reportAccuracy);
+    }
+
+    if (cfg.discrepancyIndicators[issueType] && hasFlag) {
+      contributions.push({
+        key: `discrepancy_${issueType}`,
+        label: DISCREPANCY_LABELS[issueType] ?? issueType,
+        value: cfg.discrepancyIndicators[issueType],
+      });
+    }
+
+    if (!detail) continue;
+    const age = getIssueAgeForScoring(detail);
+    if (!age || !hasFlag) continue;
+
+    if (isRecentAgeOrDuration(age)) {
+      contributions.push({ key: `age_${issueType}_recent`, label: "Recent possible reporting issue", value: cfg.ageDiscrepancyBoost.recentInaccurate });
+    } else if (isMidAgeOrDuration(age)) {
+      contributions.push({ key: `age_${issueType}_mid`, label: "Older possible reporting issue", value: cfg.ageDiscrepancyBoost.midInaccurate });
+    }
+  }
+
+  for (const issueType of state.selectedIssues) {
+    if (cfg.severePenalties[issueType]) {
+      contributions.push({
+        key: `penalty_${issueType}`,
+        label: PENALTY_LABELS[issueType] ?? `${issueType} limits quick wins`,
+        value: cfg.severePenalties[issueType],
+      });
+    }
+  }
+
+  return contributions
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+    .slice(0, 3);
+}
+
 export function computeTriageResults(state: TriageState): TriageResult {
   const urgencyScore = computeUrgencyScore(state);
   const complexityScore = computeComplexityScore(state);
@@ -822,5 +979,7 @@ export function computeTriageResults(state: TriageState): TriageResult {
     quickWins: generateQuickWins(state, quickWinScore),
     longerTermItems: generateLongerTermItems(state),
     urgencyDrivers: computeUrgencyDrivers(state),
+    urgencyContributors: computeUrgencyContributors(state),
+    quickWinContributors: computeQuickWinContributors(state),
   };
 }
