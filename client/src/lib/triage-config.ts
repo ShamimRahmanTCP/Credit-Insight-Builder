@@ -37,7 +37,7 @@ export const COPY = {
   step4: {
     title: "Your credit analysis preview",
     subtitle: "Based on the information you entered, here's a high-level look at your credit situation.",
-    gateHeadline: "Get your full credit recovery plan",
+    gateHeadline: "Want the full plan and recommended next steps? Enter your email to unlock it.",
     gateMicrocopy: "Unlock your full plan, next steps, and recommended options.",
   },
 

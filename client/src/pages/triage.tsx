@@ -916,19 +916,14 @@ function Step3Details({
 function Step4Preview({
   result,
   onNext,
-  onSkipGate,
   onBack,
 }: {
   result: TriageResult;
   onNext: () => void;
-  onSkipGate: () => void;
   onBack: () => void;
 }) {
   const mapping = PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory];
   const displayTitle = mapping?.title ?? result.topPriorityCategory;
-
-  const showSoftCTA = (result.recommendationType === "DIY" || result.recommendationType === "Mixed") &&
-    result.scores.urgencyScore < 50;
 
   const drivers = result.urgencyDrivers ?? [];
   const maxDriverPoints = Math.max(...drivers.map(d => d.points), 1);
@@ -1028,11 +1023,8 @@ function Step4Preview({
       )}
 
       <div className="mt-6 mb-5 text-center">
-        <p className="text-base font-semibold text-foreground mb-1" data-testid="text-gate-headline">
+        <p className="text-base font-semibold text-foreground" data-testid="text-gate-headline">
           {COPY.step4.gateHeadline}
-        </p>
-        <p className="text-sm text-muted-foreground italic" data-testid="text-gate-microcopy">
-          {COPY.step4.gateMicrocopy}
         </p>
       </div>
 
@@ -1044,21 +1036,9 @@ function Step4Preview({
         >
           {COPY.buttons.getDetailedRecoveryPlan} <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
-        <div className="flex items-center justify-between">
-          <Button variant="outline" onClick={onBack} data-testid="button-step4-back">
-            <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.goBack}
-          </Button>
-          {showSoftCTA && (
-            <Button
-              variant="ghost"
-              onClick={onSkipGate}
-              className="text-muted-foreground text-sm"
-              data-testid="button-step4-skip"
-            >
-              {COPY.skipGateLabel}
-            </Button>
-          )}
-        </div>
+        <Button variant="outline" onClick={onBack} data-testid="button-step4-back">
+          <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.goBack}
+        </Button>
       </div>
     </div>
   );
@@ -1702,7 +1682,6 @@ export default function TriagePage() {
           <Step4Preview
             result={result}
             onNext={() => goToStep(5)}
-            onSkipGate={skipGateToResults}
             onBack={() => goToStep(3)}
           />
         )}
