@@ -1105,6 +1105,18 @@ function getGoalPhrase(goal: string): string {
   return phrases[goal] ?? "";
 }
 
+function getStickyGoalPhrase(goal: string): string {
+  const phrases: Record<string, string> = {
+    mortgage: "buying a home",
+    auto: "buying a car",
+    rent: "renting an apartment",
+    "credit-card": "getting approved for a credit card",
+    general: "improving your credit",
+    other: "moving forward",
+  };
+  return phrases[goal] ?? "moving forward";
+}
+
 function Step5Gate({
   state,
   result,
@@ -1390,7 +1402,7 @@ function Step6Results({
   const { urgencyScore, quickWinScore } = result.scores;
   const higherScore = urgencyScore >= quickWinScore ? urgencyScore : quickWinScore;
   const higherLabel = urgencyScore >= quickWinScore ? "Urgency" : "Quick wins";
-  const stickyGoalPhrase = getGoalPhrase(state.goal);
+  const stickyGoalPhrase = getStickyGoalPhrase(state.goal);
 
   return (
     <div className="max-w-3xl mx-auto pb-28" data-testid="step-6">
@@ -1662,9 +1674,7 @@ function Step6Results({
           </div>
           <div className="w-px h-10 bg-border flex-shrink-0 hidden sm:block" />
           <p className="flex-1 text-sm font-semibold text-foreground leading-tight min-w-0">
-            {stickyGoalPhrase
-              ? `Take action now on your goal to ${stickyGoalPhrase}`
-              : "Take action now to move forward"}
+            {`Take action now toward your goal of ${stickyGoalPhrase}`}
           </p>
           <div className="flex gap-2 flex-shrink-0 w-full sm:w-auto">
             <a
