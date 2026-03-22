@@ -1,0 +1,153 @@
+Update Step 5 only. Do not redesign any other step. Do not change survey flow, scoring, routing, or CTA destinations.
+
+OBJECTIVE
+Make the Step 5 information capture screen lighter and higher-converting, following the attached Figma direction.
+
+MAKE ONLY THESE CHANGES
+
+1) HEADING + SUBHEADING
+Change the Step 5 heading to:
+Get your detailed recovery plan
+
+Change the Step 5 subheading to:
+Enter your information below to view your full personalized triage plan.
+
+2) TOP SUMMARY STRIP
+Add a compact summary strip above the form card that shows:
+- urgency score
+- quick win score
+- a short dynamic summary sentence
+
+Use the real existing result data already available in the app.
+
+Summary sentence format:
+Your plan is ready — {N} priority actions identified for your {goal label} goal.
+
+Use:
+- N = result.priorityList.length
+- goal label = user-friendly label from GOALS
+
+Examples:
+- Your plan is ready — 3 priority actions identified for your mortgage goal.
+- Your plan is ready — 2 priority actions identified for your rental goal.
+
+Do not invent new scoring or summary logic beyond this sentence.
+
+3) NAME FIELDS
+Replace the single Full name field with two separate required fields:
+- First name *
+- Last name *
+
+Keep Email address * as required.
+
+Field order should be:
+1. Email address *
+2. First name *
+3. Last name *
+
+4) OPTIONAL SECTION
+Do not show phone and preferences by default.
+
+Add a small inline link/toggle under the name fields:
++ Add phone & preferences (optional)
+
+When expanded, show:
+- Phone (optional)
+- Preferred contact method (optional)
+- Best time to contact (optional)
+
+These fields must NOT be required.
+
+5) VALIDATION
+The user must be able to submit Step 5 with only:
+- Email address
+- First name
+- Last name
+- required checkbox 1 checked
+- required checkbox 2 checked
+
+Phone must NOT be required.
+Preferred contact method must NOT be required.
+Best time to contact must NOT be required.
+
+Remove any validation that blocks submission if those optional fields are blank.
+
+6) CHECKBOXES
+Keep checkbox 1 exactly as the current form already has it.
+
+Replace checkbox 2 on the current form with this exact language:
+
+By clicking ‘Continue’ I agree by electronic signature to: (1) be contacted by The Credit Pros either by email or by a live agent, artificial or prerecorded voice, and SMS text at my residential or cellular number, dialed manually or by autodialer even if my phone number is on a do-not-call registry (consent to be contacted is not a condition to purchase services); and (2) the Privacy Policy and Terms of Use. I understand I can opt-out at any time.
+
+Requirements for checkbox 2:
+- must be required
+- must replace the current second checkbox in the UI
+- do not paraphrase this text
+- do not split this into multiple checkboxes
+- keep it as one checkbox
+
+Links inside checkbox 2:
+- “Privacy Policy” must link to https://thecreditpros.com/privacy-policy/
+- “Terms of Use” must link to https://thecreditpros.com/terms-and-conditions/
+
+Use safe external link behavior consistent with the app.
+
+7) DATA MODEL CHANGES
+Replace:
+contact.fullName
+
+With:
+contact.firstName
+contact.lastName
+
+Preserve existing fields:
+- email
+- phone
+- preferredContact
+- bestTime
+- consentMarketing
+- consentTerms
+
+Map the UI like this:
+- checkbox 1 stays mapped exactly as it is today
+- checkbox 2 stays mapped to the existing second consent field if one already exists, but with the new replacement text above
+
+If any downstream code still needs a combined full name, derive it from:
+[firstName, lastName].filter(Boolean).join(" ")
+
+Do not reintroduce a full name field in the UI.
+
+8) DO NOT CHANGE
+- Step 1, 2, 3, 4, or 6
+- scoring formulas
+- result logic
+- CTA destinations
+- submit flow after Step 5
+- anything unrelated to this screen
+
+9) UX DIRECTION
+Keep the current design system, but make Step 5 visually closer to the attached Figma:
+- summary strip at top
+- simpler default form
+- optional contact details collapsed by default
+- cleaner spacing
+- mobile-first
+- no unnecessary extra copy
+
+Do not do a broad redesign. Only make the minimum UI changes needed to match this direction.
+
+10) FINAL QA
+Verify all of the following before finishing:
+- Step 5 heading is updated
+- Step 5 subtitle is updated
+- summary strip appears above the form
+- email, first name, and last name are required
+- phone is optional
+- preferred contact method is optional
+- best time is optional
+- checkbox 1 remains unchanged
+- checkbox 2 is replaced with the exact new consent language
+- checkbox 2 includes working links for Privacy Policy and Terms of Use
+- the form can be submitted without phone or preferences
+- no downstream code breaks because fullName was split into firstName + lastName
+- no other steps changed

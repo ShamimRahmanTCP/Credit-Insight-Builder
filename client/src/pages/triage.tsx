@@ -1044,17 +1044,29 @@ function Step4Preview({
   );
 }
 
+const GOAL_SHORT_LABELS: Record<string, string> = {
+  mortgage: "mortgage",
+  auto: "auto loan",
+  rent: "rental",
+  "credit-card": "credit card",
+  general: "credit improvement",
+  other: "credit",
+};
+
 function Step5Gate({
   state,
+  result,
   onChange,
   onNext,
   onBack,
 }: {
   state: TriageState;
+  result: TriageResult;
   onChange: (updates: Partial<TriageState>) => void;
   onNext: () => void;
   onBack: () => void;
 }) {
+  const [showOptional, setShowOptional] = useState(false);
   const saved = useSavedIndicator();
   const c = state.contact;
   const updateContact = (field: string, value: string | boolean) => {
@@ -1063,11 +1075,14 @@ function Step5Gate({
   };
 
   const canProceed =
-    c.fullName.trim() &&
-    c.email.trim() &&
-    c.preferredContact &&
-    c.bestTime &&
-    c.consentTerms;
+    c.email?.trim() &&
+    c.firstName?.trim() &&
+    c.lastName?.trim() &&
+    c.consentTerms &&
+    c.consentMarketing;
+
+  const goalLabel = GOAL_SHORT_LABELS[state.goal] ?? "credit";
+  const priorityCount = result.priorityList.length;
 
   return (
     <div className="max-w-xl mx-auto" data-testid="step-5">
@@ -1075,21 +1090,24 @@ function Step5Gate({
         <h2 className="text-2xl font-bold text-foreground">{COPY.step5.title}</h2>
         <SavedIndicator show={saved.show} />
       </div>
-      <p className="text-muted-foreground mb-8">{COPY.step5.subtitle}</p>
+      <p className="text-muted-foreground mb-5">{COPY.step5.subtitle}</p>
+
+      <div className="flex items-center gap-0 p-4 rounded-xl bg-primary/5 border border-primary/15 mb-5" data-testid="section-step5-summary">
+        <div className="text-center pr-4 border-r border-primary/20 flex-shrink-0">
+          <div className="text-3xl font-bold text-primary">{result.scores.urgencyScore}</div>
+          <div className="text-xs text-muted-foreground mt-0.5">Urgency</div>
+        </div>
+        <div className="text-center px-4 border-r border-primary/20 flex-shrink-0">
+          <div className="text-3xl font-bold text-primary">{result.scores.quickWinScore}</div>
+          <div className="text-xs text-muted-foreground mt-0.5">Quick wins</div>
+        </div>
+        <p className="text-sm font-medium text-foreground leading-snug pl-4">
+          Your plan is ready — {priorityCount} priority {priorityCount === 1 ? "action" : "actions"} identified for your {goalLabel} goal.
+        </p>
+      </div>
 
       <Card className="border border-border">
-        <CardContent className="p-6 space-y-5">
-          <div>
-            <Label htmlFor="fullName">{COPY.labels.fullName}</Label>
-            <Input
-              id="fullName"
-              value={c.fullName}
-              onChange={(e) => updateContact("fullName", e.target.value)}
-              placeholder="Your full name"
-              data-testid="input-gate-full-name"
-            />
-          </div>
-
+        <CardContent className="p-6 space-y-4">
           <div>
             <Label htmlFor="email">{COPY.labels.emailAddress}</Label>
             <Input
@@ -1103,50 +1121,85 @@ function Step5Gate({
           </div>
 
           <div>
-            <Label htmlFor="phone">{COPY.labels.phoneOptional}</Label>
+            <Label htmlFor="firstName">{COPY.labels.firstName}</Label>
             <Input
-              id="phone"
-              type="tel"
-              value={c.phone}
-              onChange={(e) => updateContact("phone", e.target.value)}
-              placeholder="(555) 123-4567"
-              data-testid="input-gate-phone"
+              id="firstName"
+              value={c.firstName ?? ""}
+              onChange={(e) => updateContact("firstName", e.target.value)}
+              placeholder="First name"
+              data-testid="input-gate-first-name"
             />
           </div>
 
           <div>
-            <Label className="mb-1.5 block">{COPY.labels.preferredContact}</Label>
-            <div className="flex gap-3">
-              {CONTACT_METHODS.map((m) => (
-                <button
-                  key={m.value}
-                  onClick={() => updateContact("preferredContact", m.value)}
-                  className={`flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                    c.preferredContact === m.value
-                      ? "border-primary bg-primary/5 text-primary"
-                      : "border-border text-foreground hover:border-primary/30"
-                  }`}
-                  data-testid={`button-contact-${m.value}`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
+            <Label htmlFor="lastName">{COPY.labels.lastName}</Label>
+            <Input
+              id="lastName"
+              value={c.lastName ?? ""}
+              onChange={(e) => updateContact("lastName", e.target.value)}
+              placeholder="Last name"
+              data-testid="input-gate-last-name"
+            />
           </div>
 
-          <div>
-            <Label className="mb-1.5 block">{COPY.labels.bestTime}</Label>
-            <Select value={c.bestTime} onValueChange={(v) => updateContact("bestTime", v)}>
-              <SelectTrigger data-testid="select-best-time">
-                <SelectValue placeholder="Select a time" />
-              </SelectTrigger>
-              <SelectContent>
-                {CONTACT_TIMES.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowOptional(!showOptional)}
+            className="text-sm text-primary font-medium hover:underline"
+            data-testid="button-toggle-optional"
+          >
+            {showOptional ? "− Hide phone & preferences" : "+ Add phone & preferences (optional)"}
+          </button>
+
+          {showOptional && (
+            <div className="space-y-4 pt-1">
+              <div>
+                <Label htmlFor="phone">{COPY.labels.phoneOptional}</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  value={c.phone}
+                  onChange={(e) => updateContact("phone", e.target.value)}
+                  placeholder="(555) 123-4567"
+                  data-testid="input-gate-phone"
+                />
+              </div>
+
+              <div>
+                <Label className="mb-1.5 block">{COPY.labels.preferredContact}</Label>
+                <div className="flex gap-3">
+                  {CONTACT_METHODS.map((m) => (
+                    <button
+                      key={m.value}
+                      onClick={() => updateContact("preferredContact", m.value)}
+                      className={`flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                        c.preferredContact === m.value
+                          ? "border-primary bg-primary/5 text-primary"
+                          : "border-border text-foreground hover:border-primary/30"
+                      }`}
+                      data-testid={`button-contact-${m.value}`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label className="mb-1.5 block">{COPY.labels.bestTime}</Label>
+                <Select value={c.bestTime} onValueChange={(v) => updateContact("bestTime", v)}>
+                  <SelectTrigger data-testid="select-best-time">
+                    <SelectValue placeholder="Select a time" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CONTACT_TIMES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3 pt-2">
             <div className="flex items-start gap-2">
@@ -1168,7 +1221,11 @@ function Step5Gate({
                 data-testid="checkbox-consent-marketing"
               />
               <label htmlFor="consentMarketing" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
-                {COPY.consent.marketing}
+                By clicking &apos;Continue&apos; I agree by electronic signature to: (1) be contacted by The Credit Pros either by email or by a live agent, artificial or prerecorded voice, and SMS text at my residential or cellular number, dialed manually or by autodialer even if my phone number is on a do-not-call registry (consent to be contacted is not a condition to purchase services); and (2) the{" "}
+                <a href="https://thecreditpros.com/privacy-policy/" target="_blank" rel="noopener noreferrer" className="underline text-primary hover:text-primary/80">Privacy Policy</a>
+                {" "}and{" "}
+                <a href="https://thecreditpros.com/terms-and-conditions/" target="_blank" rel="noopener noreferrer" className="underline text-primary hover:text-primary/80">Terms of Use</a>
+                . I understand I can opt-out at any time. *
               </label>
             </div>
           </div>
@@ -1293,7 +1350,7 @@ function Step6Results({
           </div>
         )}
         <h2 className="text-3xl font-bold text-foreground mb-2">
-          {COPY.summaryTitle(state.contact.fullName.split(" ")[0])}
+          {COPY.summaryTitle(state.contact.firstName)}
         </h2>
         <p className="text-muted-foreground">{COPY.step6.subtitle}</p>
       </div>
@@ -1685,9 +1742,10 @@ export default function TriagePage() {
             onBack={() => goToStep(3)}
           />
         )}
-        {step === 5 && (
+        {step === 5 && result && (
           <Step5Gate
             state={state}
+            result={result}
             onChange={updateState}
             onNext={() => goToStep(6)}
             onBack={() => goToStep(4)}

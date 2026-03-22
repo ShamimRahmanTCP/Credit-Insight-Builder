@@ -42,9 +42,8 @@ export const COPY = {
   },
 
   step5: {
-    title: "Get your full action plan",
-    subtitle:
-      "Add your details to unlock your full plan, next steps, and recommended options.",
+    title: "Get your detailed recovery plan",
+    subtitle: "Enter your information below to view your full personalized triage plan.",
   },
 
   step6: {
@@ -162,9 +161,10 @@ export const COPY = {
     timeline: "What is your timeline?",
     errorConfidenceQuestion: "How confident are you that there may be errors on your report?",
     errorConfidenceHelper: "This helps us gauge whether a verification-focused review may be relevant.",
-    preferredContact: "Preferred contact method *",
-    bestTime: "Best time to contact *",
-    fullName: "Full name *",
+    preferredContact: "Preferred contact method (optional)",
+    bestTime: "Best time to contact (optional)",
+    firstName: "First name *",
+    lastName: "Last name *",
     emailAddress: "Email address *",
     phoneOptional: "Phone (optional)",
     approximateAmount: "Approximate amount",
@@ -530,7 +530,8 @@ export interface TriageState {
   selectedIssues: IssueValue[];
   issueDetails: Record<string, IssueDetail>;
   contact: {
-    fullName: string;
+    firstName: string;
+    lastName: string;
     email: string;
     phone: string;
     preferredContact: string;
@@ -547,7 +548,8 @@ export const INITIAL_STATE: TriageState = {
   selectedIssues: [],
   issueDetails: {},
   contact: {
-    fullName: "",
+    firstName: "",
+    lastName: "",
     email: "",
     phone: "",
     preferredContact: "",
@@ -853,7 +855,8 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
       },
       contact: {
-        fullName: "Alex Johnson",
+        firstName: "Alex",
+        lastName: "Johnson",
         email: "alex.demo@example.com",
         phone: "(555) 100-2000",
         preferredContact: "email",
@@ -884,7 +887,8 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
       },
       contact: {
-        fullName: "Jordan Rivera",
+        firstName: "Jordan",
+        lastName: "Rivera",
         email: "jordan.demo@example.com",
         phone: "",
         preferredContact: "text",
@@ -911,7 +915,8 @@ export const SAMPLE_PROFILES: SampleProfile[] = [
         },
       },
       contact: {
-        fullName: "Taylor Chen",
+        firstName: "Taylor",
+        lastName: "Chen",
         email: "taylor.demo@example.com",
         phone: "(555) 300-4000",
         preferredContact: "phone",
