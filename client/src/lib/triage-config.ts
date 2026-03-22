@@ -143,7 +143,6 @@ export const COPY = {
   progressLabels: ["Goal", "Issues", "Details", "Preview", "Plan"],
   badges: {
     freeEducational: "Free credit analysis tool",
-    demoMode: "Demo mode, sample profiles",
     planReady: "Your plan is ready",
   },
   buttons: {
@@ -816,117 +815,6 @@ export function buildCollapsedSummary(d: IssueDetail | undefined): string | null
 
   return parts.length > 0 ? parts.join(" • ") : null;
 }
-
-export interface SampleProfile {
-  name: string;
-  description: string;
-  state: TriageState;
-}
-
-export const SAMPLE_PROFILES: SampleProfile[] = [
-  {
-    name: "Mortgage urgency",
-    description: "Collections + high utilization + possible inaccuracies. Wants to buy a home ASAP",
-    state: {
-      goal: "mortgage",
-      timeline: "asap",
-      errorConfidence: "very-likely",
-      selectedIssues: ["collections", "high-utilization", "incorrect-info"],
-      issueDetails: {
-        "collections": {
-          issueType: "collections",
-          age: "1-2yr",
-          status: "unpaid",
-          reportAccuracy: "inaccurate",
-          amount: "2k-10k",
-        },
-        "high-utilization": {
-          issueType: "high-utilization",
-          utilizationDuration: "1-3mo",
-          cardScope: "multiple-cards",
-          balanceReportingAccuracy: "accurate",
-          utilizationLevel: "75+",
-          payingMinimumOnly: "yes",
-        },
-        "incorrect-info": {
-          issueType: "incorrect-info",
-          age: "0-6mo",
-          reportAccuracy: "inaccurate",
-        },
-      },
-      contact: {
-        firstName: "Alex",
-        lastName: "Johnson",
-        email: "alex.demo@example.com",
-        phone: "(555) 100-2000",
-        preferredContact: "email",
-        bestTime: "morning",
-        consentMarketing: true,
-        consentTerms: true,
-      },
-    },
-  },
-  {
-    name: "Rental urgency",
-    description: "Late payments + duplicate account. Needs to rent an apartment in 3-6 months",
-    state: {
-      goal: "rent",
-      timeline: "3-6mo",
-      errorConfidence: "maybe",
-      selectedIssues: ["late-payments", "duplicates"],
-      issueDetails: {
-        "late-payments": {
-          issueType: "late-payments",
-          age: "0-6mo",
-          reportAccuracy: "accurate",
-        },
-        "duplicates": {
-          issueType: "duplicates",
-          age: "1-2yr",
-          reportAccuracy: "inaccurate",
-        },
-      },
-      contact: {
-        firstName: "Jordan",
-        lastName: "Rivera",
-        email: "jordan.demo@example.com",
-        phone: "",
-        preferredContact: "text",
-        bestTime: "evening",
-        consentMarketing: false,
-        consentTerms: true,
-      },
-    },
-  },
-  {
-    name: "General improvement",
-    description: "High utilization only. Exploring general credit improvement",
-    state: {
-      goal: "general",
-      timeline: "6-12mo",
-      errorConfidence: "mostly-accurate",
-      selectedIssues: ["high-utilization"],
-      issueDetails: {
-        "high-utilization": {
-          issueType: "high-utilization",
-          utilizationDuration: "6-12mo",
-          balanceReportingAccuracy: "accurate",
-          utilizationLevel: "50-75",
-        },
-      },
-      contact: {
-        firstName: "Taylor",
-        lastName: "Chen",
-        email: "taylor.demo@example.com",
-        phone: "(555) 300-4000",
-        preferredContact: "phone",
-        bestTime: "afternoon",
-        consentMarketing: true,
-        consentTerms: true,
-      },
-    },
-  },
-];
 
 export const FIRST_STEP_COPY = {
   utilization: {

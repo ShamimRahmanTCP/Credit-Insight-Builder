@@ -50,7 +50,6 @@ import {
   CONTACT_TIMES,
   ISSUES_WITH_AMOUNTS,
   INITIAL_STATE,
-  SAMPLE_PROFILES,
   DURATION_OPTIONS,
   CARD_SCOPE_OPTIONS,
   UTILIZATION_ACCURACY_OPTIONS,
@@ -188,12 +187,8 @@ function ProgressBar({ currentStep }: { currentStep: number }) {
 
 function LandingScreen({
   onStart,
-  demoMode,
-  onLoadProfile,
 }: {
   onStart: () => void;
-  demoMode: boolean;
-  onLoadProfile: (index: number) => void;
 }) {
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12" data-testid="screen-landing">
@@ -258,28 +253,6 @@ function LandingScreen({
             ))}
           </div>
         </div>
-
-        {demoMode && (
-          <div className="mt-10 border-t border-dashed border-primary/30 pt-8" data-testid="demo-profiles">
-            <div className="inline-flex items-center gap-2 bg-secondary/10 rounded-full px-4 py-1.5 mb-5">
-              <Users className="h-3.5 w-3.5 text-secondary" />
-              <span className="text-xs font-semibold text-secondary uppercase tracking-wide">{COPY.badges.demoMode}</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-              {SAMPLE_PROFILES.map((profile, i) => (
-                <button
-                  key={i}
-                  onClick={() => onLoadProfile(i)}
-                  className="text-left p-4 rounded-lg border border-secondary/20 bg-secondary/5 hover:bg-secondary/10 hover:border-secondary/40 transition-colors"
-                  data-testid={`button-sample-profile-${i}`}
-                >
-                  <p className="text-sm font-semibold text-secondary mb-1">{profile.name}</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{profile.description}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         <p className="text-xs text-muted-foreground mt-10 max-w-md mx-auto">
           {COPY.disclaimers.educational}
@@ -1311,53 +1284,6 @@ function Step5Gate({
   );
 }
 
-function DiagnosticsPanel({ result }: { result: TriageResult }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Card className="border border-dashed border-secondary/30 bg-secondary/5 mb-6" data-testid="section-diagnostics">
-      <CardContent className="p-4">
-        <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between" data-testid="button-toggle-diagnostics">
-          <span className="text-xs font-semibold text-secondary uppercase tracking-wide flex items-center gap-1.5">
-            <Info className="h-3.5 w-3.5" /> Demo diagnostics (internal)
-          </span>
-          {open ? <ChevronUp className="h-3.5 w-3.5 text-secondary" /> : <ChevronDown className="h-3.5 w-3.5 text-secondary" />}
-        </button>
-        {open && (
-          <div className="mt-4 space-y-3 text-xs text-foreground/70">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {[
-                { label: "Urgency", value: result.scores.urgencyScore },
-                { label: "Complexity", value: result.scores.complexityScore },
-                { label: "Quick win", value: result.scores.quickWinScore },
-                { label: "Pro review fit", value: result.scores.professionalReviewFitScore },
-              ].map((s) => (
-                <div key={s.label} className="p-2 bg-white rounded border border-secondary/10 text-center">
-                  <div className="text-lg font-bold text-secondary">{s.value}</div>
-                  <div className="text-[10px] text-muted-foreground">{s.label}</div>
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><span className="font-semibold">Bucket:</span> {result.scores.resultBucket}</div>
-              <div><span className="font-semibold">Rec. type:</span> {result.recommendationType}</div>
-              <div><span className="font-semibold">Top priority:</span> {result.topPriorityCategory}</div>
-              <div><span className="font-semibold">Quick win cat:</span> {result.likelyQuickWinCategory ?? "null"}</div>
-              <div className="col-span-2"><span className="font-semibold">Longer-term cat:</span> {result.likelyLongerTermCategory}</div>
-            </div>
-            <div>
-              <span className="font-semibold">Reasoning snippets:</span>
-              <ul className="mt-1 space-y-1 list-disc list-inside">
-                {result.reasoningSnippets.map((s, i) => <li key={i}>{s}</li>)}
-              </ul>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
 function InputsRecapPanel({ state }: { state: TriageState }) {
   const items = buildInputsRecap(state);
 
@@ -1384,13 +1310,11 @@ function Step6Results({
   state,
   result,
   onRestart,
-  demoMode,
   skippedGate,
 }: {
   state: TriageState;
   result: TriageResult;
   onRestart: () => void;
-  demoMode: boolean;
   skippedGate: boolean;
 }) {
   const [showCanCant, setShowCanCant] = useState(false);
@@ -1596,8 +1520,6 @@ function Step6Results({
 
       <InputsRecapPanel state={state} />
 
-      {demoMode && <DiagnosticsPanel result={result} />}
-
       <Card className="border border-border mb-6" data-testid="section-can-cant">
         <CardContent className="p-6">
           <button
@@ -1704,30 +1626,10 @@ function Step6Results({
   );
 }
 
-function ModeToggle({ label, enabled, onToggle, testId }: { label: string; enabled: boolean; onToggle: () => void; testId: string }) {
-  return (
-    <button
-      onClick={onToggle}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-        enabled
-          ? "bg-primary/15 text-primary border border-primary/30"
-          : "bg-muted text-muted-foreground border border-transparent hover:bg-muted/80"
-      }`}
-      data-testid={testId}
-    >
-      <div className={`w-7 h-4 rounded-full relative transition-colors ${enabled ? "bg-primary" : "bg-muted-foreground/30"}`}>
-        <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${enabled ? "left-3.5" : "left-0.5"}`} />
-      </div>
-      {label}
-    </button>
-  );
-}
-
 export default function TriagePage() {
   const [step, setStep] = useState(0);
   const [state, setState] = useState<TriageState>({ ...INITIAL_STATE });
   const [result, setResult] = useState<TriageResult | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
   const [skippedGate, setSkippedGate] = useState(false);
 
   const updateState = useCallback((updates: Partial<TriageState>) => {
@@ -1757,17 +1659,6 @@ export default function TriagePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const loadProfile = (index: number) => {
-    const profile = SAMPLE_PROFILES[index];
-    if (!profile) return;
-    const cloned = JSON.parse(JSON.stringify(profile.state)) as TriageState;
-    setState(cloned);
-    setResult(null);
-    setSkippedGate(false);
-    setStep(1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-background" data-testid="page-triage">
       <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-border" data-testid="navbar">
@@ -1776,9 +1667,6 @@ export default function TriagePage() {
             <button onClick={restart} className="flex items-center" data-testid="link-home-logo">
               <img src={logoPath} alt="The Credit Pros" className="h-8" />
             </button>
-            <div className="flex items-center gap-3">
-              <ModeToggle label="Demo" enabled={demoMode} onToggle={() => setDemoMode((p) => !p)} testId="button-demo-toggle" />
-            </div>
           </div>
         </div>
       </nav>
@@ -1787,11 +1675,7 @@ export default function TriagePage() {
         {step > 0 && step < 6 && <ProgressBar currentStep={step} />}
 
         {step === 0 && (
-          <LandingScreen
-            onStart={() => goToStep(1)}
-            demoMode={demoMode}
-            onLoadProfile={loadProfile}
-          />
+          <LandingScreen onStart={() => goToStep(1)} />
         )}
         {step === 1 && (
           <Step1GoalTimeline state={state} onChange={updateState} onNext={() => goToStep(2)} />
@@ -1830,7 +1714,7 @@ export default function TriagePage() {
           />
         )}
         {step === 6 && result && (
-          <Step6Results state={state} result={result} onRestart={restart} demoMode={demoMode} skippedGate={skippedGate} />
+          <Step6Results state={state} result={result} onRestart={restart} skippedGate={skippedGate} />
         )}
       </main>
 
