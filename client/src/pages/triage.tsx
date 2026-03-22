@@ -1404,6 +1404,7 @@ function Step6Results({
           {COPY.summaryTitle(state.contact.firstName)}
         </h2>
         <p className="text-muted-foreground">{COPY.step6.subtitle}</p>
+        <p className="text-sm text-muted-foreground/75 mt-1">These are suggested next steps based on the information you provided.</p>
       </div>
 
       <Card className="border border-primary/20 bg-primary/5 mb-6">
