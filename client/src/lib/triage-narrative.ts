@@ -87,49 +87,74 @@ function getQuickWinBand(score: number): "high" | "moderate" | "low" {
   return "low";
 }
 
-function urgencyPhrase(label: string, rank: number, band: "high" | "moderate" | "low"): string {
-  if (label.toLowerCase().includes("timeline")) {
-    if (band === "high") return `${label} is the largest reason this situation feels time-sensitive.`;
-    if (band === "moderate") return `${label} adds time sensitivity.`;
-    return `${label} adds some urgency, but your situation still appears less urgent overall.`;
+function urgencyPhrase(key: string, label: string, rank: number, band: "high" | "moderate" | "low"): string {
+  const isGoal = key === "goal";
+  const isTimeline = key === "timeline";
+  const isIssueCount = key === "issueCount";
+  const isBaseline = key === "base";
+
+  const goalName = isGoal ? label.replace(/ goal$/i, "").toLowerCase() : "";
+  const timelineName = isTimeline ? label.replace(/ timeline$/i, "").toLowerCase() : "";
+
+  if (isBaseline) {
+    return "Some level of urgency exists when reviewing credit, but your situation appears more manageable overall.";
   }
-  if (label === "Baseline urgency") {
-    return "A baseline level of urgency exists whenever credit issues are being reviewed.";
+
+  if (isGoal) {
+    if (band === "high") return `Your goal is ${goalName}, which makes addressing credit issues a higher priority.`;
+    if (band === "moderate") return `Your goal is ${goalName}, which means progress on credit issues is worth keeping in mind.`;
+    return `Your goal is ${goalName}, which typically allows for a more flexible timeline.`;
   }
+
+  if (isTimeline) {
+    if (band === "high") return `A ${timelineName} timeline is a key reason this situation feels time-sensitive.`;
+    if (band === "moderate") return `A ${timelineName} timeline means some time sensitivity may be worth keeping in mind.`;
+    return `A ${timelineName} timeline suggests there is less immediate pressure to act.`;
+  }
+
+  if (isIssueCount) {
+    if (band === "high") return `Multiple issue types were flagged, which tends to increase the complexity of a situation.`;
+    if (band === "moderate") return `The number of issues flagged suggests some complexity worth keeping in mind.`;
+    if (label.toLowerCase().includes("many")) {
+      return `You flagged several issue types, though your overall timeline allows for a more measured approach.`;
+    }
+    return `You flagged a limited number of issues, which suggests a more contained situation.`;
+  }
+
   if (rank === 1) {
-    if (band === "high") return `${label} is the primary driver of urgency.`;
-    if (band === "moderate") return `${label} is one of the main factors contributing to urgency.`;
-    return `${label} contributes some urgency, but the overall situation remains lower urgency right now.`;
+    if (band === "high") return `${label} is a significant factor in this situation.`;
+    if (band === "moderate") return `${label} may be worth prioritizing as part of your next steps.`;
+    return `${label} deserves attention, even though your overall timeline is more flexible.`;
   }
   if (rank === 2) {
-    if (band === "high") return `${label} further increases urgency.`;
-    if (band === "moderate") return `${label} adds some urgency.`;
-    return `${label} adds a smaller amount of urgency.`;
+    if (band === "high") return `${label} also plays a meaningful role in this situation.`;
+    if (band === "moderate") return `${label} is an additional item worth keeping on your radar.`;
+    return `${label} is worth noting, though there is no immediate pressure to act.`;
   }
-  if (band === "high") return `${label} also contributes to urgency.`;
-  if (band === "moderate") return `${label} is an additional contributor.`;
-  return `${label} plays a smaller supporting role.`;
+  if (band === "high") return `${label} is another factor worth keeping in mind.`;
+  if (band === "moderate") return `${label} is a secondary consideration worth noting.`;
+  return `${label} is present, though it does not create significant time pressure right now.`;
 }
 
 function quickWinPhrase(label: string, value: number, rank: number, band: "high" | "moderate" | "low"): string {
   if (value < 0) {
-    if (band === "high") return `${label}, but the overall setup still supports strong near-term action.`;
-    if (band === "moderate") return `${label}, which limits some near-term actions.`;
-    return `${label}, which further limits quick win potential.`;
+    if (band === "high") return `${label}, though the overall setup still supports near-term action.`;
+    if (band === "moderate") return `${label}, which may reduce some near-term options.`;
+    return `${label}, which is part of why immediate quick wins appear limited.`;
   }
   if (rank === 1) {
-    if (band === "high") return `${label} is the strongest source of near-term opportunity.`;
+    if (band === "high") return `${label} is the most promising area for near-term action.`;
     if (band === "moderate") return `${label} may offer one of the clearest near-term actions.`;
-    return `${label} is present, but quick win potential still appears limited overall.`;
+    return `${label} is present, though the overall setup suggests near-term action may be limited.`;
   }
   if (rank === 2) {
-    if (band === "high") return `${label} further supports near-term action.`;
-    if (band === "moderate") return `${label} may create an additional opportunity to review.`;
-    return `${label} provides only a limited near-term signal.`;
+    if (band === "high") return `${label} further supports the case for near-term action.`;
+    if (band === "moderate") return `${label} may create an additional area to review.`;
+    return `${label} is noted, though it may not open up significant near-term opportunities on its own.`;
   }
-  if (band === "high") return `${label} is another contributor to quick win potential.`;
-  if (band === "moderate") return `${label} also contributes some near-term potential.`;
-  return `${label} plays a smaller supporting role.`;
+  if (band === "high") return `${label} also supports the overall near-term outlook.`;
+  if (band === "moderate") return `${label} may offer a related area worth reviewing.`;
+  return `${label} is present, but is not expected to change the near-term outlook significantly.`;
 }
 
 function buildUrgencyExplanation(result: TriageResult): { title: string; bullets: string[] } {
@@ -139,7 +164,7 @@ function buildUrgencyExplanation(result: TriageResult): { title: string; bullets
     moderate: "Why urgency is moderate",
     low: "Why urgency is lower right now",
   };
-  const bullets = (result.urgencyContributors ?? []).map((c, i) => urgencyPhrase(c.label, i + 1, band));
+  const bullets = (result.urgencyContributors ?? []).map((c, i) => urgencyPhrase(c.key, c.label, i + 1, band));
   return { title: TITLES[band], bullets };
 }
 
