@@ -1,0 +1,242 @@
+Update Step 4 Preview only. Do not change survey flow, scoring formulas, or routing.
+
+GOAL
+Redesign the Step 4 preview screen to match the attached Figma direction more closely by:
+- reframing the screen as a credit analysis preview
+- making it easier to scan
+- showing how the urgency score was derived using 3 real contribution bars
+- reducing text density
+- preserving all existing scoring logic and gate behavior
+
+FILES TO UPDATE
+- Step4Preview in the main triage page/component
+- triage-scoring.ts only as needed to expose a real urgency contribution breakdown for the preview UI
+
+DO NOT CHANGE
+- survey flow
+- CTA destinations
+- thresholds in SCORING
+- recommendation logic
+- quick win score logic
+- result bucket logic
+- Step 5 gate behavior
+- Step 6 results page
+
+--------------------------------------------------
+1. COPY CHANGES
+
+In COPY.step4 change:
+
+title:
+"Your credit analysis preview"
+
+subtitle:
+"Based on the information you entered, here’s a high-level look at your credit situation."
+
+gateHeadline:
+"Get your full credit recovery plan"
+
+gateMicrocopy:
+"Unlock your full plan, next steps, and recommended options."
+
+Change primary CTA button text shown in Step 4 to:
+"Get my detailed recovery plan"
+
+Keep secondary button text:
+"Go back"
+
+--------------------------------------------------
+2. REMOVE FROM STEP 4
+
+Remove the current "Your first steps" section entirely from Step 4Preview.
+
+Do not render:
+- firstSteps
+- section-first-steps block
+
+This content should not appear on the preview screen.
+
+--------------------------------------------------
+3. KEEP AND RESTYLE THE TOP SUMMARY
+
+Keep:
+- bucket label
+- urgency score
+- quick win score
+
+But restyle for better readability:
+- more whitespace
+- larger visual emphasis on score numbers
+- cleaner card spacing
+- align closer to the attached Figma
+
+Keep the existing bucket label text from result.scores.bucketLabel.
+
+--------------------------------------------------
+4. ADD URGENCY SCORE BREAKDOWN
+
+Create a real urgency contribution breakdown in triage-scoring.ts based on the existing urgency formula.
+
+Add a helper that returns ordered urgency contributors using the actual current scoring inputs.
+
+Use the existing urgency logic:
+- base score
+- goalWeights
+- timelineWeights
+- issueCountPressure
+- criticalIssuePressure
+
+Rules:
+- Prefer user-meaningful contributors first
+- Do not show the base score unless there are fewer than 3 meaningful user-driven contributors
+- Return the top 3 contributors by point value
+- Each contributor should include:
+  - label
+  - points
+
+Example labels:
+- Mortgage goal
+- ASAP timeline
+- 3 issue types selected
+- Collections
+- Charge-offs
+- Bankruptcy
+- Repossession
+
+Suggested interface:
+urgencyDrivers: Array<{ label: string; points: number }>
+
+Add this to TriageResult.
+
+Then in Step4Preview, directly below the score cards, add a new section:
+
+Section title:
+"How this score is calculated"
+
+Sub-label:
+"Top factors contributing to your urgency score"
+
+Render the top 3 urgency drivers as rows with:
+- factor label on left
+- horizontal bar
+- point value on right, formatted like +28
+
+Bar behavior:
+- bar widths should be proportional to the largest displayed contributor, not to 100
+- use a single consistent color family aligned to current theme
+- keep it visually clean and mobile-friendly
+
+This must use real computed drivers only, not placeholder values.
+
+--------------------------------------------------
+5. TOP SUMMARY BLOCKS
+
+Keep these 3 concepts in Step 4:
+- Top priority area
+- Likely quick win area
+- Longer-term focus
+
+But make them more compact and easier to scan.
+
+Use short card/row presentation with:
+- icon
+- heading
+- one concise line of supporting text
+
+Use existing values:
+- Top priority area:
+  title from PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory].title if available
+  supporting line from PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory].actionLine if available
+
+- Likely quick win area:
+  result.likelyQuickWinCategory
+
+- Longer-term focus:
+  result.likelyLongerTermCategory
+
+If likelyQuickWinCategory is null, omit that block entirely.
+
+Do not include long narrative paragraphs here.
+
+--------------------------------------------------
+6. REASONING SNIPPETS
+
+Keep reasoning snippets, but present at most 2 on Step 4 instead of 3.
+
+Style them as concise informational callouts below the summary blocks.
+
+They should remain visually secondary.
+
+--------------------------------------------------
+7. GATE AREA
+
+Keep the gate section below the preview, but tighten spacing and hierarchy so it feels cleaner.
+
+Use updated copy from COPY.step4:
+- Get your full credit recovery plan
+- Unlock your full plan, next steps, and recommended options.
+
+Keep:
+- back button
+- skip button when showSoftCTA is true
+- primary CTA behavior exactly the same
+
+Do not change the underlying conditional logic for showSoftCTA.
+
+--------------------------------------------------
+8. IMPLEMENTATION NOTES FOR URGENCY DRIVERS
+
+Implement the breakdown from the exact current computeUrgencyScore logic:
+
+Start with:
+score = base
+
+Then contributions:
+- goalWeights[state.goal]
+- timelineWeights[state.timeline]
+- issueCountPressure if 3-4 or 5+
+- each criticalIssuePressure for selected issues
+
+Suggested labels:
+- goal:
+  mortgage -> "Mortgage goal"
+  auto -> "Auto loan goal"
+  rent -> "Rental goal"
+  credit-card -> "Credit card approval goal"
+  general -> "General credit improvement goal"
+  other -> "Other credit goal"
+
+- timeline:
+  asap -> "ASAP timeline"
+  3-6mo -> "3–6 month timeline"
+  6-12mo -> "6–12 month timeline"
+
+- issue count:
+  3-4 -> "Multiple issue types selected"
+  5+ -> "Many issue types selected"
+
+- critical issues:
+  collections -> "Collections"
+  charge-offs -> "Charge-offs"
+  bankruptcy -> "Bankruptcy"
+  repossession -> "Repossession"
+
+Only include contributors with positive point values.
+
+Sort descending by points and take the top 3 meaningful contributors.
+If there are fewer than 3 meaningful contributors, allow base score as:
+- "Baseline urgency"
+with its actual point value
+
+--------------------------------------------------
+9. FINAL QA
+
+Verify all of the following:
+1. Step 4 title now says "Your credit analysis preview"
+2. Step 4 subtitle is updated
+3. The old "Your first steps" section is removed
+4. The urgency score breakdown shows 3 real contributors with bars and +point values
+5. The contributor bars are derived from real urgency scoring inputs
+6. Top priority area / likely quick win / longer-term focus are easier to scan
+7. Existing scores, recommendation type, and gate logic remain unchanged
+8. Mobile layout is clean and readable
