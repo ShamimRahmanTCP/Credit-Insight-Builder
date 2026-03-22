@@ -87,13 +87,24 @@ function getQuickWinBand(score: number): "high" | "moderate" | "low" {
   return "low";
 }
 
-function urgencyPhrase(key: string, label: string, rank: number, band: "high" | "moderate" | "low"): string {
+const SAFE_GOAL_LABELS: Record<string, string> = {
+  mortgage: "buy a home",
+  auto: "buy a car",
+  rent: "rent an apartment",
+  "credit-card": "get approved for a credit card",
+  general: "improve your credit",
+};
+
+function getSafeGoalLabel(goal: string): string | null {
+  return SAFE_GOAL_LABELS[goal] ?? null;
+}
+
+function urgencyPhrase(key: string, label: string, rank: number, band: "high" | "moderate" | "low", goal?: string): string {
   const isGoal = key === "goal";
   const isTimeline = key === "timeline";
   const isIssueCount = key === "issueCount";
   const isBaseline = key === "base";
 
-  const goalName = isGoal ? label.replace(/ goal$/i, "").toLowerCase() : "";
   const timelineName = isTimeline ? label.replace(/ timeline$/i, "").toLowerCase() : "";
 
   if (isBaseline) {
@@ -101,9 +112,21 @@ function urgencyPhrase(key: string, label: string, rank: number, band: "high" | 
   }
 
   if (isGoal) {
-    if (band === "high") return `Your goal is ${goalName}, which makes addressing credit issues a higher priority.`;
-    if (band === "moderate") return `Your goal is ${goalName}, which means progress on credit issues is worth keeping in mind.`;
-    return `Your goal is ${goalName}, which typically allows for a more flexible timeline.`;
+    const safeLabel = goal ? getSafeGoalLabel(goal) : null;
+    const goalPhrase = safeLabel
+      ? `Your goal to ${safeLabel} allows for a more flexible timeline.`
+      : "Your goal allows for a more flexible timeline.";
+    if (band === "high") {
+      return safeLabel
+        ? `Your goal to ${safeLabel} makes addressing credit issues a higher priority.`
+        : "Your goal makes addressing credit issues a higher priority.";
+    }
+    if (band === "moderate") {
+      return safeLabel
+        ? `Your goal to ${safeLabel} means progress on credit issues is worth keeping in mind.`
+        : "Your goal means progress on credit issues is worth keeping in mind.";
+    }
+    return goalPhrase;
   }
 
   if (isTimeline) {
@@ -157,14 +180,14 @@ function quickWinPhrase(label: string, value: number, rank: number, band: "high"
   return `${label} is present, but is not expected to change the near-term outlook significantly.`;
 }
 
-function buildUrgencyExplanation(result: TriageResult): { title: string; bullets: string[] } {
+function buildUrgencyExplanation(result: TriageResult, goal: string): { title: string; bullets: string[] } {
   const band = getUrgencyBand(result.scores.urgencyScore);
   const TITLES: Record<typeof band, string> = {
     high: "Why urgency is high",
     moderate: "Why urgency is moderate",
     low: "Why urgency is lower right now",
   };
-  const bullets = (result.urgencyContributors ?? []).map((c, i) => urgencyPhrase(c.key, c.label, i + 1, band));
+  const bullets = (result.urgencyContributors ?? []).map((c, i) => urgencyPhrase(c.key, c.label, i + 1, band, goal));
   return { title: TITLES[band], bullets };
 }
 
@@ -180,7 +203,7 @@ function buildQuickWinExplanation(result: TriageResult): { title: string; bullet
 }
 
 function buildScoreExplanation(_state: TriageState, result: TriageResult): ScoreExplanation {
-  const urgency = buildUrgencyExplanation(result);
+  const urgency = buildUrgencyExplanation(result, _state.goal);
   const quickWin = buildQuickWinExplanation(result);
   return {
     urgencyTitle: urgency.title,

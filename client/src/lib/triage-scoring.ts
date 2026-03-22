@@ -752,7 +752,7 @@ function computeUrgencyDrivers(state: TriageState): UrgencyDriver[] {
     rent: "Rental goal",
     "credit-card": "Credit card approval goal",
     general: "General credit improvement goal",
-    other: "Your stated goal",
+    other: "Your goal",
   };
 
   const TIMELINE_LABELS: Record<string, string> = {
@@ -809,7 +809,7 @@ function computeUrgencyContributors(state: TriageState): ScoreContribution[] {
     rent: "Rental goal",
     "credit-card": "Credit card approval goal",
     general: "General credit improvement goal",
-    other: "Your stated goal",
+    other: "Your goal",
   };
 
   const TIMELINE_LABELS: Record<string, string> = {

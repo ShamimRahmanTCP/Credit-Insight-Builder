@@ -1,0 +1,81 @@
+Fix malformed goal text in the score explanation section.
+
+DO NOT change scoring logic.
+DO NOT introduce new copy variations.
+
+--------------------------------------------------
+1) DEFINE SAFE GOAL LABELS
+--------------------------------------------------
+
+Create a function:
+
+function getSafeGoalLabel(goal: string): string
+
+Mapping:
+
+mortgage → "buy a home"
+auto → "buy a car"
+rent → "rent an apartment"
+credit-card → "get approved for a credit card"
+general → "improve your credit"
+other → "your goal"
+
+--------------------------------------------------
+2) FIX BROKEN SENTENCE CONSTRUCTION
+--------------------------------------------------
+
+Replace any sentence using raw goal labels with:
+
+IF goal === "other":
+  "Your goal allows for a more flexible timeline."
+
+ELSE:
+  "Your goal to {safeGoalLabel} allows for a more flexible timeline."
+
+--------------------------------------------------
+3) REMOVE BROKEN FALLBACKS
+--------------------------------------------------
+
+Remove any usage of:
+- "your stated"
+- partial string concatenation like "Your goal is {X}, which..."
+
+Never allow incomplete phrases.
+
+--------------------------------------------------
+4) ADD DEFENSIVE FALLBACK
+--------------------------------------------------
+
+If goal label is missing or undefined:
+
+return:
+"Your goal allows for a more flexible timeline."
+
+--------------------------------------------------
+5) QA REQUIREMENTS
+--------------------------------------------------
+
+Test cases:
+
+CASE 1:
+goal = "other"
+→ "Your goal allows for a more flexible timeline."
+
+CASE 2:
+goal = "general"
+→ "Your goal to improve your credit allows for a more flexible timeline."
+
+CASE 3:
+goal = "mortgage"
+→ "Your goal to buy a home allows for a more flexible timeline."
+
+--------------------------------------------------
+6) DO NOT CHANGE ANY OTHER COPY
+--------------------------------------------------
+
+Only fix:
+- goal phrasing
+- sentence construction issues
+
+Do not rewrite other bullets.
+Do not introduce new language styles.
