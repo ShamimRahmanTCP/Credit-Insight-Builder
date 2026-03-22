@@ -926,7 +926,7 @@ function Step4Preview({
   const displayTitle = mapping?.title ?? result.topPriorityCategory;
 
   const drivers = result.urgencyDrivers ?? [];
-  const maxDriverPoints = Math.max(...drivers.map(d => d.points), 1);
+  const totalForBars = Math.max(result.scores.urgencyScore, 1);
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-4">
@@ -962,7 +962,7 @@ function Step4Preview({
                   <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.round((driver.points / maxDriverPoints) * 100)}%`, opacity: 1 - i * 0.2 }}
+                      style={{ width: `${Math.min(100, Math.round((driver.points / totalForBars) * 100))}%`, opacity: 1 - i * 0.2 }}
                     />
                   </div>
                   <span className="text-xs font-medium text-primary w-8 text-right flex-shrink-0">+{driver.points}</span>

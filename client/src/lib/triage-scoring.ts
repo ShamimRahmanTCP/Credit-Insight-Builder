@@ -786,19 +786,10 @@ function computeUrgencyDrivers(state: TriageState): UrgencyDriver[] {
     }
   }
 
-  const sorted = drivers
+  return drivers
     .filter(d => d.points > 0)
     .sort((a, b) => b.points - a.points)
     .slice(0, 3);
-
-  let padIndex = 0;
-  const padLabels = ["Baseline urgency", "Foundational score factors", "Additional contributing factors"];
-  while (sorted.length < 3) {
-    sorted.push({ label: padLabels[padIndex] ?? "Baseline urgency", points: cfg.base });
-    padIndex++;
-  }
-
-  return sorted.slice(0, 3);
 }
 
 export function computeTriageResults(state: TriageState): TriageResult {
