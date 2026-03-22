@@ -1114,7 +1114,7 @@ function Step5Gate({
               value={c.email}
               onChange={(e) => updateContact("email", e.target.value)}
               placeholder="you@example.com"
-              className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
+              className="bg-foreground text-background placeholder:text-background/50 border-transparent focus-visible:ring-primary"
               data-testid="input-gate-email"
             />
           </div>
@@ -1127,7 +1127,7 @@ function Step5Gate({
                 value={c.firstName ?? ""}
                 onChange={(e) => updateContact("firstName", e.target.value)}
                 placeholder="First name"
-                className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
+                className="bg-foreground text-background placeholder:text-background/50 border-transparent focus-visible:ring-primary"
                 data-testid="input-gate-first-name"
               />
             </div>
@@ -1138,7 +1138,7 @@ function Step5Gate({
                 value={c.lastName ?? ""}
                 onChange={(e) => updateContact("lastName", e.target.value)}
                 placeholder="Last name"
-                className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
+                className="bg-foreground text-background placeholder:text-background/50 border-transparent focus-visible:ring-primary"
                 data-testid="input-gate-last-name"
               />
             </div>
@@ -1163,7 +1163,7 @@ function Step5Gate({
                   value={c.phone}
                   onChange={(e) => updateContact("phone", e.target.value)}
                   placeholder="(555) 123-4567"
-                  className="bg-foreground text-background placeholder:text-background/40 border-transparent focus-visible:ring-primary"
+                  className="bg-foreground text-background placeholder:text-background/50 border-transparent focus-visible:ring-primary"
                   data-testid="input-gate-phone"
                 />
               </div>
