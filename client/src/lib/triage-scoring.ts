@@ -28,6 +28,11 @@ export interface PriorityItem {
   nextSteps?: string[];
 }
 
+export interface UrgencyDriver {
+  label: string;
+  points: number;
+}
+
 export interface TriageResult {
   scores: TriageScores;
   topPriorityCategory: string;
@@ -39,6 +44,7 @@ export interface TriageResult {
   priorityList: PriorityItem[];
   quickWins: PriorityItem[];
   longerTermItems: PriorityItem[];
+  urgencyDrivers: UrgencyDriver[];
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -729,6 +735,69 @@ function getRecommendationExplanation(type: "DIY" | "Mixed" | "Professional Revi
   }
 }
 
+function computeUrgencyDrivers(state: TriageState): UrgencyDriver[] {
+  const cfg = SCORING.urgency;
+
+  const GOAL_LABELS: Record<string, string> = {
+    mortgage: "Mortgage goal",
+    auto: "Auto loan goal",
+    rent: "Rental goal",
+    "credit-card": "Credit card approval goal",
+    general: "General credit improvement goal",
+    other: "Other credit goal",
+  };
+
+  const TIMELINE_LABELS: Record<string, string> = {
+    asap: "ASAP timeline",
+    "3-6mo": "3–6 month timeline",
+    "6-12mo": "6–12 month timeline",
+  };
+
+  const CRITICAL_LABELS: Record<string, string> = {
+    collections: "Collections on report",
+    "charge-offs": "Charge-offs present",
+    bankruptcy: "Bankruptcy on record",
+    repossession: "Repossession on record",
+  };
+
+  const drivers: UrgencyDriver[] = [];
+
+  const goalPoints = cfg.goalWeights[state.goal] ?? 0;
+  if (goalPoints > 0 && GOAL_LABELS[state.goal]) {
+    drivers.push({ label: GOAL_LABELS[state.goal], points: goalPoints });
+  }
+
+  const timelinePoints = cfg.timelineWeights[state.timeline] ?? 0;
+  if (timelinePoints > 0 && TIMELINE_LABELS[state.timeline]) {
+    drivers.push({ label: TIMELINE_LABELS[state.timeline], points: timelinePoints });
+  }
+
+  const count = state.selectedIssues.length;
+  if (count >= 5) {
+    drivers.push({ label: "Many issue types selected", points: cfg.issueCountPressure["5+"] });
+  } else if (count >= 3) {
+    drivers.push({ label: "Multiple issue types selected", points: cfg.issueCountPressure["3-4"] });
+  }
+
+  for (const issueType of state.selectedIssues) {
+    const pts = cfg.criticalIssuePressure[issueType];
+    if (pts && pts > 0 && CRITICAL_LABELS[issueType]) {
+      drivers.push({ label: CRITICAL_LABELS[issueType], points: pts });
+    }
+  }
+
+  const sorted = drivers
+    .filter(d => d.points > 0)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 3);
+
+  if (sorted.length < 3) {
+    sorted.push({ label: "Baseline urgency", points: cfg.base });
+  }
+
+  return sorted.slice(0, 3);
+}
+
 export function computeTriageResults(state: TriageState): TriageResult {
   const urgencyScore = computeUrgencyScore(state);
   const complexityScore = computeComplexityScore(state);
@@ -758,5 +827,6 @@ export function computeTriageResults(state: TriageState): TriageResult {
     priorityList: generatePriorityList(state, scores),
     quickWins: generateQuickWins(state, quickWinScore),
     longerTermItems: generateLongerTermItems(state),
+    urgencyDrivers: computeUrgencyDrivers(state),
   };
 }

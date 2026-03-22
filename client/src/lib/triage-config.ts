@@ -35,10 +35,10 @@ export const COPY = {
   },
 
   step4: {
-    title: "Your action plan preview",
-    subtitle: "Your full plan includes more detailed steps and next-step options.",
-    gateHeadline: "Get your full action plan",
-    gateMicrocopy: "Add your details to see your full plan, next steps, and recommended options.",
+    title: "Your credit analysis preview",
+    subtitle: "Based on the information you entered, here's a high-level look at your credit situation.",
+    gateHeadline: "Get your full credit recovery plan",
+    gateMicrocopy: "Unlock your full plan, next steps, and recommended options.",
   },
 
   step5: {
@@ -153,7 +153,7 @@ export const COPY = {
     goBack: "Go back",
     seePreview: "See my preview",
     getDetailedPlan: "Get My Full Action Plan",
-    getDetailedRecoveryPlan: "Get My Full Action Plan",
+    getDetailedRecoveryPlan: "Get my detailed recovery plan",
     continueToPlan: "Continue to my plan",
     startOver: "Start over",
   },

@@ -77,7 +77,7 @@ import {
 } from "@/lib/triage-config";
 
 import { computeTriageResults, type TriageResult } from "@/lib/triage-scoring";
-import { buildNarrativeAndPlan, buildInputsRecap, computePreviewFirstSteps } from "@/lib/triage-narrative";
+import { buildNarrativeAndPlan, buildInputsRecap } from "@/lib/triage-narrative";
 
 function SavedIndicator({ show }: { show: boolean }) {
   if (!show) return null;
@@ -915,104 +915,114 @@ function Step3Details({
 
 function Step4Preview({
   result,
-  state,
   onNext,
   onSkipGate,
   onBack,
 }: {
   result: TriageResult;
-  state: TriageState;
   onNext: () => void;
   onSkipGate: () => void;
   onBack: () => void;
 }) {
   const mapping = PREVIEW_DISPLAY_MAPPING[result.topPriorityCategory];
   const displayTitle = mapping?.title ?? result.topPriorityCategory;
-  const displayAction = mapping?.actionLine ?? "";
 
   const showSoftCTA = (result.recommendationType === "DIY" || result.recommendationType === "Mixed") &&
     result.scores.urgencyScore < 50;
 
-  const firstSteps = computePreviewFirstSteps(state);
+  const drivers = result.urgencyDrivers ?? [];
+  const maxDriverPoints = Math.max(...drivers.map(d => d.points), 1);
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-4">
       <h2 className="text-2xl font-bold text-foreground mb-2">{COPY.step4.title}</h2>
-      <p className="text-muted-foreground mb-8">{COPY.step4.subtitle}</p>
+      <p className="text-muted-foreground mb-6">{COPY.step4.subtitle}</p>
 
-      <Card className="border border-border mb-6">
-        <CardContent className="p-6">
-          <div className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-4">
-            {result.scores.bucketLabel}
+      <Card className="border border-border mb-5">
+        <CardContent className="p-5">
+          <div className="text-center mb-5">
+            <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-semibold">
+              {result.scores.bucketLabel}
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="p-4 bg-muted/50 rounded-lg text-center">
-              <Target className="h-5 w-5 text-primary mx-auto mb-1" />
-              <div className="text-2xl font-bold text-foreground">{result.scores.urgencyScore}</div>
-              <div className="text-xs text-muted-foreground">{COPY.labels.urgencyScore}</div>
+          <div className="grid grid-cols-2 divide-x divide-border mb-6">
+            <div className="text-center pr-4">
+              <div className="text-4xl font-bold text-foreground">{result.scores.urgencyScore}</div>
+              <div className="text-xs text-muted-foreground mt-1">{COPY.labels.urgencyScore}</div>
             </div>
-            <div className="p-4 bg-muted/50 rounded-lg text-center">
-              <Zap className="h-5 w-5 text-primary mx-auto mb-1" />
-              <div className="text-2xl font-bold text-foreground">{result.scores.quickWinScore}</div>
-              <div className="text-xs text-muted-foreground">{COPY.labels.quickWinPotential}</div>
-            </div>
-          </div>
-
-          {firstSteps.length > 0 && (
-            <div className="pt-5 border-t border-border mb-4" data-testid="section-first-steps">
-              <h4 className="text-lg font-bold text-foreground mb-3">Your first steps</h4>
-              <div className="space-y-3">
-                {firstSteps.map((step, i) => (
-                  <div key={i} data-testid={`first-step-${i}`}>
-                    <p className="text-sm font-semibold text-foreground">{step.title}</p>
-                    <p className="text-sm text-foreground/80 mt-0.5">{step.reason}</p>
-                  </div>
-                ))}
+            <div className="text-center pl-4">
+              <div className="flex items-center justify-center gap-1.5">
+                <Zap className="h-4 w-4 text-primary" />
+                <div className="text-4xl font-bold text-foreground">{result.scores.quickWinScore}</div>
               </div>
+              <div className="text-xs text-muted-foreground mt-1">{COPY.labels.quickWinPotential}</div>
             </div>
-          )}
-
-          <div className="mb-4">
-            <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.topPriority}
-            </h4>
-            <p className="text-sm font-semibold text-foreground">{displayTitle}</p>
-            {displayAction && (
-              <p className="text-sm text-foreground/80 mt-1">{displayAction}</p>
-            )}
-          </div>
-
-          {result.likelyQuickWinCategory && (
-            <div className="mb-4">
-              <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-                <Zap className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.quickWin}
-              </h4>
-              <p className="text-sm text-foreground/80">{result.likelyQuickWinCategory}</p>
-            </div>
-          )}
-
-          <div className="mb-4">
-            <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.longerTermFocus}
-            </h4>
-            <p className="text-sm text-foreground/80">{result.likelyLongerTermCategory}</p>
           </div>
 
           <div className="pt-4 border-t border-border">
-            <h4 className="text-base font-semibold text-foreground mb-2 flex items-center gap-2">
-              <Users className="h-4 w-4 text-muted-foreground" /> {COPY.sectionHeadings.recommendedApproach}
-            </h4>
-            <p className="text-sm font-medium text-primary mb-1">{result.recommendationType}</p>
-            <p className="text-sm text-foreground/80">{result.recommendationExplanation}</p>
+            <p className="text-sm font-semibold text-foreground mb-0.5">How this score is calculated</p>
+            <p className="text-xs text-muted-foreground mb-3">Top factors contributing to your urgency score</p>
+            <div className="space-y-2.5">
+              {drivers.map((driver, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <span className="text-xs text-foreground/80 w-36 flex-shrink-0 leading-tight">{driver.label}</span>
+                  <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.round((driver.points / maxDriverPoints) * 100)}%`, opacity: 1 - i * 0.2 }}
+                    />
+                  </div>
+                  <span className="text-xs font-medium text-primary w-8 text-right flex-shrink-0">+{driver.points}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border border-border mb-5">
+        <CardContent className="p-4">
+          <div className="space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <AlertTriangle className="h-4 w-4 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Top priority area</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{displayTitle}</p>
+              </div>
+            </div>
+
+            {result.likelyQuickWinCategory && (
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Zap className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Likely quick win</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{result.likelyQuickWinCategory}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Longer-term focus</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{result.likelyLongerTermCategory}</p>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {result.reasoningSnippets.length > 0 && (
-        <div className="space-y-2 mb-6">
-          {result.reasoningSnippets.slice(0, 3).map((snippet, i) => (
-            <div key={i} className="flex items-start gap-2 p-2.5 bg-muted/40 rounded-lg">
+        <div className="space-y-2 mb-5">
+          {result.reasoningSnippets.slice(0, 2).map((snippet, i) => (
+            <div key={i} className="flex items-start gap-2 p-3 bg-muted/40 rounded-lg">
               <Info className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground">{snippet}</p>
             </div>
@@ -1020,20 +1030,27 @@ function Step4Preview({
         </div>
       )}
 
-      <div className="mt-8 mb-6 text-center">
+      <div className="mt-6 mb-5 text-center">
         <p className="text-base font-semibold text-foreground mb-1" data-testid="text-gate-headline">
           {COPY.step4.gateHeadline}
         </p>
-        <p className="text-sm text-muted-foreground" data-testid="text-gate-microcopy">
+        <p className="text-sm text-muted-foreground italic" data-testid="text-gate-microcopy">
           {COPY.step4.gateMicrocopy}
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between gap-3">
-        <Button variant="outline" onClick={onBack} data-testid="button-step4-back">
-          <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.goBack}
+      <div className="flex flex-col gap-3">
+        <Button
+          onClick={onNext}
+          className="w-full bg-primary hover:bg-primary/90 text-white font-semibold"
+          data-testid="button-step4-next"
+        >
+          {COPY.buttons.getDetailedRecoveryPlan} <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex items-center justify-between">
+          <Button variant="outline" onClick={onBack} data-testid="button-step4-back">
+            <ArrowLeft className="mr-2 h-4 w-4" /> {COPY.buttons.goBack}
+          </Button>
           {showSoftCTA && (
             <Button
               variant="ghost"
@@ -1044,13 +1061,6 @@ function Step4Preview({
               {COPY.skipGateLabel}
             </Button>
           )}
-          <Button
-            onClick={onNext}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold px-8"
-            data-testid="button-step4-next"
-          >
-            {showSoftCTA ? COPY.buttons.getDetailedPlan : COPY.buttons.getDetailedRecoveryPlan} <ArrowRight className="ml-2 h-4 w-4" />
-          </Button>
         </div>
       </div>
     </div>
@@ -1694,7 +1704,6 @@ export default function TriagePage() {
         {step === 4 && result && (
           <Step4Preview
             result={result}
-            state={state}
             onNext={() => goToStep(5)}
             onSkipGate={skipGateToResults}
             onBack={() => goToStep(3)}
