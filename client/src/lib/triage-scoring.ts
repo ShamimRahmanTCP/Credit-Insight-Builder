@@ -762,7 +762,7 @@ function computeUrgencyDrivers(state: TriageState): UrgencyDriver[] {
 
   const drivers: UrgencyDriver[] = [];
 
-  const goalPoints = cfg.goalWeights[state.goal] ?? 0;
+  const goalPoints = cfg.goalWeights[state.goal] ?? 10;
   if (goalPoints > 0 && GOAL_LABELS[state.goal]) {
     drivers.push({ label: GOAL_LABELS[state.goal], points: goalPoints });
   }
@@ -791,8 +791,11 @@ function computeUrgencyDrivers(state: TriageState): UrgencyDriver[] {
     .sort((a, b) => b.points - a.points)
     .slice(0, 3);
 
-  if (sorted.length < 3) {
-    sorted.push({ label: "Baseline urgency", points: cfg.base });
+  let padIndex = 0;
+  const padLabels = ["Baseline urgency", "Foundational score factors", "Additional contributing factors"];
+  while (sorted.length < 3) {
+    sorted.push({ label: padLabels[padIndex] ?? "Baseline urgency", points: cfg.base });
+    padIndex++;
   }
 
   return sorted.slice(0, 3);

@@ -952,10 +952,7 @@ function Step4Preview({
               <div className="text-xs text-muted-foreground mt-1">{COPY.labels.urgencyScore}</div>
             </div>
             <div className="text-center pl-4">
-              <div className="flex items-center justify-center gap-1.5">
-                <Zap className="h-4 w-4 text-primary" />
-                <div className="text-4xl font-bold text-foreground">{result.scores.quickWinScore}</div>
-              </div>
+              <div className="text-4xl font-bold text-foreground">{result.scores.quickWinScore}</div>
               <div className="text-xs text-muted-foreground mt-1">{COPY.labels.quickWinPotential}</div>
             </div>
           </div>
