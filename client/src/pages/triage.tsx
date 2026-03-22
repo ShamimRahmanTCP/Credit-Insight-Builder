@@ -913,12 +913,30 @@ function Step3Details({
   );
 }
 
+const ISSUE_SHORT_LABELS: Record<string, string> = {
+  "late-payments": "late payments",
+  collections: "collections",
+  "charge-offs": "charge-offs",
+  repossession: "repossession",
+  bankruptcy: "bankruptcy",
+  "medical-collections": "medical collections",
+  "student-loan-issues": "student loan issues",
+  "hard-inquiries": "hard inquiries",
+  "incorrect-info": "incorrect information",
+  duplicates: "duplicate accounts",
+  "aging-negatives": "aging negative items",
+  utilization: "high utilization",
+  "other-issue": "other items",
+};
+
 function Step4Preview({
   result,
+  selectedIssues,
   onNext,
   onBack,
 }: {
   result: TriageResult;
+  selectedIssues: string[];
   onNext: () => void;
   onBack: () => void;
 }) {
@@ -927,6 +945,14 @@ function Step4Preview({
 
   const drivers = result.urgencyDrivers ?? [];
   const totalForBars = Math.max(result.scores.urgencyScore, 1);
+  const isLowUrgency = result.scores.urgencyScore < 40;
+  const showBars = drivers.length >= 2;
+
+  const safeIssues = selectedIssues ?? [];
+  const issueNoteLabels = safeIssues
+    .slice(0, 2)
+    .map(k => ISSUE_SHORT_LABELS[k] ?? k)
+    .join(" and ");
 
   return (
     <div className="max-w-2xl mx-auto" data-testid="step-4">
@@ -955,20 +981,31 @@ function Step4Preview({
           <div className="pt-4 border-t border-border">
             <p className="text-sm font-semibold text-foreground mb-0.5">How this score is calculated</p>
             <p className="text-xs text-muted-foreground mb-3">Top factors contributing to your urgency score</p>
-            <div className="space-y-2.5">
-              {drivers.map((driver, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <span className="text-xs text-foreground/80 w-36 flex-shrink-0 leading-tight">{driver.label}</span>
-                  <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.min(100, Math.round((driver.points / totalForBars) * 100))}%`, opacity: 1 - i * 0.2 }}
-                    />
+            {showBars ? (
+              <div className="space-y-2.5">
+                {drivers.map((driver, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <span className="text-xs text-foreground/80 w-36 flex-shrink-0 leading-tight">{driver.label}</span>
+                    <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.min(100, Math.round((driver.points / totalForBars) * 100))}%`, opacity: 1 - i * 0.2 }}
+                      />
+                    </div>
+                    <span className="text-xs font-medium text-primary w-8 text-right flex-shrink-0">+{driver.points}</span>
                   </div>
-                  <span className="text-xs font-medium text-primary w-8 text-right flex-shrink-0">+{driver.points}</span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Your urgency score is primarily driven by your goal and timeline. Based on your inputs, your situation appears lower urgency overall.
+              </p>
+            )}
+            {isLowUrgency && safeIssues.length > 0 && (
+              <p className="text-xs text-muted-foreground leading-relaxed mt-3">
+                While you flagged items such as {issueNoteLabels}, your overall goal and timeline suggest less immediate urgency.
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -1748,6 +1785,7 @@ export default function TriagePage() {
         {step === 4 && result && (
           <Step4Preview
             result={result}
+            selectedIssues={state.selectedIssues}
             onNext={() => goToStep(5)}
             onBack={() => goToStep(3)}
           />

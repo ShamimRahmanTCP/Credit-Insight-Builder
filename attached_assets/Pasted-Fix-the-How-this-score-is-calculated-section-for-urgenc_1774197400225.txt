@@ -1,0 +1,83 @@
+Fix the "How this score is calculated" section for urgency so it does not display incomplete or misleading contributor breakdowns.
+
+DO NOT change scoring logic.
+
+--------------------------------------------------
+1) MINIMUM CONTRIBUTORS RULE
+--------------------------------------------------
+
+If urgencyContributors.length < 2:
+- DO NOT render the bar chart or contribution bars
+- Replace with simple text explanation:
+
+"Your urgency score is primarily driven by your goal and timeline. Based on your inputs, your situation appears lower urgency overall."
+
+--------------------------------------------------
+2) DO NOT FORCE 3 CONTRIBUTORS
+--------------------------------------------------
+
+If contributors exist:
+- show only actual contributors
+- do NOT fabricate or pad to 3
+
+Rules:
+- 1 contributor → hide bars (use text fallback)
+- 2 contributors → show 2 bars
+- 3+ contributors → show top 3
+
+--------------------------------------------------
+3) FIX LABEL LEAKAGE
+--------------------------------------------------
+
+If goal === "other":
+- label = "Your stated goal"
+- NEVER show "Other credit goal"
+
+--------------------------------------------------
+4) ENSURE VISUAL CONSISTENCY
+--------------------------------------------------
+
+If displayed contributors do not reasonably explain the score:
+- hide the chart
+- fallback to text explanation
+
+Never show a single +10 bar explaining a score like 20.
+
+--------------------------------------------------
+5) HANDLE NON-IMPACTING INPUTS (UX CLARITY)
+--------------------------------------------------
+
+If:
+- urgency is LOW
+- AND user selected issues (late payments, utilization, etc.)
+
+Then append a line:
+
+"While you flagged items such as {issue labels}, your overall goal and timeline suggest less immediate urgency."
+
+Use max 2 issue labels.
+
+--------------------------------------------------
+6) DO NOT CHANGE
+--------------------------------------------------
+
+Do not modify:
+- score values
+- scoring weights
+- quick win logic
+- priority logic
+- layout outside this section
+
+--------------------------------------------------
+7) QA CASE (MUST PASS)
+
+Case:
+- goal = "other"
+- late payments (older)
+- utilization moderate
+- no urgency drivers
+
+Expected:
+- no bar chart OR only meaningful contributors
+- no "Other credit goal" label
+- explanation reads clean and intentional
