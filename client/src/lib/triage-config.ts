@@ -3,7 +3,7 @@ export const COPY = {
   toolName: "Credit report triage & recovery planner",
 
   landing: {
-    headline: "See What May Be Affecting Your Credit and What to Tackle First",
+    headline: "See What's Affecting Your Credit and What to Tackle First",
     subhead:
       "Answer a few quick questions to get personalized insights, understand potential credit issues, and see suggested next steps. No credit pull required. No obligation.",
     cta: "Start my free credit analysis",
