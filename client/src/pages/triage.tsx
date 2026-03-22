@@ -202,7 +202,7 @@ function LandingScreen({
           {COPY.landing.headline}
         </h1>
 
-        <p className="text-lg text-muted-foreground mb-5 leading-relaxed max-w-xl mx-auto">
+        <p className="text-lg text-muted-foreground mb-8 leading-relaxed max-w-xl mx-auto">
           {COPY.landing.subhead}
         </p>
 
