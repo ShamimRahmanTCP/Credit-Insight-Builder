@@ -1034,19 +1034,43 @@ function Step4Preview({
       </Card>
 
       {(() => {
+        const primaryFactorText =
+          result.topPriorityCategory === "Potential reporting review priorities"
+            ? "Potential reporting issues may be one of the main factors affecting how your credit profile is evaluated."
+            : result.topPriorityCategory === "Balance & utilization priorities"
+            ? "High balances or utilization may be one of the main factors affecting your credit profile right now."
+            : result.topPriorityCategory === "Derogatory account priorities"
+            ? "Negative accounts on your report may be one of the main factors affecting how your profile is evaluated."
+            : "Your current credit profile may benefit from focused review of the items you flagged.";
+        return (
+          <div className="mb-5 p-4 rounded-lg border border-border bg-muted/20" data-testid="section-primary-factor">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">What's likely impacting your profile most right now</p>
+            <p className="text-sm text-foreground leading-snug">{primaryFactorText}</p>
+          </div>
+        );
+      })()}
+
+      {(() => {
         const tips = selectPreviewTips(result, goal);
+        const START_WITH_RE = /^(Review|Reduce|Document|Focus|Prepare|Track|Verify|Organize)\b/;
         if (tips.length === 0) return null;
         return (
           <Card className="border border-border mb-5 bg-muted/30" data-testid="section-start-here">
             <CardContent className="p-5">
               <p className="text-sm font-semibold text-foreground mb-4">Start here</p>
               <div className="space-y-3">
-                {tips.map((tip) => (
-                  <div key={tip.label} className="p-4 rounded-lg bg-background border border-border">
-                    <p className="text-sm font-semibold text-foreground">{tip.label}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{ensureActionableReason(tip.reason)}</p>
-                  </div>
-                ))}
+                {tips.map((tip, idx) => {
+                  const displayLabel =
+                    idx === 0 && START_WITH_RE.test(tip.label)
+                      ? `Start with: ${tip.label}`
+                      : tip.label;
+                  return (
+                    <div key={tip.label} className="p-4 rounded-lg bg-background border border-border">
+                      <p className="text-sm font-semibold text-foreground">{displayLabel}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{ensureActionableReason(tip.reason)}</p>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -1101,6 +1125,15 @@ function Step4Preview({
           ))}
         </div>
       )}
+
+      <div className="mb-5 p-4 rounded-lg border border-border bg-muted/20" data-testid="section-full-plan-preview">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">In your full plan, you'll see</p>
+        <ul className="space-y-1.5">
+          <li className="text-xs text-foreground flex items-start gap-2"><span className="mt-0.5 text-primary flex-shrink-0">•</span>Which items to focus on first</li>
+          <li className="text-xs text-foreground flex items-start gap-2"><span className="mt-0.5 text-primary flex-shrink-0">•</span>What may be impacting your goal most</li>
+          <li className="text-xs text-foreground flex items-start gap-2"><span className="mt-0.5 text-primary flex-shrink-0">•</span>Suggested next steps based on your profile</li>
+        </ul>
+      </div>
 
       <div className="mt-6 mb-5 text-center">
         <p className="text-base font-semibold text-foreground" data-testid="text-gate-headline">

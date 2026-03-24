@@ -1,0 +1,180 @@
+Update the preview step only to create stronger information asymmetry and make the lead magnet feel worth unlocking, while remaining compliant.
+
+IMPORTANT
+Do NOT:
+- change scoring logic
+- change result generation logic
+- change gate behavior
+- change CTA copy or CTA destinations
+- add promises or outcome claims
+- add language about score increases, approvals, removals, or guaranteed results
+- invent new user-specific facts beyond what is already supported by the computed result/state
+
+OBJECTIVE
+Implement Variant B by adding:
+1. a diagnostic-feeling “primary factor” callout
+2. stronger sequencing language in the first preview tip
+3. a short “what you’ll get in the full plan” section before the gate
+
+Keep the page clean and concise.
+
+--------------------------------------------------
+1) ADD PRIMARY FACTOR CALLOUT
+--------------------------------------------------
+
+Add a new section in the preview step ABOVE the "Start here" tips section and BELOW the score explanation / contribution bars.
+
+Section title:
+"What's likely impacting your profile most right now"
+
+Body copy:
+This line must be deterministic and chosen from existing computed state/result patterns. Do NOT generate freeform language.
+
+Use these rules in priority order:
+
+A. If result.topPriorityCategory is "Potential reporting review priorities"
+Show:
+"Potential reporting issues may be one of the main factors affecting how your credit profile is evaluated."
+
+B. If result.topPriorityCategory is "Balance & utilization priorities"
+Show:
+"High balances or utilization may be one of the main factors affecting your credit profile right now."
+
+C. If result.topPriorityCategory is "Derogatory account priorities"
+Show:
+"Negative accounts on your report may be one of the main factors affecting how your profile is evaluated."
+
+D. Otherwise
+Show:
+"Your current credit profile may benefit from focused review of the items you flagged."
+
+Requirements:
+- Use exactly one callout sentence
+- Do not add bullets here
+- Style it as a distinct, readable insight card/callout
+- It should feel diagnostic, not salesy
+
+--------------------------------------------------
+2) STRENGTHEN FIRST TIP FRAMING
+--------------------------------------------------
+
+Do not rewrite the underlying tip logic globally.
+
+Only adjust the preview display of the FIRST preview tip title so it feels more like prioritized guidance.
+
+Rule:
+If the first preview tip title starts with one of these verbs:
+- Review
+- Reduce
+- Document
+- Focus
+- Prepare
+- Track
+- Verify
+- Organize
+
+Then prepend:
+"Start with: "
+
+Examples:
+- "Review potential reporting discrepancies" becomes:
+  "Start with: Review potential reporting discrepancies"
+
+- "Prepare for mortgage readiness" becomes:
+  "Start with: Prepare for mortgage readiness"
+
+Requirements:
+- Apply this only to the FIRST preview tip in the preview step
+- Do not change the stored label in the result object
+- Do not apply this to the second tip
+- Do not rewrite the reason text
+
+--------------------------------------------------
+3) ADD “WHAT YOU’LL GET IN THE FULL PLAN” SECTION
+--------------------------------------------------
+
+Add a short section BELOW the preview tips and ABOVE the gate / CTA push.
+
+Section title:
+"In your full plan, you'll see"
+
+Use exactly these 3 bullets:
+- "Which items to focus on first"
+- "What may be impacting your goal most"
+- "Suggested next steps based on your profile"
+
+Requirements:
+- Use this wording exactly
+- Do not add more bullets
+- Do not paraphrase
+- Keep styling compact and secondary
+- This section should create scope clarity, not feel like marketing fluff
+
+--------------------------------------------------
+4) KEEP EXISTING PREVIEW TIPS RULES
+--------------------------------------------------
+
+Do not change the existing preview tip source rules.
+
+Keep using only:
+- first preview tip from selected computed result object
+- second preview tip if available
+- exact label + exact reason text from computed results
+
+Do not invent, paraphrase, summarize, or improve the tip reason text in this pass.
+
+--------------------------------------------------
+5) COMPLIANCE / TONE GUARDRAILS
+--------------------------------------------------
+
+Do not introduce any language like:
+- improve your score
+- boost your score
+- increase approval odds
+- remove items
+- fix your credit
+- guarantee
+- likely approval
+- fast results
+
+Keep all new copy informational and suggestive only.
+
+Allowed tone:
+- may be affecting
+- may be impacting
+- suggested next steps
+- focus on first
+
+--------------------------------------------------
+6) DO NOT CHANGE
+--------------------------------------------------
+
+Do not change:
+- score values
+- contribution bars
+- score explanation headers/bullets
+- tip selection logic
+- Step 5 gate
+- sticky CTA
+- other steps in the flow
+
+This is a preview-step content/UX enhancement only.
+
+--------------------------------------------------
+7) FINAL QA
+--------------------------------------------------
+
+Verify all of the following:
+
+1. A new “What's likely impacting your profile most right now” callout appears below score explanation and above preview tips
+2. The callout sentence follows the deterministic rule set above
+3. The first preview tip title is prefixed with "Start with: " only in the preview UI
+4. The second preview tip title is unchanged
+5. A new section appears below the preview tips titled:
+   "In your full plan, you'll see"
+6. That section contains exactly these 3 bullets:
+   - "Which items to focus on first"
+   - "What may be impacting your goal most"
+   - "Suggested next steps based on your profile"
+7. No promises or non-compliant claims were introduced
+8. No scoring, gating, or CTA logic changed
