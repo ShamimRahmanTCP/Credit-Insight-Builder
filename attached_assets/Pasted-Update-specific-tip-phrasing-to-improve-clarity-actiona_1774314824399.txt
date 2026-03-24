@@ -1,0 +1,97 @@
+Update specific tip phrasing to improve clarity, actionability, and credibility.
+
+DO NOT:
+- rewrite the entire tip system
+- generate new dynamic language
+- modify scoring logic
+- change tip selection logic
+- alter structure of priorityList or quickWins
+- introduce AI-generated or freeform phrasing
+
+ONLY make the targeted improvements below.
+
+---
+
+OBJECTIVE
+
+Ensure tips:
+1. Include a directional implication (what the user should focus on)
+2. OR include a consequence (why it matters)
+3. Avoid purely observational or passive language
+
+---
+
+PART 1: UPDATE DISCREPANCY TIP (TARGETED CHANGE)
+
+Find the existing tip:
+
+Label:
+"Review potential reporting discrepancies"
+
+Current reason:
+"Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps."
+
+Replace ONLY the reason with:
+
+"Items you flagged as potentially inaccurate or unfamiliar should be reviewed and verified first, as they can directly impact how your profile is evaluated."
+
+---
+
+PART 2: UPDATE RENTAL / LENDING READINESS TIP (TARGETED CHANGE)
+
+Find goal-based readiness tips (rent, mortgage, auto).
+
+For rental specifically:
+
+Label:
+"Prepare for rental application readiness"
+
+Current reason:
+"Landlords often focus on recent delinquencies and overall stability."
+
+Replace ONLY the reason with:
+
+"Landlords often focus on recent delinquencies and overall stability, so avoiding new negative activity and maintaining consistent payment behavior may help strengthen your application."
+
+---
+
+For mortgage and auto readiness tips:
+
+DO NOT rewrite completely.
+
+ONLY ensure their reason strings include:
+- a directional clause (e.g., "maintaining...", "reducing...", "avoiding...")
+OR
+- a consequence clause (e.g., "this can impact how lenders evaluate...")
+
+If they currently lack both, append a short clause using existing concepts. Do not invent new ideas.
+
+---
+
+PART 3: GLOBAL QUALITY RULE (NO REWRITE, ONLY GUARDRAIL)
+
+Add a validation rule (no UI change required):
+
+When rendering any tip:
+- If the reason is purely descriptive (no action or consequence),
+- append a short clause using existing variables or context:
+
+Examples (choose appropriately, do not randomize):
+- "which may affect how your credit profile is evaluated."
+- "which may influence how lenders or landlords view your application."
+
+Do NOT:
+- generate new sentences from scratch
+- change the original meaning
+- exceed one additional clause
+
+---
+
+VALIDATION
+
+- No new tips created
+- No restructuring of logic
+- Only the specified tips updated
+- All other tips remain unchanged
+- Output feels more like expert guidance, not generic commentary
+- Language remains compliant (no guarantees, no promises)

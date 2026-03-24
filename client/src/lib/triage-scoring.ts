@@ -371,7 +371,7 @@ function getGoalReadinessItem(state: TriageState): PriorityItem {
   if (state.goal === "rent") {
     return {
       label: isTimeSensitive ? "Prepare for rental application readiness" : "Strengthen your rental application profile",
-      reason: "Landlords often focus on recent delinquencies and overall stability.",
+      reason: "Landlords often focus on recent delinquencies and overall stability, so avoiding new negative activity and maintaining consistent payment behavior may help strengthen your application.",
       nextSteps: [
         "Focus on any recent delinquencies or collection accounts that may appear on a screening report.",
         "Compile documentation or explanations for items that may need context.",
@@ -449,7 +449,7 @@ function getDiscrepancyPriorityItem(state: TriageState): PriorityItem {
   return {
     label: "Review potential reporting discrepancies",
     reason: hasStrongSignal
-      ? "Items you flagged as potentially inaccurate or unfamiliar may be appropriate to review, document, and verify before deciding next steps."
+      ? "Items you flagged as potentially inaccurate or unfamiliar should be reviewed and verified first, as they can directly impact how your profile is evaluated."
       : "You selected issue types that may involve reporting discrepancies. Reviewing the details more closely can help determine if follow-up is warranted.",
     nextSteps,
   };

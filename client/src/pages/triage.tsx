@@ -943,6 +943,13 @@ function selectPreviewTips(result: TriageResult, goal: string): PriorityItem[] {
   return [...strong, ...weak].slice(0, 2);
 }
 
+const ACTION_SIGNAL_RE = /\b(may|can|should|help|impact|influence|affect|maintaining|reducing|avoiding|addressing|targeted|strengthen)\b/i;
+
+function ensureActionableReason(reason: string): string {
+  if (ACTION_SIGNAL_RE.test(reason)) return reason;
+  return `${reason.replace(/\.\s*$/, "")} which may affect how your credit profile is evaluated.`;
+}
+
 function Step4Preview({
   result,
   selectedIssues,
@@ -1037,7 +1044,7 @@ function Step4Preview({
                 {tips.map((tip) => (
                   <div key={tip.label} className="p-4 rounded-lg bg-background border border-border">
                     <p className="text-sm font-semibold text-foreground">{tip.label}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{tip.reason}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{ensureActionableReason(tip.reason)}</p>
                   </div>
                 ))}
               </div>
