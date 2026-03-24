@@ -989,6 +989,26 @@ function Step4Preview({
         </CardContent>
       </Card>
 
+      {result.priorityList.length > 0 && (
+        <Card className="border border-border mb-5 bg-muted/30" data-testid="section-start-here">
+          <CardContent className="p-5">
+            <p className="text-sm font-semibold text-foreground mb-4">Start here</p>
+            <div className="space-y-3">
+              <div className="p-4 rounded-lg bg-background border border-border">
+                <p className="text-sm font-semibold text-foreground">{result.priorityList[0].label}</p>
+                <p className="text-xs text-muted-foreground mt-1">{result.priorityList[0].reason}</p>
+              </div>
+              {result.quickWins.length > 0 && (
+                <div className="p-4 rounded-lg bg-background border border-border">
+                  <p className="text-sm font-semibold text-foreground">{result.quickWins[0].label}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{result.quickWins[0].reason}</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="border border-border mb-5">
         <CardContent className="p-4">
           <div className="space-y-4">
