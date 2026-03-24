@@ -950,16 +950,88 @@ function ensureActionableReason(reason: string): string {
   return `${reason.replace(/\.\s*$/, "")} which may affect how your credit profile is evaluated.`;
 }
 
+const DRIVER_REPORTING_ISSUES = ["not-mine", "incorrect-info", "duplicates", "other-issue"];
+const DRIVER_PAYMENT_ISSUES = ["late-payments", "collections", "charge-offs", "medical-collections", "student-loan-issues"];
+const DRIVER_SEVERE_ISSUES = ["repossession", "bankruptcy"];
+const APPLICATION_GOALS = new Set(["mortgage", "auto", "rent", "credit-card"]);
+
+type PreviewDriver = "reporting-review" | "utilization" | "payment-history" | "severe-derogatory" | "fallback";
+
+function getPreviewDriver(selectedIssues: string[], issueDetails: Record<string, IssueDetail>): PreviewDriver {
+  const hasReportingIssue = selectedIssues.some(i => DRIVER_REPORTING_ISSUES.includes(i));
+  const hasAccuracyUncertainty = selectedIssues.some(i => {
+    const d = issueDetails[i] as unknown as Record<string, unknown> | undefined;
+    const acc = d?.reportAccuracy;
+    return acc === "inaccurate" || acc === "not-sure";
+  });
+  if (hasReportingIssue || hasAccuracyUncertainty) return "reporting-review";
+  if (selectedIssues.includes("high-utilization")) return "utilization";
+  if (selectedIssues.some(i => DRIVER_PAYMENT_ISSUES.includes(i))) return "payment-history";
+  if (selectedIssues.some(i => DRIVER_SEVERE_ISSUES.includes(i))) return "severe-derogatory";
+  return "fallback";
+}
+
+const DRIVER_IMPACT_CALLOUT: Record<PreviewDriver, { application: string; general: string }> = {
+  "reporting-review": {
+    application: "Potential reporting issues or uncertainty around accuracy may be one of the main factors affecting how your application is evaluated.",
+    general: "Potential reporting issues or uncertainty around accuracy may be one of the main factors affecting how your credit profile is evaluated.",
+  },
+  utilization: {
+    application: "High balances or utilization may be one of the main factors affecting how your application is evaluated.",
+    general: "High balances or utilization may be one of the main factors affecting your credit profile right now.",
+  },
+  "payment-history": {
+    application: "Negative payment history may be one of the main factors affecting how your application is evaluated.",
+    general: "Negative payment history may be one of the main factors affecting how your credit profile is evaluated.",
+  },
+  "severe-derogatory": {
+    application: "Major negative items on your report may be one of the main factors affecting how your application is evaluated.",
+    general: "Major negative items on your report may be one of the main factors affecting how your credit profile is evaluated.",
+  },
+  fallback: {
+    application: "Your current credit profile may benefit from focused review of the items you flagged.",
+    general: "Your current credit profile may benefit from focused review of the items you flagged.",
+  },
+};
+
+const DRIVER_FIRST_TIP: Record<Exclude<PreviewDriver, "fallback">, { label: string; reason: string }> = {
+  "reporting-review": {
+    label: "Start with: Review potential reporting issues and confirm accuracy first",
+    reason: "Items you flagged as inaccurate, unfamiliar, or unclear should be reviewed first, as they can directly affect how your profile is evaluated.",
+  },
+  utilization: {
+    label: "Start with: Review your highest balances and utilization first",
+    reason: "High utilization can be an important factor in how your profile is evaluated, so reviewing your highest balances first may help clarify what to focus on.",
+  },
+  "payment-history": {
+    label: "Start with: Review negative payment items and confirm current status first",
+    reason: "Payment history is often weighed heavily, so reviewing negative items and confirming their current status may help clarify what to address first.",
+  },
+  "severe-derogatory": {
+    label: "Start with: Review major negative items and confirm the details first",
+    reason: "Major negative items can have a meaningful impact on how your profile is evaluated, so reviewing the details first may help you determine the right next steps.",
+  },
+};
+
+const DRIVER_GOAL_CONTEXT: Record<Exclude<PreviewDriver, "fallback">, string> = {
+  "reporting-review": "Inaccurate or unclear items can affect how your profile is interpreted during application review.",
+  utilization: "Balances and utilization are commonly reviewed during application decisions.",
+  "payment-history": "Lenders often weigh payment history heavily when evaluating applications.",
+  "severe-derogatory": "Major negative items can be a meaningful factor in application decisions.",
+};
+
 function Step4Preview({
   result,
   selectedIssues,
   goal,
+  issueDetails,
   onNext,
   onBack,
 }: {
   result: TriageResult;
   selectedIssues: string[];
   goal: string;
+  issueDetails: Record<string, IssueDetail>;
   onNext: () => void;
   onBack: () => void;
 }) {
@@ -1029,48 +1101,64 @@ function Step4Preview({
                 While you flagged items such as {issueNoteLabels}, your overall goal and timeline suggest less immediate urgency.
               </p>
             )}
+            <p className="text-xs text-muted-foreground leading-relaxed mt-3 italic">
+              {result.scores.urgencyScore >= 60
+                ? "Based on your inputs, timing and key items may make this a more time-sensitive situation."
+                : result.scores.urgencyScore >= 30
+                ? "There are a few factors that may require attention depending on your timeline."
+                : "Your situation appears more manageable, with opportunities to review and improve over time."}
+            </p>
           </div>
         </CardContent>
       </Card>
 
       {(() => {
-        const primaryFactorText =
-          result.topPriorityCategory === "Potential reporting review priorities"
-            ? "Potential reporting issues may be one of the main factors affecting how your credit profile is evaluated."
-            : result.topPriorityCategory === "Balance & utilization priorities"
-            ? "High balances or utilization may be one of the main factors affecting your credit profile right now."
-            : result.topPriorityCategory === "Derogatory account priorities"
-            ? "Negative accounts on your report may be one of the main factors affecting how your profile is evaluated."
-            : "Your current credit profile may benefit from focused review of the items you flagged.";
+        const driver = getPreviewDriver(selectedIssues, issueDetails);
+        const isApplication = APPLICATION_GOALS.has(goal);
+        const calloutText = DRIVER_IMPACT_CALLOUT[driver][isApplication ? "application" : "general"];
         return (
           <div className="mb-5 p-4 rounded-lg border border-border bg-muted/20" data-testid="section-primary-factor">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">What's likely impacting your profile most right now</p>
-            <p className="text-sm text-foreground leading-snug">{primaryFactorText}</p>
+            <p className="text-sm text-foreground leading-snug">{calloutText}</p>
           </div>
         );
       })()}
 
       {(() => {
-        const tips = selectPreviewTips(result, goal);
-        const START_WITH_RE = /^(Review|Reduce|Document|Focus|Prepare|Track|Verify|Organize)\b/;
-        if (tips.length === 0) return null;
+        const driver = getPreviewDriver(selectedIssues, issueDetails);
+        const isApplication = APPLICATION_GOALS.has(goal);
+        const allTips = selectPreviewTips(result, goal);
+        const secondTip = allTips.length > 1 ? allTips[1] : null;
+
+        let firstTipLabel: string;
+        let firstTipReason: string;
+        if (driver === "fallback") {
+          const fallbackFirst = allTips[0];
+          if (!fallbackFirst) return null;
+          firstTipLabel = fallbackFirst.label;
+          firstTipReason = ensureActionableReason(fallbackFirst.reason);
+        } else {
+          const override = DRIVER_FIRST_TIP[driver];
+          firstTipLabel = override.label;
+          const goalContext = isApplication ? ` ${DRIVER_GOAL_CONTEXT[driver]}` : "";
+          firstTipReason = `${override.reason}${goalContext}`;
+        }
+
         return (
           <Card className="border border-border mb-5 bg-muted/30" data-testid="section-start-here">
             <CardContent className="p-5">
               <p className="text-sm font-semibold text-foreground mb-4">Start here</p>
               <div className="space-y-3">
-                {tips.map((tip, idx) => {
-                  const displayLabel =
-                    idx === 0 && START_WITH_RE.test(tip.label)
-                      ? `Start with: ${tip.label}`
-                      : tip.label;
-                  return (
-                    <div key={tip.label} className="p-4 rounded-lg bg-background border border-border">
-                      <p className="text-sm font-semibold text-foreground">{displayLabel}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{ensureActionableReason(tip.reason)}</p>
-                    </div>
-                  );
-                })}
+                <div className="p-4 rounded-lg bg-background border border-border">
+                  <p className="text-sm font-semibold text-foreground">{firstTipLabel}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{firstTipReason}</p>
+                </div>
+                {secondTip && (
+                  <div className="p-4 rounded-lg bg-background border border-border">
+                    <p className="text-sm font-semibold text-foreground">{secondTip.label}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{ensureActionableReason(secondTip.reason)}</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -1753,6 +1841,7 @@ export default function TriagePage() {
             result={result}
             selectedIssues={state.selectedIssues}
             goal={state.goal}
+            issueDetails={state.issueDetails}
             onNext={() => goToStep(5)}
             onBack={() => goToStep(3)}
           />

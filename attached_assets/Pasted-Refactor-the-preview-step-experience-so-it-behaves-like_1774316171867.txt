@@ -1,0 +1,265 @@
+Refactor the preview-step experience so it behaves like a structured, deterministic credit counselor — not generic template copy — while remaining fully compliant.
+
+IMPORTANT
+Do NOT:
+- change scoring logic
+- change contribution values or bars
+- rewrite the full system
+- introduce AI-generated or freeform text
+- paraphrase defined strings
+- add promises, guarantees, or outcome claims
+- change CTA behavior or gating
+- add new sections beyond what is specified
+
+All language must be selected from predefined templates only.
+
+--------------------------------------------------
+OBJECTIVE
+--------------------------------------------------
+
+The preview must:
+1) Identify the most likely blocking factor (driver)
+2) Clearly state what is impacting the user
+3) Give the best first action to review
+4) Tie that action to how lenders/evaluators think (when relevant)
+5) Feel specific to the user’s situation, not generic
+
+--------------------------------------------------
+1) DETERMINE PREVIEW DRIVER (STRICT PRIORITY)
+--------------------------------------------------
+
+Assign ONE driver using this order:
+
+PRIORITY 1: reporting-review
+If ANY:
+- not-mine
+- incorrect-info
+- duplicates
+- other-issue
+OR any issue has reportAccuracy = "inaccurate" OR "not-sure"
+
+PRIORITY 2: utilization
+If high-utilization selected
+
+PRIORITY 3: payment-history
+If ANY:
+- late-payments
+- collections
+- charge-offs
+- medical-collections
+- student-loan-issues
+
+PRIORITY 4: severe-derogatory
+If ANY:
+- repossession
+- bankruptcy
+
+PRIORITY 5: fallback
+
+--------------------------------------------------
+2) GOAL GROUPING (FOR LANGUAGE ONLY)
+--------------------------------------------------
+
+application goals:
+- mortgage
+- auto
+- rent
+- credit-card
+
+general goals:
+- general
+- other
+
+--------------------------------------------------
+3) IMPACT CALLOUT (DETERMINISTIC)
+--------------------------------------------------
+
+Display EXACTLY ONE sentence:
+
+reporting-review:
+application:
+"Potential reporting issues or uncertainty around accuracy may be one of the main factors affecting how your application is evaluated."
+general:
+"Potential reporting issues or uncertainty around accuracy may be one of the main factors affecting how your credit profile is evaluated."
+
+utilization:
+application:
+"High balances or utilization may be one of the main factors affecting how your application is evaluated."
+general:
+"High balances or utilization may be one of the main factors affecting your credit profile right now."
+
+payment-history:
+application:
+"Negative payment history may be one of the main factors affecting how your application is evaluated."
+general:
+"Negative payment history may be one of the main factors affecting how your credit profile is evaluated."
+
+severe-derogatory:
+application:
+"Major negative items on your report may be one of the main factors affecting how your application is evaluated."
+general:
+"Major negative items on your report may be one of the main factors affecting how your credit profile is evaluated."
+
+fallback:
+"Your current credit profile may benefit from focused review of the items you flagged."
+
+--------------------------------------------------
+4) FIRST PREVIEW TIP (OVERRIDE)
+--------------------------------------------------
+
+Replace ONLY the FIRST tip.
+
+reporting-review:
+Label:
+"Start with: Review potential reporting issues and confirm accuracy first"
+Reason:
+"Items you flagged as inaccurate, unfamiliar, or unclear should be reviewed first, as they can directly affect how your profile is evaluated."
+
+utilization:
+Label:
+"Start with: Review your highest balances and utilization first"
+Reason:
+"High utilization can be an important factor in how your profile is evaluated, so reviewing your highest balances first may help clarify what to focus on."
+
+payment-history:
+Label:
+"Start with: Review negative payment items and confirm current status first"
+Reason:
+"Payment history is often weighed heavily, so reviewing negative items and confirming their current status may help clarify what to address first."
+
+severe-derogatory:
+Label:
+"Start with: Review major negative items and confirm the details first"
+Reason:
+"Major negative items can have a meaningful impact on how your profile is evaluated, so reviewing the details first may help you determine the right next steps."
+
+fallback:
+Do NOT override existing first tip.
+
+--------------------------------------------------
+5) ADD GOAL-BASED CONTEXT (APPLICATION GOALS ONLY)
+--------------------------------------------------
+
+Append ONE sentence to FIRST tip reason:
+
+payment-history:
+"Lenders often weigh payment history heavily when evaluating applications."
+
+utilization:
+"Balances and utilization are commonly reviewed during application decisions."
+
+reporting-review:
+"Inaccurate or unclear items can affect how your profile is interpreted during application review."
+
+severe-derogatory:
+"Major negative items can be a meaningful factor in application decisions."
+
+Do NOT add for general goals.
+
+--------------------------------------------------
+6) ADD SCORE INTERPRETATION SENTENCE
+--------------------------------------------------
+
+Insert directly below score bars:
+
+urgency >= 60:
+"Based on your inputs, timing and key items may make this a more time-sensitive situation."
+
+urgency 30–59:
+"There are a few factors that may require attention depending on your timeline."
+
+urgency < 30:
+"Your situation appears more manageable, with opportunities to review and improve over time."
+
+Only ONE sentence.
+
+--------------------------------------------------
+7) SECOND TIP
+--------------------------------------------------
+
+Do NOT modify second tip logic.
+
+--------------------------------------------------
+8) TIPS PLACEMENT (UX REQUIREMENT)
+--------------------------------------------------
+
+Insert preview tips:
+- AFTER "How this score is calculated"
+- BEFORE "Top priority area"
+
+Wrap tips in visually distinct container:
+- subtle background
+- padding
+- rounded corners
+- label: "Start here"
+
+--------------------------------------------------
+9) COMPLIANCE RULES
+--------------------------------------------------
+
+DO NOT use:
+- improve approval odds
+- get approved
+- boost score
+- fix credit
+- remove items
+- guarantee
+- fast results
+
+ALLOWED:
+- may be affecting
+- may help clarify
+- often weighed
+- one of the main factors
+
+Tone must remain:
+- informational
+- suggestive
+- non-promissory
+
+--------------------------------------------------
+10) DO NOT CHANGE
+--------------------------------------------------
+
+Do NOT modify:
+- scoring logic
+- contribution bars
+- CTA copy
+- sticky CTA
+- form behavior
+- other steps in flow
+- full report logic
+
+--------------------------------------------------
+11) QA CHECKS (REQUIRED)
+--------------------------------------------------
+
+Test:
+
+1) auto + late payments + not sure accuracy
+→ driver = reporting-review
+
+2) mortgage + utilization
+→ driver = utilization
+
+3) rent + collections
+→ driver = payment-history
+
+4) general + incorrect info
+→ driver = reporting-review
+
+5) low-signal case
+→ fallback
+
+Verify:
+- exactly ONE impact callout
+- FIRST tip matches driver
+- FIRST tip includes "first"
+- interpretation sentence present
+- second tip unchanged
+- no hallucinated language
+- no compliance violations
+
+--------------------------------------------------
+END
+--------------------------------------------------
