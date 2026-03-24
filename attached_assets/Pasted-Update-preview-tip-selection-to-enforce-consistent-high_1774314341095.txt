@@ -1,0 +1,99 @@
+Update preview tip selection to enforce consistent, high-quality, credit-counselor-style output across all scenarios.
+
+DO NOT:
+- generate new dynamic text
+- rewrite existing tip content globally
+- modify scoring logic
+- introduce AI-generated phrasing
+
+ONLY change how preview tips are selected.
+
+OBJECTIVE
+Ensure the first preview tip always feels:
+- specific to the user’s situation
+- grounded in real credit factors
+- action-oriented (not passive)
+- not generic or procedural
+
+IMPLEMENT THE FOLLOWING RULES:
+
+1. CLASSIFY EXISTING TIPS
+
+When evaluating tips from:
+- result.quickWins
+- result.priorityList
+
+Classify each tip as:
+
+A. "Mechanism-based" (HIGH PRIORITY)
+These reference real credit drivers:
+- utilization / balances
+- payment history
+- derogatory items
+- reporting accuracy / discrepancies
+- lender evaluation / underwriting
+- recency of issues
+
+B. "Process-based" (LOW PRIORITY)
+These are generic behaviors:
+- monitoring
+- documentation
+- “build a plan”
+- “organize”
+- “track over time”
+
+2. SELECTION LOGIC
+
+FIRST TIP:
+Select the first available "mechanism-based" tip from:
+- quickWins (preferred)
+- then priorityList
+
+If none exist:
+- fall back to best available priorityList item
+
+SECOND TIP:
+- select next best distinct tip using same logic
+- allow one process-based tip here if needed
+
+3. LENDING CONTEXT BOOST
+
+If goal is:
+- mortgage
+- auto
+- rent
+
+AND no mechanism-based tips exist:
+
+Inject ONE predefined, static tip:
+
+Label:
+"Focus on credit stability ahead of your application"
+
+Reason:
+"Lenders typically evaluate recent payment history and overall profile stability. Maintaining consistent on-time payments and avoiding new negative activity may help strengthen your application."
+
+Do not generate variations. Use exactly this text.
+
+4. EXCLUDE WEAK FIRST TIPS
+
+Do NOT allow these as the first preview tip unless no alternatives exist:
+- "Build a staged monitoring and follow-up plan"
+- "Organize your credit documentation"
+- any monitoring/documentation variant
+
+5. DISPLAY RULES
+
+- max 2 tips
+- use existing label + reason only
+- no nextSteps
+- no rewriting text
+
+VALIDATION
+
+Ensure:
+- First tip always references a real credit lever when available
+- Mortgage scenario does not default to monitoring
+- Quick wins appear first when meaningful
+- Output feels like expert guidance, not generic advice
+- No hallucinated content introduced
