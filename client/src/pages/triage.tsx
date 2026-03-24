@@ -917,7 +917,14 @@ const PREVIEW_WEAK_LABELS = new Set([
   "Take action on the items most relevant to your timeline",
 ]);
 
-function selectPreviewTips(result: TriageResult): PriorityItem[] {
+const LENDING_CONTEXT_TIP: PriorityItem = {
+  label: "Focus on credit stability ahead of your application",
+  reason: "Lenders typically evaluate recent payment history and overall profile stability. Maintaining consistent on-time payments and avoiding new negative activity may help strengthen your application.",
+};
+
+const LENDING_GOALS = new Set(["mortgage", "auto", "rent"]);
+
+function selectPreviewTips(result: TriageResult, goal: string): PriorityItem[] {
   const seen = new Set<string>();
   const strong: PriorityItem[] = [];
   const weak: PriorityItem[] = [];
@@ -930,17 +937,22 @@ function selectPreviewTips(result: TriageResult): PriorityItem[] {
       strong.push(item);
     }
   }
+  if (strong.length === 0 && LENDING_GOALS.has(goal)) {
+    return [LENDING_CONTEXT_TIP, ...weak].slice(0, 2);
+  }
   return [...strong, ...weak].slice(0, 2);
 }
 
 function Step4Preview({
   result,
   selectedIssues,
+  goal,
   onNext,
   onBack,
 }: {
   result: TriageResult;
   selectedIssues: string[];
+  goal: string;
   onNext: () => void;
   onBack: () => void;
 }) {
@@ -1015,7 +1027,7 @@ function Step4Preview({
       </Card>
 
       {(() => {
-        const tips = selectPreviewTips(result);
+        const tips = selectPreviewTips(result, goal);
         if (tips.length === 0) return null;
         return (
           <Card className="border border-border mb-5 bg-muted/30" data-testid="section-start-here">
@@ -1700,6 +1712,7 @@ export default function TriagePage() {
           <Step4Preview
             result={result}
             selectedIssues={state.selectedIssues}
+            goal={state.goal}
             onNext={() => goToStep(5)}
             onBack={() => goToStep(3)}
           />
