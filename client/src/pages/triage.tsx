@@ -46,8 +46,6 @@ import {
   AMOUNT_OPTIONS,
   UTILIZATION_OPTIONS,
   MINIMUM_PAYMENT_OPTIONS,
-  CONTACT_METHODS,
-  CONTACT_TIMES,
   ISSUES_WITH_AMOUNTS,
   INITIAL_STATE,
   DURATION_OPTIONS,
@@ -1107,7 +1105,6 @@ function Step5Gate({
   onNext: () => void;
   onBack: () => void;
 }) {
-  const [showOptional, setShowOptional] = useState(false);
   const saved = useSavedIndicator();
   const c = state.contact;
   const updateContact = (field: string, value: string | boolean) => {
@@ -1119,6 +1116,7 @@ function Step5Gate({
     c.email?.trim() &&
     c.firstName?.trim() &&
     c.lastName?.trim() &&
+    c.phone?.trim() &&
     c.consentTerms;
 
   const goalPhrase5 = getGoalPhrase(state.goal);
@@ -1187,65 +1185,18 @@ function Step5Gate({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowOptional(!showOptional)}
-            className="text-sm text-primary font-medium hover:underline"
-            data-testid="button-toggle-optional"
-          >
-            {showOptional ? "− Hide phone & preferences" : "+ Add phone & preferences (optional)"}
-          </button>
-
-          {showOptional && (
-            <div className="space-y-4 pt-1">
-              <div className="space-y-1.5">
-                <Label htmlFor="phone">{COPY.labels.phoneOptional}</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={c.phone}
-                  onChange={(e) => updateContact("phone", e.target.value)}
-                  placeholder="(555) 123-4567"
-                  className="bg-foreground text-background placeholder:text-background/50 border-transparent focus-visible:ring-primary"
-                  data-testid="input-gate-phone"
-                />
-              </div>
-
-              <div>
-                <Label className="mb-1.5 block">{COPY.labels.preferredContact}</Label>
-                <div className="flex gap-3">
-                  {CONTACT_METHODS.map((m) => (
-                    <button
-                      key={m.value}
-                      onClick={() => updateContact("preferredContact", m.value)}
-                      className={`flex-1 px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                        c.preferredContact === m.value
-                          ? "border-primary bg-primary/5 text-primary"
-                          : "border-border text-foreground hover:border-primary/30"
-                      }`}
-                      data-testid={`button-contact-${m.value}`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <Label className="mb-1.5 block">{COPY.labels.bestTime}</Label>
-                <Select value={c.bestTime} onValueChange={(v) => updateContact("bestTime", v)}>
-                  <SelectTrigger data-testid="select-best-time">
-                    <SelectValue placeholder="Select a time" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CONTACT_TIMES.map((t) => (
-                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <Label htmlFor="phone" className="text-sm font-medium">{COPY.labels.phone}</Label>
+            <Input
+              id="phone"
+              type="tel"
+              value={c.phone}
+              onChange={(e) => updateContact("phone", e.target.value)}
+              placeholder="(xxx) xxx-xxxx"
+              className="bg-foreground text-background placeholder:text-background/50 border-transparent focus-visible:ring-primary"
+              data-testid="input-gate-phone"
+            />
+          </div>
 
           <div className="pt-1">
             <div className="flex items-start gap-2">

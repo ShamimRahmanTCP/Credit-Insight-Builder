@@ -160,12 +160,10 @@ export const COPY = {
     timeline: "What is your timeline?",
     errorConfidenceQuestion: "How confident are you that there may be errors on your report?",
     errorConfidenceHelper: "This helps us gauge whether a verification-focused review may be relevant.",
-    preferredContact: "Preferred contact method (optional)",
-    bestTime: "Best time to contact (optional)",
     firstName: "First name *",
     lastName: "Last name *",
     emailAddress: "Email address *",
-    phoneOptional: "Phone (optional)",
+    phone: "Phone *",
     approximateAmount: "Approximate amount",
     urgencyScore: "Urgency score",
     quickWinPotential: "Quick win potential",
@@ -278,19 +276,6 @@ export const MINIMUM_PAYMENT_OPTIONS = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
   { value: "not-sure", label: "Not sure" },
-] as const;
-
-export const CONTACT_METHODS = [
-  { value: "email", label: "Email" },
-  { value: "phone", label: "Phone" },
-  { value: "text", label: "Text message" },
-] as const;
-
-export const CONTACT_TIMES = [
-  { value: "morning", label: "Morning (9am–12pm)" },
-  { value: "afternoon", label: "Afternoon (12pm–5pm)" },
-  { value: "evening", label: "Evening (5pm–8pm)" },
-  { value: "anytime", label: "Anytime" },
 ] as const;
 
 export const DURATION_OPTIONS = [
