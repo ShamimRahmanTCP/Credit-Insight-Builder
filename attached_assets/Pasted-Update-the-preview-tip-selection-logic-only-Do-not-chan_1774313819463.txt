@@ -1,0 +1,69 @@
+Update the preview tip selection logic only. Do not change tip wording, scoring, or result generation copy.
+
+OBJECTIVE
+Make the preview step show the most insightful and motivating existing tip, not a weak fallback item that reduces desire to continue.
+
+DO NOT:
+- invent new tip language
+- rewrite or paraphrase tip text
+- change priorityList generation
+- change quickWins generation
+- change scoring logic
+- change gate behavior
+
+CURRENT ISSUE
+The preview currently uses priorityList[0] as the first tip. In some cases this produces weak fallback items like:
+- "Build a staged monitoring and follow-up plan"
+which feel generic and reduce motivation to continue.
+
+NEW SELECTION RULE
+Do not blindly use priorityList[0].
+
+Instead, choose preview tips in this order:
+
+STEP 1: First preview tip
+Select the first available item from this priority order:
+
+A. first item in result.quickWins that exists
+B. first item in result.priorityList that is NOT a fallback/planning item
+C. if no non-fallback item exists, then use result.priorityList[0]
+
+STEP 2: Second preview tip
+Select the next best distinct item using the same logic, without duplicating the first tip.
+
+FALLBACK ITEMS TO DE-PRIORITIZE
+Treat these labels as weak fallback/planning items and avoid using them as the first preview tip unless no better item exists:
+
+- "Build a staged monitoring and follow-up plan"
+- "Organize your credit documentation"
+- "Build a staged credit improvement plan"
+- "Build a staged monitoring and follow-up plan"
+- "Build a staged credit improvement plan"
+- any similarly generic monitoring/documentation fallback item already returned by the app
+
+IMPORTANT
+Do not create new tip text.
+Only choose from already-computed result objects.
+
+DISPLAY RULES
+- Show max 2 tips
+- Continue to render exact existing:
+  - label
+  - reason
+- No nextSteps
+- No rewritten summaries
+
+GOAL
+The first preview tip should feel:
+- specific
+- tied to the user's actual situation
+- useful enough to prove value
+- but not the full plan
+
+FINAL QA
+Verify these cases:
+1. If quickWins exists and is specific, it should usually be shown first
+2. Generic fallback items should not appear first when better issue-specific items exist
+3. Tip text remains unchanged from computed results
+4. No invented copy is introduced
+5. Preview feels more diagnostic and actionable
