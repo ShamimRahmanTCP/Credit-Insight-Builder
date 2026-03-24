@@ -73,7 +73,7 @@ import {
   type StillShowing,
 } from "@/lib/triage-config";
 
-import { computeTriageResults, type TriageResult } from "@/lib/triage-scoring";
+import { computeTriageResults, type TriageResult, type PriorityItem } from "@/lib/triage-scoring";
 import { buildNarrativeAndPlan, buildInputsRecap } from "@/lib/triage-narrative";
 
 function SavedIndicator({ show }: { show: boolean }) {
@@ -908,6 +908,31 @@ const ISSUE_SHORT_LABELS: Record<string, string> = {
   "other-issue": "other items",
 };
 
+const PREVIEW_WEAK_LABELS = new Set([
+  "Build a staged monitoring and follow-up plan",
+  "Organize your credit documentation",
+  "Build a staged credit improvement plan",
+  "Plan a staged approach to outstanding derogatory accounts",
+  "Maintain ongoing credit monitoring and healthy behaviors",
+  "Take action on the items most relevant to your timeline",
+]);
+
+function selectPreviewTips(result: TriageResult): PriorityItem[] {
+  const seen = new Set<string>();
+  const strong: PriorityItem[] = [];
+  const weak: PriorityItem[] = [];
+  for (const item of [...result.quickWins, ...result.priorityList]) {
+    if (seen.has(item.label)) continue;
+    seen.add(item.label);
+    if (PREVIEW_WEAK_LABELS.has(item.label)) {
+      weak.push(item);
+    } else {
+      strong.push(item);
+    }
+  }
+  return [...strong, ...weak].slice(0, 2);
+}
+
 function Step4Preview({
   result,
   selectedIssues,
@@ -989,25 +1014,25 @@ function Step4Preview({
         </CardContent>
       </Card>
 
-      {result.priorityList.length > 0 && (
-        <Card className="border border-border mb-5 bg-muted/30" data-testid="section-start-here">
-          <CardContent className="p-5">
-            <p className="text-sm font-semibold text-foreground mb-4">Start here</p>
-            <div className="space-y-3">
-              <div className="p-4 rounded-lg bg-background border border-border">
-                <p className="text-sm font-semibold text-foreground">{result.priorityList[0].label}</p>
-                <p className="text-xs text-muted-foreground mt-1">{result.priorityList[0].reason}</p>
+      {(() => {
+        const tips = selectPreviewTips(result);
+        if (tips.length === 0) return null;
+        return (
+          <Card className="border border-border mb-5 bg-muted/30" data-testid="section-start-here">
+            <CardContent className="p-5">
+              <p className="text-sm font-semibold text-foreground mb-4">Start here</p>
+              <div className="space-y-3">
+                {tips.map((tip) => (
+                  <div key={tip.label} className="p-4 rounded-lg bg-background border border-border">
+                    <p className="text-sm font-semibold text-foreground">{tip.label}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{tip.reason}</p>
+                  </div>
+                ))}
               </div>
-              {result.quickWins.length > 0 && (
-                <div className="p-4 rounded-lg bg-background border border-border">
-                  <p className="text-sm font-semibold text-foreground">{result.quickWins[0].label}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{result.quickWins[0].reason}</p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <Card className="border border-border mb-5">
         <CardContent className="p-4">
