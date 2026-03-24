@@ -1,0 +1,102 @@
+Update the preview step only to add 1–2 real actionable tips in the correct location, without allowing any invented, rewritten, or paraphrased language.
+
+OBJECTIVE
+Ensure the preview delivers real value (not a bait-and-switch) by showing 1–2 real tips, placed AFTER the score explanation bars and clearly separated from that section.
+
+CRITICAL CONSTRAINT (NON-NEGOTIABLE)
+Do not invent, rewrite, paraphrase, shorten, summarize, or “improve” any tip copy.
+
+Only render tip content that already exists in computed results.
+
+DO NOT:
+- generate new tips
+- create fallback tip language
+- derive tips from score explanation bullets
+- combine multiple strings into new copy
+- hardcode any new tip text
+- include nextSteps arrays
+- modify existing tip wording
+
+ALLOWED DATA SOURCES ONLY
+Use only:
+
+First tip:
+- result.priorityList[0].label
+- result.priorityList[0].reason
+
+Second tip (only if exists):
+- result.quickWins[0].label
+- result.quickWins[0].reason
+
+If quickWins is empty → show only 1 tip
+
+Show MAX 2 tips total
+
+LAYOUT (IMPORTANT CHANGE)
+1. Keep the following structure unchanged:
+   - Score summary card
+   - "How this score is calculated"
+   - Contribution bars
+
+2. INSERT the new tips section IMMEDIATELY AFTER the contribution bars
+
+3. The tips section must appear BEFORE:
+   - "Top priority area"
+   - "Likely quick win"
+   - "Longer-term focus"
+
+VISUAL SEPARATION (IMPORTANT)
+The tips must NOT feel like part of the score explanation.
+
+Apply:
+- clear vertical spacing above the tips section
+- either:
+  - a divider line OR
+  - a new card container OR
+  - subtle background contrast
+
+Goal:
+The user should perceive this as:
+“Here’s what you should do first”
+—not—
+“More explanation about your score”
+
+SECTION TITLE
+Use EXACTLY:
+Start here
+
+DISPLAY FORMAT
+For each tip:
+- Title = exact label
+- Supporting line = exact reason
+
+No additional text.
+No helper copy.
+No summaries.
+
+STRICT CODE RULE
+The preview tip section must render directly from the computed result object.
+
+There must be:
+- zero hardcoded tip strings
+- zero fallback tip content
+- zero transformations of label/reason fields
+
+DO NOT CHANGE
+- scoring logic
+- result computation
+- priorityList or quickWins logic
+- CTA or gating
+- any existing copy
+- any other layout outside this section
+
+FINAL QA (REQUIRED)
+1. Tips appear AFTER contribution bars
+2. Tips appear BEFORE priority sections
+3. Section title is exactly: "Start here"
+4. First tip = priorityList[0]
+5. Second tip (if exists) = quickWins[0]
+6. No more than 2 tips shown
+7. Tip text exactly matches computed values (no edits)
+8. Tips are visually separated from score explanation
+9. No other UI or copy changed

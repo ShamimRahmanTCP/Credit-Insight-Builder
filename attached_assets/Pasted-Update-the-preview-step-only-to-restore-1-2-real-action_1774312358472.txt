@@ -1,0 +1,101 @@
+Update the preview step only to restore 1–2 real actionable tips before the gate, without allowing any invented, rewritten, or paraphrased tip language.
+
+OBJECTIVE
+Make the preview feel like a legitimate value exchange, not a bait-and-switch, by showing 1–2 real tips before the user reaches the gate.
+
+CRITICAL CONSTRAINT
+Do not invent, rewrite, paraphrase, shorten, summarize, or “improve” any tip copy.
+
+The preview tips must be rendered only from existing computed result fields that already exist in the app.
+
+DO NOT:
+- generate new tips
+- create fallback tip language
+- derive tips from score explanation bullets
+- combine multiple strings into new tip copy
+- hardcode any new preview tip titles or descriptions
+- show multi-step instructions from nextSteps
+
+ALLOWED DATA SOURCES ONLY
+Use only these existing computed fields:
+
+1. First tip:
+- result.priorityList[0].label
+- result.priorityList[0].reason
+
+2. Second tip (only if it exists):
+- result.quickWins[0].label
+- result.quickWins[0].reason
+
+If result.quickWins is empty, show only the first tip.
+
+SHOW NO MORE THAN 2 TIPS TOTAL.
+
+PLACEMENT
+Add a new section in the preview step:
+- below the score summary / explanation area
+- before the gate / CTA push
+
+Use this exact section title:
+Start here
+
+DISPLAY FORMAT
+For each tip shown:
+- Title = exact label from the computed result object
+- Supporting line = exact reason from the computed result object
+
+Do not include:
+- nextSteps arrays
+- extra commentary
+- generated helper text
+- rewritten summaries
+
+UI REQUIREMENTS
+- Keep styling simple and visually consistent with the existing preview cards/lists
+- This should feel like a preview of the full plan, not the full plan itself
+- Keep it lighter than the full results page
+- Do not alter any other preview sections
+
+STRICT CODE REQUIREMENT
+The preview tip section must render strings directly from the computed result object.
+
+No new user-facing tip copy literals should be added in this section other than the section title:
+Start here
+
+That means:
+- no hardcoded tip text
+- no fallback tip strings
+- no "improved" tip descriptions
+- no transformation of label/reason fields
+
+DO NOT CHANGE
+- scoring logic
+- result generation logic
+- priority generation logic
+- CTA text or CTA behavior
+- gate behavior
+- any other sections of the preview step
+- any copy outside this new section
+
+FINAL QA
+Verify all of the following:
+1. The preview step now includes a section titled:
+   Start here
+
+2. The first tip uses exactly:
+   - result.priorityList[0].label
+   - result.priorityList[0].reason
+
+3. If quickWins exists, the second tip uses exactly:
+   - result.quickWins[0].label
+   - result.quickWins[0].reason
+
+4. If quickWins does not exist, only one tip is shown
+
+5. No more than 2 tips are shown
+
+6. No new tip copy was introduced anywhere in the preview step
+
+7. The preview tips are an exact subset of the already computed full plan content
+
+8. No other copy, logic, or layout changed beyond adding this section
